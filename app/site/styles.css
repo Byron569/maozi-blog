@@ -3763,6 +3763,853 @@ button {
   }
 }
 
+/* ==========================================================================
+   手机端「暗房画报」版式（≤760px）
+   桌面与平板版的规则完全保留；这里只重排手机：
+   - 作品、手记改为双列画报网格，次要信息收进打开后的阅读层
+   - 关于我：小肖像与标题并置，合作 / 履历改为紧凑双列
+   - 各段留白与标题收紧，先看到照片与标题，再决定是否打开细读
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* ---------- 整页节奏：缩短区块留白 ---------- */
+  .stories.section {
+    padding: 46px 0 34px;
+  }
+
+  .contact-sheet {
+    padding: 44px 0 36px;
+  }
+
+  .about.section {
+    padding: 44px 0 40px;
+  }
+
+  .journal.section {
+    padding: 44px 0 38px;
+  }
+
+  .contact {
+    padding: 44px 0 46px;
+  }
+
+  /* ---------- 区块标题：缩短标题区，把首屏让给内容 ---------- */
+  .stories-head,
+  .sheet-head,
+  .journal-head {
+    gap: 9px;
+    margin-bottom: 17px;
+  }
+
+  .stories .display-heading,
+  .journal .display-heading {
+    margin-top: 9px;
+    font-size: clamp(2rem, 8.7vw, 2.65rem);
+    line-height: 1.04;
+  }
+
+  .sheet-head .display-heading,
+  .sheet-title {
+    margin-top: 9px;
+    font-size: clamp(1.86rem, 8vw, 2.45rem);
+    line-height: 1.16;
+  }
+
+  .stories-head .eyebrow,
+  .sheet-head .eyebrow,
+  .journal-head .eyebrow {
+    font-size: 0.51rem;
+    letter-spacing: 0.11em;
+  }
+
+  .stories-aside,
+  .sheet-aside,
+  .journal-aside {
+    max-width: none;
+  }
+
+  .stories-aside p,
+  .sheet-aside p,
+  .journal-aside {
+    font-size: 0.75rem;
+    line-height: 1.75;
+    color: rgba(239, 228, 210, 0.54);
+  }
+
+  .sheet-aside p {
+    color: rgba(21, 18, 15, 0.68);
+  }
+
+  .stories-aside span {
+    margin-top: 5px;
+    font-size: 0.49rem;
+    letter-spacing: 0.13em;
+  }
+
+  .sheet-hand {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 1rem;
+  }
+
+  /* ---------- 作品：双列画报卡片 ---------- */
+  .stories-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+    align-items: stretch;
+  }
+
+  .story-row,
+  .story-row--reverse {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .story-row--reverse .story-media,
+  .story-row--reverse .story-info {
+    order: initial;
+  }
+
+  .story-media {
+    width: 100%;
+    aspect-ratio: 16 / 11;
+  }
+
+  .story-row:hover .story-media img,
+  .story-row:focus-within .story-media img {
+    transform: scale(1.045);
+    filter: saturate(0.98) contrast(1.03) brightness(0.97);
+  }
+
+  .story-row:focus-within .story-media {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
+  .story-filmmark,
+  .story-open {
+    display: none;
+  }
+
+  .story-no {
+    position: absolute;
+    top: 8px;
+    left: 9px;
+    z-index: 2;
+    display: block;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--gold-bright);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+  }
+
+  .story-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 9px 0 0;
+  }
+
+  .story-info .eyebrow {
+    display: block;
+    max-width: 100%;
+    margin: 0 0 4px;
+    overflow: hidden;
+    font-size: 0.47rem;
+    line-height: 1.6;
+    letter-spacing: 0.09em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .story-info .eyebrow .eyebrow-line {
+    display: none;
+  }
+
+  .story-info h3 {
+    display: -webkit-box;
+    margin: 0 0 3px;
+    overflow: hidden;
+    font-size: clamp(0.96rem, 4.3vw, 1.1rem);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0.035em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .story-info h3 em {
+    display: inline;
+    margin-top: 0;
+    margin-left: 0.3em;
+    font-size: 0.78em;
+    line-height: inherit;
+    letter-spacing: 0;
+    color: rgba(239, 228, 210, 0.48);
+  }
+
+  .story-meta,
+  .story-excerpt {
+    display: none;
+  }
+
+  .story-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    margin-top: auto;
+    padding: 5px 0 3px;
+    border-bottom-color: rgba(201, 163, 107, 0.36);
+    font-size: 0.67rem;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+  }
+
+  /* 图片本身是大按钮；「阅读」按钮再向外扩大一圈可点范围，手指更容易点中 */
+  .story-link::before {
+    content: "";
+    position: absolute;
+    inset: -9px -6px;
+  }
+
+  /* 单数作品时，最后一组自动变成横排特写，避免最后一行留空；只有 1 组时则占满整行 */
+  .stories-list > .story-row:last-child:nth-child(odd):not(:only-child) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .stories-list > .story-row:last-child:nth-child(odd):not(:only-child) .story-media {
+    flex: 0 0 54%;
+    width: auto;
+  }
+
+  .stories-list > .story-row:last-child:nth-child(odd):not(:only-child) .story-info {
+    padding-top: 2px;
+  }
+
+  .stories-list > .story-row:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .stories-list > .story-row:only-child .story-media {
+    width: 100%;
+  }
+
+  .stories-end {
+    margin-top: 26px;
+  }
+
+  .stories-end p {
+    font-size: 0.73rem;
+    line-height: 1.82;
+  }
+
+  /* ---------- 暗房印相：保留偏爱的双列印样，收紧纸边 ---------- */
+  .roll-grid {
+    gap: 14px 12px;
+  }
+
+  .roll-frame {
+    padding: 5px 5px 7px;
+  }
+
+  .roll-frame:nth-child(odd) {
+    rotate: -0.35deg;
+  }
+
+  .roll-frame:nth-child(even) {
+    rotate: 0.35deg;
+    margin-top: 6px;
+  }
+
+  .roll-frame:hover,
+  .roll-frame:focus-visible {
+    translate: 0 -3px;
+  }
+
+  .roll-top {
+    padding-bottom: 4px;
+    font-size: 0.33rem;
+    letter-spacing: 0.06em;
+  }
+
+  .roll-img {
+    aspect-ratio: 4 / 4.8;
+  }
+
+  .roll-cap {
+    display: block;
+    padding-top: 5px;
+    font-size: 0.62rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  .roll-cap > span {
+    display: inline-block;
+    margin-right: 4px;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    vertical-align: baseline;
+  }
+
+  .sheet-hint {
+    margin-top: 16px;
+    font-size: 0.4rem;
+    line-height: 1.6;
+    letter-spacing: 0.07em;
+  }
+
+  /* ---------- 关于我：小肖像与标题并置，正文回到整行 ---------- */
+  .about-grid {
+    display: grid;
+    grid-template-columns: clamp(104px, 29vw, 144px) minmax(0, 1fr);
+    align-items: start;
+    gap: 0 16px;
+  }
+
+  .about-portrait {
+    position: relative;
+    top: auto;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: 100%;
+    margin: 0;
+  }
+
+  .about-portrait::before {
+    inset: 8px -8px -8px 8px;
+  }
+
+  .portrait-mark {
+    right: 7px;
+    bottom: 7px;
+    font-size: 0.36rem;
+    letter-spacing: 0.1em;
+  }
+
+  .about-portrait figcaption {
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 8px;
+    font-size: 0.44rem;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+
+  .about-portrait figcaption span:first-child {
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+  }
+
+  .about-portrait figcaption span:last-child {
+    font-size: 0.43rem;
+    color: rgba(239, 228, 210, 0.42);
+  }
+
+  .about-copy {
+    display: contents;
+  }
+
+  .about-copy > .eyebrow {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    gap: 8px;
+    margin: 2px 0 0;
+    font-size: 0.46rem;
+    line-height: 1.6;
+    letter-spacing: 0.1em;
+  }
+
+  .about-copy > .eyebrow .eyebrow-line {
+    width: 20px;
+  }
+
+  .about-title {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 8px 0 0;
+    font-size: clamp(1.36rem, 5.9vw, 1.76rem);
+    line-height: 1.4;
+    letter-spacing: 0.015em;
+  }
+
+  .about-lead {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 18px 0 0;
+    padding-left: 12px;
+    font-size: clamp(0.82rem, 3.35vw, 0.92rem);
+    line-height: 1.8;
+  }
+
+  .about-text {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin-top: 14px;
+  }
+
+  .about-text p {
+    margin-bottom: 10px;
+    font-size: 0.84rem;
+    line-height: 1.86;
+    letter-spacing: 0.01em;
+  }
+
+  .signature {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    margin: 13px 0 0;
+    font-size: 1.65rem;
+  }
+
+  .about-stats {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 11px;
+  }
+
+  .about-stats dd {
+    font-size: clamp(1.35rem, 5.7vw, 1.8rem);
+  }
+
+  .about-stats dt {
+    margin-top: 4px;
+    font-size: 0.41rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+
+  .about-lower {
+    gap: 24px;
+    margin-top: 28px;
+  }
+
+  .mini-heading {
+    margin-bottom: 11px;
+    padding-bottom: 8px;
+    font-size: 0.5rem;
+    letter-spacing: 0.12em;
+  }
+
+  .commission-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px 14px;
+  }
+
+  .commission-grid article > span {
+    margin-bottom: 3px;
+    font-size: 0.95rem;
+  }
+
+  .commission-grid h4 {
+    margin-bottom: 4px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .commission-grid h4 em {
+    margin-left: 3px;
+    font-size: 0.72em;
+  }
+
+  .commission-grid p {
+    font-size: 0.76rem;
+    line-height: 1.72;
+  }
+
+  .credentials-grid {
+    gap: 22px;
+  }
+
+  .credential-list li {
+    grid-template-columns: 35px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .credential-list li > span {
+    padding-top: 1px;
+    font-size: 0.51rem;
+  }
+
+  .credential-list p {
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+
+  .credential-list small {
+    margin-top: 1px;
+    font-size: 0.52rem;
+  }
+
+  .client-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  .client-list li {
+    display: block;
+    padding: 8px 0;
+    font-size: 0.79rem;
+    line-height: 1.45;
+  }
+
+  .client-list span {
+    display: block;
+    margin-top: 1px;
+    font-size: 0.43rem;
+    line-height: 1.5;
+    letter-spacing: 0.06em;
+  }
+
+  .client-note {
+    margin-top: 10px;
+    font-size: 0.5rem;
+    line-height: 1.75;
+  }
+
+  /* ---------- 手记：双列；单数时最后一篇自动成为横排特写 ---------- */
+  .journal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+    align-items: stretch;
+  }
+
+  .journal-grid > .note-card {
+    min-width: 0;
+  }
+
+  .note-open {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: 100%;
+  }
+
+  .note-media {
+    flex: none;
+    aspect-ratio: 1 / 1.06;
+  }
+
+  .note-index {
+    top: 8px;
+    left: 8px;
+    padding: 3px 7px;
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  .note-body {
+    flex: 1;
+    padding-top: 9px;
+  }
+
+  .note-meta {
+    gap: 2px 8px;
+    margin: 0 0 5px;
+    font-size: 0.43rem;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
+  .note-meta span:nth-child(n + 3) {
+    display: none;
+  }
+
+  .note-body h3 {
+    display: -webkit-box;
+    margin: 0 0 4px;
+    overflow: hidden;
+    font-size: clamp(0.93rem, 4vw, 1.04rem);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .note-excerpt {
+    display: none;
+  }
+
+  .note-read {
+    margin-top: auto;
+    padding-bottom: 3px;
+    font-size: 0.66rem;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+  }
+
+  .journal-grid > .note-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .journal-grid > .note-card:last-child:nth-child(odd) .note-open {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .journal-grid > .note-card:last-child:nth-child(odd) .note-media {
+    flex: 0 0 43%;
+    aspect-ratio: 4 / 4.5;
+  }
+
+  .journal-grid > .note-card:last-child:nth-child(odd) .note-body {
+    padding-top: 0;
+  }
+
+  /* ---------- 联系：缩短文案区，表单两列、输入字号 16px 防 iOS 放大 ---------- */
+  .contact-top {
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+  }
+
+  .contact-top .eyebrow {
+    gap: 8px;
+    font-size: 0.48rem;
+    letter-spacing: 0.1em;
+  }
+
+  .contact-top .eyebrow-line {
+    width: 22px;
+  }
+
+  .contact-avail {
+    padding: 5px 8px;
+    font-size: 0.46rem;
+    line-height: 1.5;
+    letter-spacing: 0.05em;
+  }
+
+  .contact-title {
+    margin-bottom: 13px;
+    font-size: clamp(2.2rem, 9.7vw, 2.95rem);
+    line-height: 1;
+  }
+
+  .contact-lede {
+    margin-bottom: 14px;
+    font-size: 0.82rem;
+    line-height: 1.85;
+  }
+
+  .contact-email {
+    padding: 11px 0 12px;
+  }
+
+  .contact-email > span {
+    margin-bottom: 5px;
+    font-size: 0.47rem;
+  }
+
+  .contact-email > a {
+    gap: 6px;
+    font-size: clamp(1.05rem, 5.1vw, 1.32rem);
+  }
+
+  .copy-btn {
+    min-height: 32px;
+    margin-left: 7px;
+    padding: 5px 11px;
+    font-size: 0.5rem;
+  }
+
+  .copy-btn--small {
+    min-height: 28px;
+    margin-left: 3px;
+    padding: 3px 8px;
+    font-size: 0.45rem;
+  }
+
+  .contact-details {
+    margin-top: 8px;
+  }
+
+  .contact-details > div {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px 0;
+  }
+
+  .contact-details dt {
+    font-size: 0.5rem;
+    letter-spacing: 0.08em;
+  }
+
+  .contact-details dd {
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .contact-details dd span {
+    margin-left: 2px;
+    font-size: 0.5rem;
+  }
+
+  .contact-grid {
+    gap: 22px;
+  }
+
+  .contact-form-wrap {
+    width: 100%;
+    padding: 15px 14px 17px;
+  }
+
+  .form-kicker {
+    gap: 6px;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+    font-size: 0.48rem;
+    letter-spacing: 0.08em;
+  }
+
+  .contact-form .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .field {
+    gap: 2px;
+    margin-bottom: 10px;
+  }
+
+  .field label {
+    font-size: 0.5rem;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    padding: 5px 0 6px;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .field input::placeholder {
+    font-size: 0.84rem;
+    letter-spacing: 0;
+  }
+
+  .field select {
+    padding-right: 26px;
+  }
+
+  .field textarea {
+    min-height: 92px;
+  }
+
+  .form-submit {
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 11px 16px;
+    font-size: 0.62rem;
+  }
+
+  .form-note {
+    margin-top: 10px;
+    line-height: 1.72;
+  }
+
+  .form-status:empty {
+    display: none;
+  }
+
+  /* ---------- 页脚：减高但保留版权、导航与城市时间 ---------- */
+  .site-footer {
+    padding: 28px 0 18px;
+  }
+
+  .footer-top {
+    gap: 12px 20px;
+    padding-bottom: 14px;
+  }
+
+  .footer-brand {
+    gap: 10px;
+    font-size: 1.15rem;
+  }
+
+  .footer-brand em {
+    font-size: 0.68em;
+  }
+
+  .footer-brand-block p {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    line-height: 1.7;
+  }
+
+  .footer-issue {
+    display: none;
+  }
+
+  .back-top {
+    padding: 6px 0;
+    font-size: 0.66rem;
+  }
+
+  .footer-wordmark {
+    padding: 9px 0 2px;
+    font-size: clamp(4rem, 17vw, 5.4rem);
+    line-height: 0.82;
+  }
+
+  .footer-bottom {
+    gap: 5px;
+    padding-top: 11px;
+    font-size: 0.48rem;
+    line-height: 1.7;
+  }
+
+  .footer-nav {
+    gap: 4px 14px;
+  }
+}
+
+/* 360px 以上：姓名与邮箱并排，较长的「拍摄类型 / 城市与时间」各占整行 */
+@media (min-width: 360px) and (max-width: 760px) {
+  .contact-form .form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  .contact-form .form-row + .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -1,6 +1,6 @@
 {
   "name": "maozi-blog-manager",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "毛子个人博客 · 桌面内容管理软件",
   "main": "main.js",

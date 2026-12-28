@@ -9,6 +9,9 @@
 > ⚠️ **演示内容提示**
 > 项目内置的作品、印相、手记、示例照片，以及邮箱 `hello@maozi.photo`、微信 `MAOZI_STUDIO`、城市「杭州 · 上海」等全部为虚构示例。正式使用前请替换为真实内容；软件会在首次启动和发布前主动提醒，避免误发布示例内容。
 
+> **1.1.1 更新 · 手机端重做**
+> 手机端改为「暗房画报」双列版式：作品与手记两列并排，单数内容的最后一组自动变成横排特写；各段留白、标题与次要信息收紧。默认示例内容在 390px 宽度下整页高度从 **12658px 降到 6805px**（少滑约 46%），桌面与平板版式保持原样。照片、标题、完整正文、表单和联系信息都没有删减——摘要等次要信息只是收进点开后的阅读层。
+
 ---
 
 ## 预览
@@ -29,9 +32,13 @@
 | --- | --- | --- |
 | ![首页](previews/web-desktop-hero.webp) | ![作品阅读](previews/web-desktop-story.webp) | ![印相灯箱](previews/web-desktop-lightbox.webp) |
 
-| 手机首屏（390px） | 手机菜单 | 手机作品阅读 | 软件里的手机预览窗口 |
-| --- | --- | --- | --- |
-| ![手机首屏](previews/web-mobile-hero.webp) | ![手机菜单](previews/web-mobile-menu.webp) | ![手机作品阅读](previews/web-mobile-story.webp) | ![手机预览窗口](previews/app-mobile-preview.webp) |
+| 手机首屏（390px） | 手机作品墙 · 双列画报 | 手机影像手记 · 双列 |
+| --- | --- | --- |
+| ![手机首屏](previews/web-mobile-hero.webp) | ![手机作品墙](previews/web-mobile-stories.webp) | ![手机影像手记](previews/web-mobile-journal.webp) |
+
+| 手机关于我 · 小肖像并置 | 手机作品阅读 | 软件里的手机预览窗口 |
+| --- | --- | --- |
+| ![手机关于我](previews/web-mobile-about.webp) | ![手机作品阅读](previews/web-mobile-story.webp) | ![手机预览窗口](previews/app-mobile-preview.webp) |
 
 更多截图见 [`previews/`](previews/)，产品灰测记录与修复状态见 [`docs/GRAYBOX_REPORT.md`](docs/GRAYBOX_REPORT.md)。
 
@@ -51,7 +58,7 @@
 - **可视化回滚**：读取服务器上保留的版本并一键回滚，不修改本地内容，不删除任何版本。
 - **密码安全**：测试连接通过后才保存本次密码/口令；输错密码不会覆盖之前可用的已保存密码；优先用系统安全存储（macOS Keychain / Windows 安全存储）。
 - **本地字体覆盖广**：中文展示字体按 GB2312 6763 个汉字 + 常用标点子集化（本地 woff2，约 8.3MB），客户新写的中文不会大量回退到系统宋体。
-- **移动端适配**：网页在 1440 / 1024 / 768 / 390 宽度下无横向溢出；手机菜单、作品弹窗、印相灯箱、联系表单均已验证。软件内另有约 390px 宽的「手机预览」窗口。
+- **手机端「暗房画报」双列排版**：≤760px 专用版式——作品与手记两列并排，单数时最后一组自动跨两列做横排特写；印相墙双列印样，关于我改为小肖像与标题并置、合作与履历紧凑双列，表单输入 16px 防 iOS 自动放大。默认内容 390px 整页高度 **12658px → 6805px（−46%）**；桌面与平板规则不受影响（全部隔离在手机媒体查询内）。软件内另有约 390px 宽的「手机预览」窗口，可直接查看新排版。
 - **可访问性与细节**：字段级错误提示、说明文字对比度、键盘可用的裁剪、`prefers-reduced-motion`、图片失败自动回退占位图。
 
 ---
@@ -65,7 +72,7 @@
 │                              │        │                              │
 │  内容表单 · 图片裁剪 · 预览  │        │  content.js 驱动全部内容     │
 │  自动保存 · 备份 · 版本回滚  │        │  本地字体 + 本地图片         │
-│  SSH 测试 · 一键发布         │        │  手机端响应式布局            │
+│  SSH 测试 · 一键发布         │        │  手机端双列画报排版          │
 └──────────────┬───────────────┘        └──────────────────────────────┘
                │  本地预览          发布（SSH / SFTP，原子切换）
                ▼                               ▼
@@ -89,7 +96,7 @@
 │   ├── main.js                 # Electron 主进程：工作区、内容校验与备份、图片、预览、ZIP、IPC
 │   ├── preload.js              # contextBridge 白名单 API
 │   ├── deploy.js               # SSH 连接检查、原子发布、版本列表、回滚、网站地址检查
-│   ├── package.json            # 版本 1.1.0、依赖与打包脚本
+│   ├── package.json            # 版本 1.1.1、依赖与打包脚本
 │   ├── package-lock.json
 │   ├── renderer/               # 管理软件界面（index.html / style.css / renderer.js）
 │   ├── scripts/                # package.js 打包、fix-zip-utf8.js ZIP 文件名修复
@@ -281,7 +288,8 @@ node tests/deploy.integration.js
 
 - Electron 端到端：界面、全规格裁剪、图片替换与清理、导出 ZIP、发布/导出/重启持久化、上限与安全边界、恢复、数据备份/恢复/回滚、HEIC/旋转/拖放/手机预览、旧工作区升级迁移、长英文标题实测等（脚本未纳入本仓库）。
 - 前端：1440 / 1024 / 768 / 390 四宽度无横向溢出、无控制台错误；4 组作品弹窗、3 篇手记、10 格灯箱、移动菜单、复制、表单校验、reduced-motion、图片回退、`file://` 直接打开均通过。
-- 打包版冒烟：最终 1.1.0 `.app` 在隔离用户目录下通过（应用资源、自动保存、HEIC 转码、预览、ZIP、SSH 逐项检查与发布）。
+- 手机端专项（1.1.1）：320 / 360 / 375 / 390 / 430 / 480 / 600 / 760 八档宽度逐档验证，无横向溢出、无未显示内容、无控制台错误；作品/手记双列、单数内容跨列特写、只有 1 组时占满整行、空内容、8 作品/6 手记、超长中英文标题与关于标题均通过；点击封面与「阅读」按钮、键盘 Enter、手机菜单锚点、填表与复制也全部通过。默认 390px 整页高度 12658px → 6805px。
+- 打包版冒烟：最终 1.1.1 `.app` 在隔离用户目录下通过（应用资源、自动保存、HEIC 转码、预览、ZIP、SSH 逐项检查与发布）。
 - 具体问题与修复状态见 [`docs/GRAYBOX_REPORT.md`](docs/GRAYBOX_REPORT.md)。
 
 ---
@@ -292,6 +300,7 @@ node tests/deploy.integration.js
 - **内容源**：`app/site/content.js` 中的 `window.MAOZI_CONTENT`。字体与图片都在 `app/site/` 内。
 - **字体**：Bodoni Moda、Manrope、Noto Serif SC、Noto Sans SC、Ma Shan Zheng；按 GB2312 6763 汉字 + 常用标点生成 45 个本地 woff2 子集（约 8.3MB）。
 - **动态排版保护**：标题/英文标题/正文使用 `overflow-wrap:anywhere; word-break:break-word; min-width:0`，合法但很长的无空格英文标题也不会撑破桌面/手机版式。
+- **手机端版式**：所有手机改动集中在 `styles.css` 末尾的 `@media (max-width: 760px)` 手机版块与一条 `@media (min-width:360px) and (max-width:760px)` 表单两列规则，桌面与平板不受影响。作品标题 2 行截断并做均衡折行避免孤字，手记标题用 `text-wrap: pretty`；分类、摘要与故事信息在手机卡片上收起，点开后仍在阅读弹窗中完整呈现。删除该手机版块即可退回旧版式。
 - **首屏标题**：英文大标题最后一个词自动金色斜体；关于我标题最后一行自动金色。
 - **交互**：首屏视差、滚动显现、scroll spy、自定义 view 光标（仅精确指针设备）、移动菜单、作品/手记阅读弹窗、10 格印相灯箱（键盘/触摸）、邮箱/微信复制、mailto 联系表单、双城时钟、reduced-motion。
 - **联系表单**：没有后端；校验后生成 `mailto:` 邮件草稿。访客也可直接复制邮箱或微信号。
@@ -307,7 +316,7 @@ node tests/deploy.integration.js
 - **内容版权**：示例摄影图片来自此前项目采集并本地化的 Unsplash 素材，示例文字/人物/品牌为虚构；商用或正式上线前请替换为客户自己的作品与信息，并自行确认素材许可。
 - **字体许可**：字体来自 Google Fonts，遵循各自 OFL/Apache 许可；仓库仅包含按字表生成的 WOFF2 子集。
 - **第三方依赖**：Electron、ssh2、adm-zip、heic-convert（libheif-js WASM）等，许可见各包与 `app/package-lock.json`。
-- **未包含**：自动更新、发布过程中取消按钮、Toast 去重（错误详情同时展示在结果卡片和短暂 toast）等小优化，不在 1.1.0 范围内。
+- **未包含**：自动更新、发布过程中取消按钮、Toast 去重（错误详情同时展示在结果卡片和短暂 toast）等小优化，不在本次范围内。
 
 ---
 
@@ -316,9 +325,9 @@ node tests/deploy.integration.js
 - [客户使用说明 USER_GUIDE.md](docs/USER_GUIDE.md) — 给完全不看代码的客户：安装、改内容、换图、预览、发布、回滚、常见问题
 - [服务器准备说明 SERVER_SETUP.md](docs/SERVER_SETUP.md) — 给服务器管理员：权限、Nginx、HTTPS、上线验收与排错
 - [Nginx 示例配置](docs/nginx-maozi.conf.example)
-- [灰测报告 GRAYBOX_REPORT.md](docs/GRAYBOX_REPORT.md) — 产品视角发现的问题、证据截图与 1.1.0 修复状态
+- [灰测报告 GRAYBOX_REPORT.md](docs/GRAYBOX_REPORT.md) — 产品视角发现的问题、证据截图与 1.1.0 修复状态（手机端双列改版见 1.1.1 更新说明）
 
 ---
 
-**版本**：1.1.0 · 2026-12-29  
+**版本**：1.1.1 · 2026-12-29  
 **主站技术栈**：静态 HTML/CSS/JS · Electron 45 · ssh2 · adm-zip · heic-convert
