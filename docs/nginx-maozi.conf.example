@@ -1,0 +1,60 @@
+# 毛子个人博客 · Nginx 示例配置（Linux）
+# 用法：
+#   sudo cp nginx-maozi.conf.example /etc/nginx/sites-available/maozi-blog.conf
+#   编辑 example.com 为你的域名；确认 root 指向 current；如需 HTTPS 用 certbot --nginx
+#   sudo ln -sf /etc/nginx/sites-available/maozi-blog.conf /etc/nginx/sites-enabled/maozi-blog.conf
+#   sudo nginx -t && sudo systemctl reload nginx
+#
+# 重点：
+# 1) root 必须是 /var/www/maozi-blog/current（不是 releases，也不是上一层目录）
+# 2) /content.js 是客户每次发布都会更新的内容文件，不能长缓存；否则访客会看到旧内容
+# 3) 不要设置 disable_symlinks on;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.com www.example.com;
+
+    root /var/www/maozi-blog/current;
+    index index.html;
+    charset utf-8;
+
+    # 站点内部文件（内容、模板、图片等）默认不做强缓存
+    add_header Cache-Control "no-cache" always;
+
+    # 客户每次发布都会更新这个文件：禁止缓存；保留 ETag/Last-Modified 协商缓存以节省流量
+    location = /content.js {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # 页面入口
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # 静态样式、脚本、图片、字体可缓存一周（content.js 已被上面的精确匹配排除）
+    location ~* \.(?:css|js|webp|avif|png|jpe?g|gif|svg|ico|woff2?|ttf)$ {
+        expires 7d;
+        add_header Cache-Control "public" always;
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # 可选：开启文本资源 gzip（nginx 默认可能已有 gzip 设置；如已存在可删掉这一段）
+    gzip on;
+    gzip_types text/css application/javascript text/javascript image/svg+xml application/json;
+    gzip_min_length 1024;
+
+    # 可选安全响应头（不影响功能）
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # 访问日志/错误日志路径按系统默认；如需自定义可取消下面注释
+    # access_log /var/log/nginx/maozi-blog.access.log;
+    # error_log  /var/log/nginx/maozi-blog.error.log;
+}
+
+# 启用 HTTPS 后（certbot --nginx 会自动添加 443 server 块）：
+# 请确认 HTTPS 的 server 块中 root 同样是 /var/www/maozi-blog/current；
+# certbot 通常只修改 listen 与证书指令，不会改变 root，但仍请人工核对一次。

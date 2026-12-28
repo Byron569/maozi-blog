@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+dist/
+HANDOFF.md
+*.log
+previews/手机预览二维码.png
+__pycache__/
+*.pyc

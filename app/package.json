@@ -1,0 +1,25 @@
+{
+  "name": "maozi-blog-manager",
+  "version": "1.1.0",
+  "private": true,
+  "description": "毛子个人博客 · 桌面内容管理软件",
+  "main": "main.js",
+  "author": "Maozi Blog",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "package:mac": "node scripts/package.js darwin arm64",
+    "package:win": "node scripts/package.js win32 x64",
+    "test:deploy": "node ../tests/deploy.integration.js"
+  },
+  "dependencies": {
+    "adm-zip": "0.7.2",
+    "heic-convert": "2.1.0",
+    "ssh2": "1.17.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  },
+  "productName": "毛子个人博客"
+}
