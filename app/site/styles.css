@@ -1843,7 +1843,7 @@ button {
 }
 
 .contact::before {
-  content: "光";
+  content: attr(data-mark);
   position: absolute;
   right: -0.05em;
   bottom: -0.26em;

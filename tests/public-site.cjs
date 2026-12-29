@@ -1,0 +1,172 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { create, problem } = require('../app/site/design');
+const { withPublicSite } = require('../app/public-site');
+
+const source = path.resolve(__dirname, '../app/site');
+const read = (dir, name) => fs.readFileSync(path.join(dir, name), 'utf8');
+const content = dir => JSON.parse(read(dir, 'content.js').split('window.MAOZI_CONTENT = ')[1].trim().slice(0, -1));
+const serialize = data => 'window.MAOZI_CONTENT = ' + JSON.stringify(data, null, 2) + ';\n';
+const images = dir => fs.readdirSync(path.join(dir, 'assets/images')).sort();
+
+test('旧内容仍能离线显示，脚本、样式、字体和图片均可用', async () => {
+  const old = content(source);
+  delete old.design;
+  await withPublicSite(source, old, serialize, dir => {
+    assert.deepEqual(content(dir), old);
+    for (const [, rel] of read(dir, 'index.html').matchAll(/(?:href|src)="([^"#]+)"/g)) {
+      assert.ok(fs.existsSync(path.join(dir, rel)), rel);
+    }
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'fonts')), fs.readdirSync(path.join(source, 'fonts')));
+    assert.deepEqual(images(dir), images(source));
+  });
+});
+
+test('隐藏的栏目、配图、联系方式及文案只留在本地，公开文件自动清理', async t => {
+  const local = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-edit-test-'));
+  t.after(() => fs.rmSync(local, { recursive: true, force: true }));
+  fs.cpSync(source, local, { recursive: true });
+  const data = content(local);
+  data.design = create();
+  data.design.hidden = data.design.order.slice();
+  data.site.email = 'private-test@example.com';
+  data.site.wechat = data.site.booking = data.site.city = data.contact.lede = 'private-test';
+  data.about.body = data.works[0].story = data.notes[0].body = data.frames[0].caption = 'private-test';
+  for (const key of ['nav-journal', 'sub-about', 'primary', 'secondary', 'scroll', 'headerButton', 'storiesKicker',
+    'journalIntro', 'sheetHand', 'aboutKicker', 'contactTitle', 'messageHint']) data.design.copy[key] = 'private-test';
+  data.design.links = [['private-test', 'https://example.com/private-test']];
+  data.design.stats = data.design.details = [['private-test', 'private-test']];
+  const original = serialize(data);
+  const html = read(local, 'index.html');
+  fs.writeFileSync(path.join(local, 'content.js'), original);
+  fs.writeFileSync(path.join(local, 'content.previous.js'), original);
+  fs.writeFileSync(path.join(local, 'assets/images/orphan.webp'), 'private-test');
+  fs.writeFileSync(path.join(local, 'old-theme.css'), '/* private-test */');
+  fs.writeFileSync(path.join(local, 'fonts/retired.css'), '/* private-test */');
+  const photos = images(local);
+  let temporary;
+  await withPublicSite(local, data, serialize, async dir => {
+    temporary = dir;
+    await new Promise(resolve => setImmediate(resolve));
+    assert.doesNotMatch(read(dir, 'content.js') + read(dir, 'index.html'), /private-test/);
+    assert.equal(fs.existsSync(path.join(dir, 'content.previous.js')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'old-theme.css')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'fonts/retired.css')), false);
+    for (const [, rel] of html.matchAll(/href="([^"]+\.css)"/g)) {
+      assert.equal(read(dir, rel), read(local, rel));
+    }
+    const draft = content(dir);
+    assert.equal(problem(draft.design), '');
+    for (const list of ['stats', 'services', 'history', 'clients', 'details', 'links']) assert.deepEqual(draft.design[list], []);
+    for (const list of ['works', 'frames', 'notes']) assert.deepEqual(draft[list], []);
+    assert.deepEqual(images(dir), ['hero.webp', 'placeholder-cover.webp', 'placeholder-gallery.webp']);
+  });
+  assert.equal(fs.existsSync(temporary), false);
+  assert.equal(read(local, 'content.js'), original);
+  assert.equal(read(local, 'index.html'), html);
+  assert.deepEqual(images(local), photos);
+  assert.equal(serialize(data), original);
+});
+
+test('换用通用版式后移除旧首屏文案，保留当前信息卡和仍然显示的栏目', async () => {
+  const data = content(source);
+  data.design = create({look:'bloom', copy:{
+    coords:'private-test', prefix:'private-test', scroll:'private-test',
+    roll:'周末散步', clientsNote:'公开说明', formPlace:'地址', placeHint:'城市', formType:'主题', types:'交流\n来信',
+  }});
+  data.hero.topRight = '近期安排';
+  await withPublicSite(source, data, serialize, dir => {
+    const draft = content(dir);
+    assert.doesNotMatch(serialize(draft), /private-test/);
+    assert.equal(draft.hero.topRight, data.hero.topRight);
+    for (const key of ['roll', 'clientsNote', 'formPlace', 'placeHint', 'formType', 'types']) {
+      assert.equal(draft.design.copy[key], data.design.copy[key]);
+    }
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'art')), ['bloom.svg']);
+  });
+  assert.equal(data.design.copy.coords, 'private-test');
+});
+
+test('图文首屏保留原文，空列表和可选表单项的从属文案不公开', async () => {
+  const data = content(source);
+  data.design = create({
+    theme:'paper', services:[], history:[], clients:[[' ', '']],
+    copy:{
+      prefix:'标题前缀', coords:'公开地点', scroll:'继续阅读',
+      clientsNote:'private-test', clientsTitle:'private-test', historyTitle:'private-test', servicesTitle:'private-test',
+      formPlace:' ', placeHint:'private-test', formType:'', types:'private-test',
+    },
+  });
+  await withPublicSite(source, data, serialize, dir => {
+    const draft = content(dir);
+    assert.doesNotMatch(serialize(draft), /private-test/);
+    for (const key of ['prefix', 'coords', 'scroll', 'formMessage']) {
+      assert.equal(draft.design.copy[key], data.design.copy[key]);
+    }
+  });
+});
+
+test('职业主页只使用自己的信息卡，分类选项为空时连同标签一起移除', async () => {
+  const data = content(source);
+  data.design = create({ theme:'engineer', copy:{
+    coords:'private-test', prefix:'private-test', scroll:'private-test', roll:'private-test',
+    clientsNote:'private-test', formType:'private-test', types:'  ', formPlace:'', placeHint:'private-test',
+  }, profile:{
+    panelTitle:'本周', panel:'整理旧照片',
+    blocks:['项目','技术栈','经历'].map(title => ({title, intro:'', items:[]})),
+  }});
+  data.hero.topRight = 'private-test';
+  assert.equal(problem(data.design), '');
+  await withPublicSite(source, data, serialize, dir => {
+    const draft = content(dir);
+    assert.doesNotMatch(serialize(draft), /private-test/);
+    assert.deepEqual(draft.design.profile, data.design.profile);
+    assert.equal(problem(draft.design), '');
+  });
+});
+
+test('保留可见栏目、共享的图片和公开城市，正确转义网页与分享信息', async () => {
+  const data = content(source);
+  data.design = create({ theme: 'paper', hidden: ['contact', 'stories'], primaryTarget: 'journal' });
+  data.design.order.reverse();
+  data.notes[0].hideImage = true;
+  data.notes[1].image = data.works[0].cover;
+  data.site.seoTitle = '标题</title><a>$&';
+  data.site.seoDescription = '测试 " & < >';
+  await withPublicSite(source, data, serialize, dir => {
+    const draft = content(dir);
+    assert.deepEqual(draft.design.order, data.design.order);
+    assert.equal(draft.design.copy.primary, data.design.copy.primary);
+    assert.equal(draft.design.copy.secondary, '');
+    assert.equal(draft.site.city, data.site.city);
+    assert.equal(draft.site.email, '');
+    assert.deepEqual(draft.about, data.about);
+    assert.equal(draft.notes[0].image, '');
+    assert.equal(fs.existsSync(path.join(dir, data.notes[0].image)), false);
+    assert.ok(fs.existsSync(path.join(dir, data.notes[1].image)));
+    const html = read(dir, 'index.html');
+    assert.ok(html.includes('<title>标题&lt;/title&gt;&lt;a&gt;$&amp;</title>'));
+    assert.ok(html.includes('property="og:description" content="测试 &quot; &amp; &lt; &gt;"'));
+  });
+});
+
+test('隐藏表单和全部手记配图，发布失败也清理临时副本', async () => {
+  const data = content(source);
+  data.design = { textNotes: true, showForm: false, copy: { subject: 'private-test' } };
+  let temporary;
+  await assert.rejects(withPublicSite(source, data, serialize, async dir => {
+    temporary = dir;
+    const draft = content(dir);
+    assert.equal(draft.site.email, data.site.email);
+    assert.equal(draft.design.copy.subject, '');
+    assert.ok(draft.notes.every(n => n.image === ''));
+    assert.ok(data.notes.every(n => !fs.existsSync(path.join(dir, n.image))));
+    throw new Error('模拟发布失败');
+  }), /模拟发布失败/);
+  assert.equal(fs.existsSync(temporary), false);
+});

@@ -1,0 +1,320 @@
+/* 印刷主题。预留标题长度，便于更换站点名与栏目文字。 */
+html:is([data-theme="bloom"],[data-theme="stamp"]) {
+  --ink:var(--cream);
+  --ink-soft:var(--cream-soft);
+  --muted:var(--cream-muted);
+  --gold-bright:var(--gold);
+  --gold-deep:var(--gold);
+  & .primary-nav { min-width:0 }
+  & .primary-nav a { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+  & .header-actions { max-width:26%; flex-shrink:0 }
+  & .header-cta { display:block }
+  & .btn--gold { background:var(--gold); color:var(--accent-text,#fff); border-color:var(--gold) }
+  & .btn--gold:hover { background:var(--cream); border-color:var(--cream); box-shadow:none }
+  & .profile-panel, & .profile-panel > * { min-width:0 }
+  & .note-index { color:white }
+  & .profile-tags span { padding:0; border:0 }
+  & .profile-tags span + span::before { content:"/"; color:var(--line-strong); margin-right:12px }
+  & .note-body { min-width:0 }
+  & .note-meta { font-size:.77rem }
+  & .menu-watermark { color:var(--line) }
+  & .site-footer { padding-block:48px }
+  @media (min-width:761px) and (max-width:1020px) {
+    & .brand { max-width:50% }
+  }
+  @media (max-width:1020px) {
+    & .header-actions { max-width:40% }
+    & .menu-toggle { flex-shrink:0 }
+  }
+  @media (max-width:760px) {
+    & .header-cta { display:none }
+    & .btn { padding:12px 18px }
+    & .journal-grid { grid-template-columns:minmax(0,1fr); gap:18px }
+    & .journal-grid .note-body h3 { display:block }
+    & .journal-grid > .note-card .note-open { flex-direction:row; align-items:center; gap:16px }
+    & .journal-grid > .note-card .note-media { flex:0 0 32%; aspect-ratio:4/5 }
+    & .journal-grid .note-meta { font-size:.67rem }
+    & .journal-grid .note-read { font-size:.77rem }
+  }
+}
+
+/* 花样年华 · 两束不对称的绢印花，围合一页酒红色铅字。 */
+html[data-theme="bloom"] {
+  --black:#fff8f3;
+  --black-deep:#fbe6e3;
+  --cream:#611b30;
+  --cream-soft:#68404a;
+  --cream-muted:#855d61;
+  --gold:#9d3048;
+  --line:#802e442d;
+  --line-strong:#83274161;
+  --container:1180px;
+  --font-display:"Bodoni Moda","Noto Serif SC","Songti SC",serif;
+  & .site-header { border-bottom:3px double var(--line); background:var(--black-deep) }
+  & .brand-type { text-align:center }
+  & .brand-cn { font-family:var(--font-display); letter-spacing:.14em; font-weight:550 }
+  & .brand-en { font:italic .8rem/1.4 var(--font-display); letter-spacing:.04em; color:inherit }
+  & .header-cta { padding:7px 21px }
+  & .primary-nav a { font-family:var(--font-display); font-size:.8rem; font-weight:500 }
+  & .profile-hero {
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+    padding:clamp(138px,11.4vw,184px) 0 clamp(44px,4.4vw,74px);
+    background:var(--black-deep);
+  }
+  & .profile-hero > .container { display:block; text-align:center }
+  @media (min-width:761px) {
+    & .profile-hero:has(.edition-art) { display:grid; align-items:center; min-height:clamp(510px,42vw,650px) }
+  }
+  & .profile-intro, & .profile-panel { width:min(43vw,640px); margin-inline:auto }
+  & .profile-intro { display:flex; flex-direction:column; align-items:center }
+  & .profile-kicker { font:500 .84rem/1.7 var(--font-display); letter-spacing:.17em }
+  & .profile-kicker::before, & .profile-kicker::after {
+    content:"";
+    display:inline-block;
+    width:2.5em;
+    margin-inline:1.1em;
+    vertical-align:middle;
+    border-top:1px solid var(--line-strong);
+  }
+  & .profile-hero h1 {
+    order:1; font:450 clamp(2.4rem,5.05vw,5.34rem)/1.32 var(--font-display);
+    margin-block:clamp(16px,1.35vw,25px);
+    text-wrap:balance;
+    letter-spacing:.025em;
+  }
+  & .profile-hero h1 span { font-size:clamp(1.85rem,min(1em,79vw / var(--title-units,8)),5.34rem) }
+  & .profile-hero h1 em { color:var(--gold); padding-left:.13em; letter-spacing:.13em }
+  & .profile-role { order:2; color:var(--cream); font:500 1.01rem/1.7 var(--font-display); letter-spacing:.06em }
+  & .profile-lede { order:3; margin-top:16px; font-size:.95rem; letter-spacing:.025em; max-width:28em }
+  & .profile-hero .hero-actions { order:4; justify-content:center; gap:16px; margin-top:27px }
+  & .btn { font-family:var(--font-cn); font-size:.87rem; padding:13px 24px; letter-spacing:.09em }
+  & .profile-panel { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 20px; align-items:baseline }
+  & .profile-panel:has(:is(h2,ol):not([hidden])) {
+    margin-top:clamp(26px,3.2vw,50px);
+    border-top:1px solid var(--line-strong);
+    padding-top:18px;
+  }
+  & .profile-panel h2 { font:600 .9rem/1.7 var(--font-display) }
+  & .profile-panel ol { display:flex; flex-wrap:wrap; justify-content:center; gap:5px 14px }
+  & .profile-panel li { padding:0; font-size:.84rem; color:var(--cream-soft); border:none }
+  & .profile-panel li + li::before { content:"·"; color:var(--gold); margin-right:14px }
+  & .edition-art { position:absolute; inset:80px 0 0; z-index:-1; pointer-events:none }
+  & .edition-art::before, & .edition-art::after {
+    content:"";
+    position:absolute;
+    pointer-events:auto;
+    width:min(33vw,544px);
+    aspect-ratio:480/760;
+    top:50%;
+    transform:translateY(-50%);
+    background:center / contain no-repeat;
+  }
+  & .edition-art::before { left:-4vw; background-image:url("art/bloom.svg#left") }
+  & .edition-art::after { right:-4vw; background-image:url("art/bloom.svg#right") }
+  & .profile-panel:has(.profile-photo) { width:min(100%,780px); border-top:0; padding-top:0 }
+  & .profile-hero .profile-panel .profile-photo {
+    aspect-ratio:2/1; margin-block:14px;
+    border-radius:50% / 28%;
+    outline:1px solid var(--line-strong); outline-offset:6px;
+  }
+  & .profile-block { border-top:3px double var(--line) }
+  & .profile-block header { text-align:center }
+  & .profile-summary { margin-inline:auto; max-width:36em }
+  & .eyebrow { font:italic 1.08rem/1.5 var(--font-display); text-transform:capitalize; letter-spacing:.035em; justify-content:center }
+  & .profile-list { gap:42px 4vw; counter-reset:catalogue }
+  & .profile-list article { border:0; text-align:center; padding-top:0; counter-increment:catalogue }
+  & .profile-list article:not(:has(.profile-cover))::before {
+    content:counter(catalogue,decimal-leading-zero);
+    display:block; width:2.9em; margin:0 auto 16px;
+    border:1px solid var(--line-strong); border-radius:50%;
+    font:italic 1.25rem/1.7 var(--font-display); color:var(--gold);
+  }
+  & .profile-list h3 { font:550 clamp(1.26rem,1.72vw,1.62rem)/1.52 var(--font-display) }
+  & .profile-list article p { text-wrap:pretty }
+  & .profile-links, & .profile-tags { justify-content:center }
+  & .profile-cover { border-radius:47% 47% 0 0 / 31% 31% 0 0; aspect-ratio:5/4 }
+  & #contact-sheet, & .journal { background:#fdf0ed }
+  & .journal-head { display:block; text-align:center }
+  & .journal-aside { margin:15px auto 0; text-align:center }
+  & .journal-grid .note-open { text-align:center }
+  & .journal-grid .note-media { border-radius:50% 50% 0 0 / 28% 28% 0 0; width:100% }
+  & .journal-grid .note-index { top:auto; bottom:12px }
+  & .note-meta { justify-content:center }
+  & .journal-grid .note-card .note-body h3 { font:500 clamp(1.23rem,1.6vw,1.6rem)/1.65 var(--font-display) }
+  & .site-footer { background:var(--black-deep); border-top:3px double var(--line-strong) }
+  & .footer-brand { font-family:var(--font-display); font-weight:450 }
+  @media (max-width:1020px) {
+    & .profile-intro, & .profile-panel { width:54vw }
+    & .edition-art::before { left:-10vw }
+    & .edition-art::after { right:-10vw }
+    & .edition-art::before, & .edition-art::after { width:35vw }
+  }
+  @media (max-width:760px) {
+    & .profile-hero { padding-block:116px 38px }
+    & .profile-intro, & .profile-panel { width:100% }
+    & .profile-hero:has(.edition-art) .profile-intro { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center }
+    & .profile-hero:has(.edition-art) .profile-intro::before { content:""; grid-area:1/1/4/2; min-height:164px; pointer-events:none }
+    & .profile-hero h1 { grid-area:2/1; font-size:clamp(2rem,8.6vw,3.3rem); margin:17px 0; max-width:58vw }
+    & .profile-hero h1 span { font-size:clamp(1.48rem,min(1em,117vw / var(--title-units,8)),3.3rem) }
+    & .profile-hero h1 em { font-size:min(1em,7.45vw); letter-spacing:.07em; padding-left:.07em }
+    & .profile-kicker { grid-area:1/1; max-width:60vw; font-size:.72rem }
+    & .profile-kicker::before, & .profile-kicker::after { width:1em; margin-inline:.55em }
+    & .profile-role { grid-area:3/1; max-width:60vw; font-size:.88rem }
+    & .profile-lede { margin-top:23px; font-size:.89rem }
+    & .edition-art { top:68px }
+    & .edition-art::before, & .edition-art::after { top:0; transform:none; width:min(41vw,142px) }
+    & .edition-art::before { left:max(-20vw,-68px) }
+    & .edition-art::after { right:max(-20vw,-68px) }
+    & .btn { padding:12px 18px; font-size:.81rem }
+    & .profile-panel ol { gap:4px 8px }
+    & .profile-panel li { font-size:.79rem }
+    & .profile-panel li + li::before { margin-right:8px }
+    & .profile-list { gap:36px }
+    & .profile-list article p { font-size:.88rem }
+    & .journal-grid .note-open { text-align:left }
+    & .note-meta { justify-content:start }
+  }
+}
+
+/* 远方邮局 · 双色航空信封、齿孔邮票和雪山列车。 */
+html[data-theme="stamp"] {
+  --black:#f9f4e5;
+  --black-deep:#eee7d3;
+  --cream:#193f36;
+  --cream-soft:#3c5344;
+  --cream-muted:#5e6959;
+  --gold:#ad422d;
+  --line:#21413530;
+  --line-strong:#29463162;
+  --post:#d7e1ce;
+  --stripe:repeating-linear-gradient(116deg,#a93d28 0 14px,transparent 14px 25px,#325c4a 25px 39px,transparent 39px 50px);
+  --type:"Courier New",var(--font-ui),monospace;
+  & .site-header { background:var(--post); border:0 }
+  & .brand::before {
+    content:""; width:30px; height:22px; flex-shrink:0;
+    border:2px solid;
+    background:linear-gradient(32deg,transparent 47%,currentColor 48% 53%,transparent 54%) left top/51% 64% no-repeat,
+      linear-gradient(-32deg,transparent 47%,currentColor 48% 53%,transparent 54%) right top/51% 64% no-repeat;
+  }
+  & :is(.brand-en,.primary-nav a,.eyebrow,.note-meta,.profile-kicker,.profile-list small,.footer-bottom) {
+    font:600 .78rem/1.6 var(--type); letter-spacing:.045em;
+  }
+  & .brand-en { font-size:.68rem }
+  & .header-cta { border-radius:2px; border-style:dashed; border-color:var(--cream); font-weight:600 }
+  & .profile-hero { background:var(--post); padding:clamp(116px,9vw,146px) 0 clamp(52px,5vw,76px) }
+  & .profile-hero > .container {
+    display:grid;
+    grid-template-columns:minmax(0,.97fr) minmax(0,1fr);
+    gap:24px clamp(40px,5vw,78px);
+    align-items:center;
+    padding:clamp(34px,4.5vw,66px);
+    position:relative;
+    background:var(--black);
+    box-shadow:0 2px 2px #31463320,0 16px 28px -16px #31463347;
+  }
+  & .profile-hero > .container::before {
+    content:"";
+    position:absolute;
+    inset:7px;
+    pointer-events:none;
+    background:var(--stripe) top / 100% 7px no-repeat, var(--stripe) bottom / 100% 7px no-repeat;
+  }
+  & .profile-intro { grid-area:1/2 }
+  & .profile-kicker { color:var(--gold); margin-bottom:14px; text-transform:uppercase }
+  & .profile-role { font-size:.94rem; font-weight:550 }
+  & .profile-hero h1 {
+    font:600 clamp(2.3rem,4.45vw,4.4rem)/1.28 var(--font-cn);
+    letter-spacing:.035em; margin:21px 0;
+    text-wrap:balance;
+  }
+  & .profile-hero h1 span { font-size:clamp(1.85rem,min(1em,68vw / var(--title-units,8)),4.4rem) }
+  & .profile-hero h1 em { margin-top:5px; color:var(--gold) }
+  & .profile-lede { font-size:.97rem; line-height:2.08 }
+  & .btn { border-radius:2px; font-weight:600; letter-spacing:.08em }
+  & .btn--ghost { border-style:dashed; border-color:var(--cream) }
+  & .profile-panel { grid-area:1/1; display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 14px; justify-content:center; position:relative }
+  & .profile-panel h2 { font:600 .87rem/1.8 var(--type) }
+  & .profile-panel ol { display:flex; justify-content:center; gap:4px 14px; flex-wrap:wrap }
+  & .profile-panel li { padding:0; border:0; color:var(--cream-soft); font:500 .82rem/1.78 var(--type) }
+  & .profile-panel li::before { content:"✳"; margin-right:8px; color:var(--gold) }
+  & .profile-panel:is([data-cover="photo"],[data-cover="art"])::after {
+    content:""; position:absolute; right:-11%; top:-5%; width:42%; aspect-ratio:255/158;
+    background:url("art/stamp.svg#seal") center/contain no-repeat;
+    transform:rotate(12deg); mix-blend-mode:multiply; opacity:.85; pointer-events:none;
+  }
+  & .profile-hero .profile-panel :is(.edition-art,.profile-photo) {
+    --paper:#fffdf2;
+    display:block; flex:0 0 98%; width:98%; aspect-ratio:760/680;
+    border:clamp(14px,1.5vw,22px) solid var(--paper);
+    background:var(--paper) url("art/stamp.svg") center / cover no-repeat;
+    outline:1px solid #47665561;
+    outline-offset:-11px;
+    transform:rotate(-3deg);
+    margin-block:6px 28px;
+    mask:radial-gradient(5px at 50% 0,transparent 90%,black) top/16px 100% repeat-x,
+      radial-gradient(5px at 50% 100%,transparent 90%,black) bottom/16px 100% repeat-x,
+      radial-gradient(5px at 0 50%,transparent 90%,black) left/100% 16px repeat-y,
+      radial-gradient(5px at 100% 50%,transparent 90%,black) right/100% 16px repeat-y;
+    mask-composite:intersect;
+  }
+  & .profile-hero .profile-panel .profile-photo { background-image:none }
+  & .profile-panel:not(:has(:is(h2,ol):not([hidden]))) :is(.edition-art,.profile-photo) { margin-bottom:6px }
+  & .profile-hero > .container:has(.profile-panel[hidden]) .profile-intro { grid-area:1/1; max-width:700px; margin:auto }
+  & .profile-panel[data-cover="none"] { display:block; padding-right:12%; border-right:1px solid var(--line-strong) }
+  & .profile-panel[data-cover="none"] ol { display:block }
+  & .profile-panel[data-cover="none"] li { padding:14px 0; border-bottom:1px dashed var(--line-strong) }
+  & .profile-block .container { display:grid; grid-template-columns:minmax(0,.42fr) minmax(0,1fr); gap:6vw }
+  & .profile-list { display:block; margin:0 }
+  & .profile-list article { position:relative; padding:0 0 32px 32px; border:0; border-left:1px dashed var(--line-strong) }
+  & .profile-list article::before {
+    content:""; position:absolute; width:11px; height:11px; top:10px; left:-6px; background:var(--gold);
+    border-radius:50%; outline:1px solid var(--gold); outline-offset:3px;
+  }
+  & .profile-list article:last-child { padding-bottom:0 }
+  & .profile-list h3 { font-size:clamp(1.3rem,1.8vw,1.65rem) }
+  & .profile-list :is(.profile-tags,.profile-links) { margin-top:12px }
+  & .profile-tags { color:var(--muted); font-family:var(--type) }
+  & .profile-cover { border:9px solid white; box-shadow:0 2px 7px #38402d29 }
+  & #contact-sheet, & .journal { background:var(--black-deep) }
+  & .journal-grid { gap:24px }
+  & .journal-grid .note-card .note-open { background:var(--black); padding:22px; border:1px dashed var(--line-strong) }
+  & .journal-grid .note-card .note-body { padding:0 }
+  & .journal-grid .note-card .note-body h3 { font:550 1.34rem/1.53 var(--font-cn) }
+  & .journal-grid .note-media { margin-bottom:14px; aspect-ratio:16/11 }
+  & .note-meta { color:var(--gold) }
+  & .site-footer { background:var(--post); position:relative }
+  & .site-footer::before { content:""; position:absolute; inset:0 0 auto; background:var(--stripe); height:6px }
+  @media(max-width:1020px) {
+    & .profile-hero > .container { gap:22px 34px; padding:38px 32px }
+    & .profile-hero .profile-panel :is(.edition-art,.profile-photo) { margin-bottom:16px }
+    & .profile-panel:is([data-cover="photo"],[data-cover="art"])::after { right:-7% }
+    & .profile-lede { font-size:.89rem }
+    & .btn { padding:11px 15px }
+    & .profile-hero .hero-actions { margin-top:18px }
+  }
+  @media(max-width:760px) {
+    & .profile-hero { padding-block:83px 32px }
+    & .profile-hero > .container { grid-template-columns:minmax(0,1fr); gap:20px; padding:33px 22px 36px; width:calc(100% - 30px) }
+    & .profile-intro { grid-area:2/1; text-align:center }
+    & .profile-panel { grid-area:1/1; gap:0 10px; justify-self:center; width:min(100%,410px) }
+    & .profile-hero .profile-panel :is(.edition-art,.profile-photo) { aspect-ratio:1.36; background-position:center 12%; margin:0 0 14px; border-width:12px; outline-offset:-9px }
+    & .profile-panel:is([data-cover="photo"],[data-cover="art"])::after { right:-6%; top:-3%; width:36% }
+    & .profile-panel h2, & .profile-panel li { font-size:.77rem }
+    & .profile-panel ol { gap:2px 8px }
+    & .profile-kicker { margin-bottom:8px; font-size:.73rem }
+    & .profile-role { font-size:.82rem }
+    & .profile-hero h1 { margin:12px 0; font-size:clamp(2rem,8vw,2.7rem) }
+    & .profile-hero h1 :is(em,span) { display:inline-block; max-width:100%; margin:0; font-size:1em }
+    & .profile-lede { margin-inline:auto; line-height:1.85 }
+    & .hero-actions { justify-content:center }
+    & .profile-block .container { display:block }
+    & .profile-list { margin:28px 0 0 6px }
+    & .profile-list article { padding-left:22px }
+    & .profile-panel[data-cover="none"] { grid-area:3/1; border:0; padding:0; text-align:center }
+    & .journal-grid .note-card .note-open { padding:14px }
+    & .journal-grid .note-card .note-body h3 { font-size:1.12rem }
+    & .journal-grid .note-media { margin-bottom:0 }
+  }
+}

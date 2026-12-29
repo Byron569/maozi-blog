@@ -32,6 +32,7 @@
   };
 
   const TABS = {
+    design: '外观与布局',
     hero: '首页首屏',
     works: '作品集',
     frames: '印相墙',
@@ -44,30 +45,28 @@
 
   /* 图片槽位规格：尺寸、比例、显示位置说明 */
   const SLOT_SPECS = {
+    'profile.image': {
+      label:'条目配图（可选）', w:1600, h:1100, ratio:'16:11', position:'显示在当前条目的上方。',
+    },
     'hero.image': {
       label: '首页首屏背景图',
       w: 2400, h: 1500, ratio: '16:10',
-      position: '打开网站后第一屏的全屏背景图。大标题和文字叠在画面左侧，建议把人物或主体放在画面的右半边。',
+      position: '首页封面。暗房电影的标题叠在左侧，其他模板会对照片做不同裁切。请在外观与布局里检查电脑和手机效果。',
     },
     'works.cover': {
       label: '作品封面图',
       w: 1600, h: 1100, ratio: '16:11',
-      position: '显示在首页「作品集」列表里的大图封面；访客点开这篇作品后，它还会作为弹窗顶部的第一张「选帧」大图。',
+      position: '显示在作品列表中，也会作为作品详情的头图。',
     },
-    'works.gallery.0': {
-      label: '作品内页图 1',
+    'works.gallery': {
+      label: '作品内页图',
       w: 1000, h: 1250, ratio: '4:5',
-      position: '访客点开作品后，在「选帧」三张小图里显示的第 1 张内页图。',
-    },
-    'works.gallery.1': {
-      label: '作品内页图 2',
-      w: 1000, h: 1250, ratio: '4:5',
-      position: '访客点开作品后，在「选帧」三张小图里显示的第 2 张内页图。',
+      position: '显示在作品详情的正文下方。',
     },
     'frames.image': {
       label: '印相墙图片',
       w: 700, h: 880, ratio: '约 4:5',
-      position: '首页下方「暗房印相」胶片墙中的一格；访客点击后会在灯箱中放大查看。',
+      position: '印相墙中的图片，访客点击即可放大查看。',
     },
     'about.portrait': {
       label: '关于我肖像',
@@ -77,7 +76,7 @@
     'notes.image': {
       label: '手记配图',
       w: 1000, h: 1250, ratio: '4:5',
-      position: '首页「手记」卡片顶部的配图；访客点开文章后，它会作为文章头图显示。',
+      position: '显示在手记列表中，也会作为文章的头图。',
     },
   };
 
@@ -92,9 +91,14 @@
   /* ---------------- 运行状态 ---------------- */
   let state = null;
   let info = null;
-  let currentTab = 'hero';
+  let currentTab = 'design';
+  let designer;
   let selectedWork = 0;
   let selectedNote = 0;
+  let framePage = 0;
+  const FRAMES_PER_PAGE = 10;
+  const COLLECTION_MAX = { work: 48, gallery: 8, frame: 60, note: 100 };
+  const COLLECTION_LABEL = { work: '作品', gallery: '内页图', frame: '印相', note: '手记' };
 
   let revision = 0;
   let savedRevision = 0;
@@ -269,9 +273,9 @@
     const issues = [];
     const missing = (path, label) => { if (getByPath(content, path) === undefined || empty(getByPath(content, path))) issues.push({ path, label, message: '' }); };
     missing('site.name', '站点名称');
-    missing('site.brandEn', '英文品牌名');
-    missing('hero.titleEn', '英文大标题');
-    missing('hero.titleCn', '中文副标题');
+    if (empty(content.hero.titleEn) && empty(content.hero.titleCn)) {
+      issues.push({path: 'hero.titleEn', message: '首屏标题请至少保留一行。'});
+    }
     content.works.forEach((w, i) => { if (empty(w.title)) issues.push({ path: `works.${i}.title`, label: `第 ${i + 1} 个作品的标题`, message: '' }); });
     content.notes.forEach((n, i) => { if (empty(n.title)) issues.push({ path: `notes.${i}.title`, label: `第 ${i + 1} 篇手记的标题`, message: '' }); });
     missing('about.title', '关于我的标题');
@@ -297,12 +301,19 @@
     const risks = [];
     const email = String(content.site.email || '').trim();
     const wechat = String(content.site.wechat || '').trim();
-    if (email === SAMPLE_EMAIL) risks.push(`联系邮箱还是示例地址 ${SAMPLE_EMAIL}`);
-    if (wechat === SAMPLE_WECHAT) risks.push(`微信号还是示例 ${SAMPLE_WECHAT}`);
+    const visible = id => !content.design?.hidden.includes(id);
+    const template = window.BlogRoles[content.design?.theme];
+    if (template && (template.name === content.site.name || content.hero.lede === template.lede ||
+        content.design.profile.blocks.some((b,i) => visible(window.BlogProfiles.ids[i]) && b.items.some(row => template.blocks[i].items.some(x => x[1] === row[1]))) ||
+        (visible('journal') && content.notes.some(n => template.notes.some(m => n.title === m.title))))) {
+      risks.push(template.title + '模板中仍有示例资料，请检查姓名、条目和文章');
+    }
+    if (visible('contact') && (email === SAMPLE_EMAIL || email === 'hello@example.com')) risks.push(`联系邮箱还是示例地址 ${email}`);
+    if (visible('contact') && wechat === SAMPLE_WECHAT) risks.push(`微信号还是示例 ${SAMPLE_WECHAT}`);
     const untitledWorks = content.works.filter((w) => !w.title || w.title.trim() === '未命名作品').length;
-    if (untitledWorks) risks.push(`${untitledWorks} 个作品标题还是「未命名作品」`);
+    if (visible('stories') && untitledWorks) risks.push(`${untitledWorks} 个作品标题还是「未命名作品」`);
     const untitledNotes = content.notes.filter((n) => !n.title || n.title.trim() === '未命名手记').length;
-    if (untitledNotes) risks.push(`${untitledNotes} 篇手记标题还是「未命名手记」`);
+    if (visible('journal') && untitledNotes) risks.push(`${untitledNotes} 篇手记标题还是「未命名手记」`);
     let placeholders = 0;
     let samples = 0;
     let sampleHero = 0;
@@ -313,14 +324,129 @@
       else if (SAMPLE_IMAGE_NAMES.has(base)) samples += 1;
     };
     if (String(content.hero.image || '').split('/').pop() === 'hero.webp') sampleHero = 1;
-    checkImage(content.hero.image);
-    content.works.forEach((w) => { checkImage(w.cover); (w.gallery || []).forEach(checkImage); });
-    content.frames.forEach((f) => checkImage(f.image));
-    checkImage(content.about.portrait);
-    content.notes.forEach((n) => checkImage(n.image));
+    if (window.BlogDesign.usesPhoto(content.design)) checkImage(content.hero.image);
+    if (visible('stories')) content.works.forEach((w) => { checkImage(w.cover); (w.gallery || []).forEach(checkImage); });
+    if (visible('contact-sheet')) content.frames.forEach((f) => checkImage(f.image));
+    if (!template && visible('about')) {
+      checkImage(content.about.portrait);
+      const initial = window.BlogDesign.create();
+      if (['stats', 'services', 'clients', 'history'].some(key => JSON.stringify(content.design?.[key]) === JSON.stringify(initial[key]))) {
+        risks.push('关于我仍含示例数字、服务、经历或合作方');
+      }
+    }
+    if (visible('journal')) content.notes.forEach((n) => {
+      if (!n.hideImage && !content.design?.textNotes) checkImage(n.image);
+    });
     if (placeholders) risks.push(`还有 ${placeholders} 处图片是占位图，发布后访客会看到“请更换…”提示`);
     if (samples) risks.push(`还有 ${samples} 处图片仍是软件自带的示例照片${sampleHero ? '（包括首页首屏背景）' : ''}`);
     return risks;
+  }
+
+  // 只在原始示例中提供快速开始。已写入的个人内容不受该入口影响。
+  function isSample() {
+    if (!state?.design) return false;
+    const {design, ...blog} = state;
+    const role = window.BlogRoles[design.theme];
+    if (!role && state.site.email !== SAMPLE_EMAIL) return false;
+    const {design: defaults = window.BlogDesign.create(), ...original} = role
+      ? window.BlogProfiles.create(design.theme) : window.MAOZI_CONTENT;
+    return JSON.stringify(blog) === JSON.stringify(original) &&
+      ['profile', 'copy', ...Object.keys(window.BlogDesign.lists)].every(key =>
+        JSON.stringify(design[key]) === JSON.stringify(defaults[key]));
+  }
+
+  function setupStartDialog() {
+    const role = window.BlogRoles[state.design.theme];
+    const project = role ? state.design.theme : 'blog';
+    const form = $('#start-form');
+    if (form.dataset.project !== project) {
+      form.reset();
+      form.dataset.project = project;
+      const options = role
+        ? [...role.blocks.map((b,i) => [window.BlogProfiles.ids[i], b.nav]), ['journal','文章']]
+        : [['journal','写文章 · 记录日常'], ['stories','展示作品 · 介绍项目'], ['contact-sheet','分享照片 · 收藏瞬间']];
+      $('#start-kind').replaceChildren(...options.map(([id, label]) => new Option(label, id)));
+      $('#start-title').textContent = role ? '创建' + role.title + '博客' : '创建自己的博客';
+    }
+    $('#start-error').textContent = '';
+    $('#start-dialog').showModal();
+  }
+
+  async function startBlog(event) {
+    event.preventDefault();
+    const name = $('#start-name').value.trim();
+    if (!name) {
+      $('#start-error').textContent = '请填写名字或昵称。';
+      $('#start-name').focus();
+      return;
+    }
+    if (!isSample() || $('#start-submit').disabled) return;
+    const kind = $('#start-kind').value;
+    const title = $('#start-title-text').value.trim() || name;
+    const bio = $('#start-bio').value.trim();
+    const d = structuredClone(state.design);
+    const role = window.BlogRoles[d.theme];
+    const writing = kind === 'journal';
+    const section = role ? (writing ? '文章管理' : d.copy['nav-' + kind]) : window.BlogDesign.sections[kind][0];
+    const action = {journal:'阅读文章', stories:'浏览作品', 'contact-sheet':'打开相册'}[kind];
+    d.hidden = d.order.filter(id => id !== kind);
+    d.order = [kind, ...d.hidden];
+    d.primaryTarget = kind;
+    d.textNotes = writing;
+    d.showForm = false;
+    for (const key of Object.keys(window.BlogDesign.lists)) d[key] = [];
+    // 先移除示例作者的文案，保留以后开启其他栏目时所需的通用标签。
+    if (role) {
+      d.profile = {panelTitle:'', panel:'', blocks:role.blocks.map(b => ({title:b.nav, intro:'', items:[]}))};
+      d.secondaryTarget = 'contact';
+      Object.assign(d.copy, {
+        primary:writing ? '阅读文章' : '查看' + section, secondary:'联系我', headerButton:'联系我',
+        contactTitle:'联系我', journalEmpty:'第一篇文章还在写作中。',
+      });
+    } else Object.assign(d.copy, {
+      prefix:'', primary:action, secondary:'联系我', headerButton:'联系我', mark:'', roll:'', coords:'', scroll:'',
+      'nav-journal':'文章', 'nav-contact-sheet':'相册', 'sub-contact-sheet':'Photos',
+      storiesKicker:'', storiesTitle:'我的作品', storiesIntro:'', storiesQuote:'', storyRead:'查看详情',
+      storyAuthor:'作者', storyFrames:'数量', storyCredits:'参与者', storyView:'OPEN', storyLabel:'WORK', storiesUnit:'WORKS',
+      sheetKicker:'', sheetTitle:'相册', sheetIntro:'', sheetHand:'', sheetHint:'点击图片放大', frameLabel:'', sheetEmpty:'相册整理中。',
+      aboutKicker:'', portraitMark:'', portraitCaption:'', servicesTitle:'擅长的事', historyTitle:'我的经历', clientsTitle:'合作方', clientsNote:'',
+      journalKicker:'', journalTitle:'最近的文章', journalIntro:'', journalEmpty:'第一篇文章还在写作中。', noteRead:'阅读全文', noteLabel:'文章',
+      contactKicker:'', contactTitle:'联系我', cityNote:'', formKicker:'', formTitle:'给我写信', formType:'来信主题',
+      types:'读者交流\n合作邀请\n其他', formPlace:'', placeHint:'', formMessage:'留言', messageHint:'写下你想说的话',
+      submit:'生成邮件', subject:'博客来信', mottoEnd:'', issue:'', disclaimer:'', clockLabel:'',
+    });
+    const next = {
+      site: {name, brandEn:'', tagline:title, seoTitle:title === name ? name : title + ' · ' + name,
+        seoDescription:bio, email:'', wechat:'', city:'', booking:'', copyright:name},
+      hero: {image:state.hero.image, titleEn:role ? title : '', titleCn:role ? '' : title, kicker:'', topRight:'', role:title === name ? '' : name, lede:bio},
+      works: [], frames: [], notes: [],
+      about: {portrait:PLACEHOLDER_GALLERY, title:'关于我', lead:bio, body:'', signature:name, signatureEn:''},
+      contact: {lede:''}, design:d,
+    };
+    const submit = $('#start-submit');
+    submit.disabled = true;
+    $('#start-cancel').disabled = true;
+    const preventCancel = event => event.preventDefault();
+    $('#start-dialog').addEventListener('cancel', preventCancel);
+    try {
+      if (!await flushSave()) throw new Error('请先完成当前内容的保存。');
+      const snapshot = await api.snapshotContent();
+      if (!snapshot?.backup) throw new Error(snapshot?.error || '自动备份失败。');
+      const saved = await api.saveContent(next);
+      if (!saved || saved.ok === false) throw new Error(saved?.error || '创建失败。');
+      state = next;
+      hydrateContent();
+      $('#start-dialog').close();
+      selectTab('design');
+      designer.reset();
+      showToast(`已创建并备份。点左侧「${section}」添加第一条内容。`, 'ok', 5600);
+    } catch (err) {
+      $('#start-error').textContent = err.message;
+    } finally {
+      $('#start-dialog').removeEventListener('cancel', preventCancel);
+      submit.disabled = false;
+      $('#start-cancel').disabled = false;
+    }
   }
 
   function updateDemoBanner() {
@@ -331,6 +457,7 @@
       return;
     }
     const risks = collectDemoRisks();
+    $('#start-blog').hidden = !isSample();
     if (!risks.length) {
       banner.hidden = true;
       banner.textContent = '';
@@ -553,54 +680,136 @@
     wireSlots($('#about-image-slot'));
   }
 
+  /* 左栏搜索只筛选列表，不会关闭正在编辑的内容。 */
+  function filterList(kind) {
+    const items = state[kind + 's'];
+    const list = $('#' + kind + 's-list-admin');
+    const query = $('#' + kind + 's-search').value.trim().toLowerCase();
+    let matches = 0;
+    for (const row of $$('.list-item', list)) {
+      const item = items[Number(row.dataset.index)];
+      row.hidden = !!query && !['title', 'titleEn', 'category', 'excerpt', 'meta', 'location', 'year', 'story', 'body', 'quote', 'credit']
+        .some((key) => typeof item[key] === 'string' && item[key].toLowerCase().includes(query));
+      if (!row.hidden) matches += 1;
+    }
+    $('.no-matches', list).hidden = !items.length || !!matches;
+    $('#' + kind + 's-count').textContent = query ? `${matches} 条结果` : `${items.length} / ${COLLECTION_MAX[kind]}`;
+    const active = $('.is-active', list);
+    if (active && !active.hidden) {
+      const top = active.offsetTop;
+      const bottom = top + active.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+  }
+
+  function renderList(kind, selected) {
+    const items = state[kind + 's'];
+    const label = COLLECTION_LABEL[kind];
+    const list = $('#' + kind + 's-list-admin');
+    const search = $('#' + kind + 's-search');
+    if (!items.length) search.value = '';
+    search.disabled = !items.length;
+    list.innerHTML = items.map((item, i) => {
+      const title = escapeHtml(item.title || '未命名' + label);
+      return `<button type="button" class="list-item${i === selected ? ' is-active' : ''}" data-action="select-${kind}" data-index="${i}" aria-current="${i === selected}" title="${title}">
+        <span class="list-item-no">${pad(i + 1)}</span><span class="list-item-title">${title}</span>
+      </button>`;
+    }).join('') + '<p class="hint no-matches" hidden>没有找到，试试其他关键词。</p>';
+    filterList(kind);
+    $('#btn-add-' + kind).disabled = items.length >= COLLECTION_MAX[kind];
+  }
+
+  function collectionActions(kind, index, count) {
+    const label = COLLECTION_LABEL[kind];
+    const numbered = `${label} ${pad(index + 1)}`;
+    const short = kind === 'frame' || kind === 'gallery';
+    const moveTo = count > 8 ? `<select class="move-to" data-reposition="${kind}" data-index="${index}" title="选择新的位置" aria-label="调整${numbered}的位置">
+      ${Array.from({ length: count }, (_, i) => `<option value="${i}"${i === index ? ' selected' : ''}>${i === index ? '排序' : '移到第 ' + (i + 1) + ' 位'}</option>`).join('')}
+    </select>` : '';
+    return `<div class="editor-actions">
+      ${moveTo}
+      <button type="button" class="btn btn-small" data-action="${kind}-up" data-index="${index}" aria-label="前移${numbered}"${index === 0 ? ' disabled' : ''}>${short ? '← 前移' : '↑ 上移'}</button>
+      <button type="button" class="btn btn-small" data-action="${kind}-down" data-index="${index}" aria-label="后移${numbered}"${index === count - 1 ? ' disabled' : ''}>${short ? '后移 →' : '↓ 下移'}</button>
+      <button type="button" class="btn btn-small remove-item" data-action="${kind}-delete" data-index="${index}" aria-label="删除${numbered}">删除${short ? '' : label}</button>
+    </div>`;
+  }
+
+  function emptyCollection(kind, copy) {
+    const label = COLLECTION_LABEL[kind];
+    return `<div class="collection-empty">
+      <h3>还没有${label}</h3>
+      <p>${copy}</p>
+      <button type="button" class="btn btn-primary" data-action="add-${kind}">＋ 新增${label}</button>
+    </div>`;
+  }
+
+  function renderGallery() {
+    const wrap = $('#work-gallery');
+    const work = state.works[selectedWork];
+    const count = work.gallery.length;
+    wrap.innerHTML = `<div class="gallery-head">
+      <h3>内页图 <span class="count">${count} / ${COLLECTION_MAX.gallery}　·　1000 × 1250 像素</span></h3>
+      <button type="button" class="btn btn-small" id="btn-add-gallery" data-action="add-gallery"${count >= COLLECTION_MAX.gallery ? ' disabled' : ''}>＋ 添加内页图</button>
+    </div>`;
+    if (!count) {
+      wrap.insertAdjacentHTML('beforeend', '<p class="hint">只用封面也可以。添加的图片会依次展示在作品正文下方。</p>');
+      return;
+    }
+    const slots = work.gallery.map((_, i) => {
+      const label = `内页图 ${pad(i + 1)}`;
+      const slot = slotHTML({
+        pathStr: `works.${selectedWork}.gallery.${i}`, specKey: 'works.gallery',
+        baseName: `work-${work.id}-pic${i + 1}`, label,
+      });
+      return `<div class="gallery-card">${slot}${collectionActions('gallery', i, count)}</div>`;
+    }).join('');
+    wrap.insertAdjacentHTML('beforeend', `<div class="gallery-grid">${slots}</div>`);
+    wireSlots(wrap);
+  }
+
   /* ---------------- 作品集 ---------------- */
   function renderWorks() {
     if (!state) return;
     const works = state.works;
     selectedWork = clamp(selectedWork, 0, works.length - 1);
-    $('#works-list-admin').innerHTML = works.map((w, i) => (
-      `<button type="button" class="list-item${i === selectedWork ? ' is-active' : ''}" data-action="select-work" data-index="${i}" aria-current="${i === selectedWork ? 'true' : 'false'}">` +
-      `<span class="list-item-no">${pad(i + 1)}</span><span class="list-item-title">${escapeHtml(w.title || '未命名作品')}</span></button>`
-    )).join('');
-    $('#works-count').textContent = `${works.length} / 8`;
-    $('#btn-add-work').disabled = works.length >= 8;
-
+    renderList('work', selectedWork);
+    const editor = $('#work-editor');
     const i = selectedWork;
     const w = works[i];
+    if (!w) {
+      editor.innerHTML = emptyCollection('work', '写一段项目介绍，选一张封面，就可以展示你的第一件作品。');
+      return;
+    }
     const title = w.title || '未命名作品';
-    const editor = $('#work-editor');
     editor.innerHTML = `
       <div class="editor-head">
         <div>
           <p class="eyebrow">作品 ${pad(i + 1)} / ${pad(works.length)}</p>
           <h2 id="work-editor-title">${escapeHtml(title)}</h2>
         </div>
-        <div class="editor-actions">
-          <button type="button" class="btn btn-small" data-action="work-up"${i === 0 ? ' disabled' : ''}>↑ 上移</button>
-          <button type="button" class="btn btn-small" data-action="work-down"${i === works.length - 1 ? ' disabled' : ''}>↓ 下移</button>
-          <button type="button" class="btn btn-small" data-action="work-delete"${works.length <= 1 ? ' disabled' : ''}>删除作品</button>
-        </div>
+        ${collectionActions('work', i, works.length)}
       </div>
-      <h3 class="section-title">图片（封面 1 张 + 内页 2 张）</h3>
+      <h3 class="section-title">封面</h3>
       <div class="slots">
-        ${slotHTML({ pathStr: `works.${i}.cover`, specKey: 'works.cover', baseName: `work-${w.id}-cover`, label: `作品封面图（${title}）` })}
-        ${slotHTML({ pathStr: `works.${i}.gallery.0`, specKey: 'works.gallery.0', baseName: `work-${w.id}-pic1`, label: `作品内页图 1（${title}）` })}
-        ${slotHTML({ pathStr: `works.${i}.gallery.1`, specKey: 'works.gallery.1', baseName: `work-${w.id}-pic2`, label: `作品内页图 2（${title}）` })}
+        ${slotHTML({ pathStr: `works.${i}.cover`, specKey: 'works.cover', baseName: `work-${w.id}-cover`, label: '作品封面图' })}
       </div>
+      <div id="work-gallery"></div>
       <h3 class="section-title">文字</h3>
       <div class="form-grid">
         ${fieldHTML(`works.${i}.title`, '作品标题', LIMITS.work.title)}
         ${fieldHTML(`works.${i}.titleEn`, '英文标题（可留空）', LIMITS.work.titleEn)}
-        ${fieldHTML(`works.${i}.category`, '分类', LIMITS.work.category, { hint: '例如「ENVIRONMENTAL PORTRAIT / 环境人像」，会显示在作品弹窗的信息栏里。' })}
-        ${fieldHTML(`works.${i}.location`, '拍摄地点', LIMITS.work.location, { hint: '例如「福建 · 平潭」。' })}
+        ${fieldHTML(`works.${i}.category`, '分类', LIMITS.work.category, { hint: '例如「插画」「校园活动」或「旅行记录」。' })}
+        ${fieldHTML(`works.${i}.location`, '地点（可留空）', LIMITS.work.location, { hint: '例如「福建 · 平潭」。' })}
         ${fieldHTML(`works.${i}.year`, '年份', LIMITS.work.year, { hint: '例如 2026。', placeholder: '2026' })}
-        ${fieldHTML(`works.${i}.frames`, '成片数量', LIMITS.work.frames, { hint: '例如「12 帧」。', placeholder: '12 帧' })}
+        ${fieldHTML(`works.${i}.frames`, '作品数量（可留空）', LIMITS.work.frames, { hint: '例如「3 幅」「12 帧」或「1 册」。', placeholder: '12 帧' })}
         ${fieldHTML(`works.${i}.excerpt`, '首页摘要', LIMITS.work.excerpt, { multiline: true, rows: 2, wide: true, hint: '显示在首页作品列表里的简短介绍，建议 30–70 字。' })}
         ${fieldHTML(`works.${i}.story`, '作品故事（正文）', LIMITS.work.story, { multiline: true, rows: 9, wide: true, hint: '访客点开作品后阅读的完整故事，空一行表示分段。' })}
         ${fieldHTML(`works.${i}.quote`, '引言（可留空）', LIMITS.work.quote, { wide: true, hint: '单独高亮显示的一句话，不需要就留空。' })}
-        ${fieldHTML(`works.${i}.credit`, '制作信息（可留空）', LIMITS.work.credit, { multiline: true, rows: 2, wide: true, hint: '每行一条，例如「摄影 / 毛子」。' })}
+        ${fieldHTML(`works.${i}.credit`, '制作信息（可留空）', LIMITS.work.credit, { multiline: true, rows: 2, wide: true, hint: '每行一条，例如「作者 / 小林」。' })}
       </div>`;
     wireSlots(editor);
+    renderGallery();
     applyFieldErrors();
     refreshCharCounters(editor);
   }
@@ -609,18 +818,30 @@
   function renderFrames() {
     if (!state) return;
     const wrap = $('#frames-admin');
-    wrap.innerHTML = state.frames.map((f, i) => {
+    const count = state.frames.length;
+    const pageCount = Math.ceil(count / FRAMES_PER_PAGE);
+    framePage = clamp(framePage, 0, pageCount - 1);
+    const start = framePage * FRAMES_PER_PAGE;
+    $('#btn-add-frame').disabled = count >= COLLECTION_MAX.frame;
+    $('#frames-count').textContent = `${count} / ${COLLECTION_MAX.frame}`;
+    $('#frames-pager').hidden = pageCount <= 1;
+    $('#frames-prev').disabled = framePage === 0;
+    $('#frames-next').disabled = framePage >= pageCount - 1;
+    $('#frames-page').textContent = pageCount ? `第 ${framePage + 1} / ${pageCount} 页` : '';
+    if (!count) {
+      wrap.innerHTML = emptyCollection('frame', '把喜欢的图片放在这里，放大后还可以查看地点和说明。');
+      return;
+    }
+    wrap.innerHTML = state.frames.slice(start, start + FRAMES_PER_PAGE).map((_, offset) => {
+      const i = start + offset;
       const n = pad(i + 1);
-      const row = Math.floor(i / 5) + 1;
-      const col = (i % 5) + 1;
-      const position = `首页下方「暗房印相」胶片墙的第 ${n} 格（按从左到右、从上到下数；电脑大屏上位于第 ${row} 排、从左数第 ${col} 格）。访客点击后会在灯箱中放大查看。`;
       return `<div class="frame-card">
-          <div class="frame-head"><h3>印相 ${n}</h3><span class="tag">胶片墙第 ${n} 格</span></div>
-          ${slotHTML({ pathStr: `frames.${i}.image`, specKey: 'frames.image', baseName: `frame-${n}`, label: `印相墙第 ${n} 格图片`, position })}
+          <div class="frame-head"><h3>印相 ${n}</h3>${collectionActions('frame', i, count)}</div>
+          ${slotHTML({ pathStr: `frames.${i}.image`, specKey: 'frames.image', baseName: `frame-${n}`, label: `印相墙第 ${n} 格图片` })}
           <div class="form-grid form-grid--compact">
-            ${fieldHTML(`frames.${i}.caption`, '印相标题（显示在图片下方）', LIMITS.frame.caption, { wide: true })}
+            ${fieldHTML(`frames.${i}.caption`, '图片说明', LIMITS.frame.caption, { wide: true })}
             ${fieldHTML(`frames.${i}.location`, '地点（放大时显示）', LIMITS.frame.location)}
-            ${fieldHTML(`frames.${i}.meta`, '补充信息（放大时显示）', LIMITS.frame.meta, { placeholder: '例如 银盐 · 2025' })}
+            ${fieldHTML(`frames.${i}.meta`, '补充信息（放大时显示）', LIMITS.frame.meta, { placeholder: '例如 春天 · 2026' })}
           </div>
         </div>`;
     }).join('');
@@ -630,46 +851,57 @@
   }
 
   /* ---------------- 博客手记 ---------------- */
+  function syncNoteImageVisibility() {
+    const note = state?.notes[selectedNote];
+    if (!note) return;
+    const allText = !!state.design?.textNotes;
+    $('#note-image-global').hidden = !allText;
+    $('#note-image-option').hidden = allText;
+    $('#note-hide-image').checked = !!note.hideImage;
+    $('#note-image-slot').hidden = allText || !!note.hideImage;
+    $('#note-image-hint').hidden = allText || !note.hideImage;
+  }
+
   function renderNotes() {
     if (!state) return;
     const notes = state.notes;
     selectedNote = clamp(selectedNote, 0, notes.length - 1);
-    $('#notes-list-admin').innerHTML = notes.map((n, i) => (
-      `<button type="button" class="list-item${i === selectedNote ? ' is-active' : ''}" data-action="select-note" data-index="${i}" aria-current="${i === selectedNote ? 'true' : 'false'}">` +
-      `<span class="list-item-no">${pad(i + 1)}</span><span class="list-item-title">${escapeHtml(n.title || '未命名手记')}</span></button>`
-    )).join('');
-    $('#notes-count').textContent = `${notes.length} / 6`;
-    $('#btn-add-note').disabled = notes.length >= 6;
-
+    renderList('note', selectedNote);
+    const editor = $('#note-editor');
     const i = selectedNote;
     const n = notes[i];
+    if (!n) {
+      editor.innerHTML = emptyCollection('note', '从一件今天想记住的小事开始，写下第一篇手记。');
+      return;
+    }
     const title = n.title || '未命名手记';
-    const editor = $('#note-editor');
     editor.innerHTML = `
       <div class="editor-head">
         <div>
           <p class="eyebrow">手记 ${pad(i + 1)} / ${pad(notes.length)}</p>
           <h2 id="note-editor-title">${escapeHtml(title)}</h2>
         </div>
-        <div class="editor-actions">
-          <button type="button" class="btn btn-small" data-action="note-up"${i === 0 ? ' disabled' : ''}>↑ 上移</button>
-          <button type="button" class="btn btn-small" data-action="note-down"${i === notes.length - 1 ? ' disabled' : ''}>↓ 下移</button>
-          <button type="button" class="btn btn-small" data-action="note-delete"${notes.length <= 1 ? ' disabled' : ''}>删除手记</button>
-        </div>
+        ${collectionActions('note', i, notes.length)}
       </div>
-      <h3 class="section-title">配图</h3>
-      <div class="slots">
-        ${slotHTML({ pathStr: `notes.${i}.image`, specKey: 'notes.image', baseName: `note-${n.id}`, label: `手记配图（${title}）` })}
+      <div class="section-title note-image-head">
+        <h3>配图</h3>
+        <label id="note-image-option"><input type="checkbox" id="note-hide-image">这篇手记只显示文字</label>
+      </div>
+      <p class="hint" id="note-image-global" hidden>已为所有手记隐藏配图。关闭「外观与布局」中的全局设置后，可以逐篇选择。</p>
+      <p class="hint" id="note-image-hint" hidden>配图会保留在本地项目中，取消勾选即可恢复显示。</p>
+      <div class="slots" id="note-image-slot">
+        ${slotHTML({ pathStr: `notes.${i}.image`, specKey: 'notes.image', baseName: `note-${n.id}`, label: '手记配图' })}
       </div>
       <h3 class="section-title">文字</h3>
       <div class="form-grid">
-        ${fieldHTML(`notes.${i}.category`, '分类标签', LIMITS.note.category, { hint: '显示在卡片和文章顶部的小字，例如「拍摄手记」。' })}
+        ${fieldHTML(`notes.${i}.category`, '分类标签', LIMITS.note.category, { hint: '显示在卡片和文章顶部的小字，例如「读书笔记」。' })}
         ${fieldHTML(`notes.${i}.title`, '标题', LIMITS.note.title)}
-        ${fieldHTML(`notes.${i}.meta`, '作者 / 日期等信息', LIMITS.note.meta, { wide: true, hint: '标签之间用「·」分隔，例如「毛子 · 2026.11 · 平潭」。' })}
+        ${fieldHTML(`notes.${i}.meta`, '作者 / 日期等信息', LIMITS.note.meta, { wide: true, hint: '标签之间用「·」分隔，例如「小林 · 2026.11 · 平潭」。' })}
         ${fieldHTML(`notes.${i}.excerpt`, '首页摘要', LIMITS.note.excerpt, { multiline: true, rows: 2, wide: true, hint: '显示在手记卡片上，建议 30–70 字。' })}
         ${fieldHTML(`notes.${i}.body`, '正文', LIMITS.note.body, { multiline: true, rows: 8, wide: true, hint: '空一行表示分段。' })}
         ${fieldHTML(`notes.${i}.quote`, '引言（可留空）', LIMITS.note.quote, { wide: true, hint: '文章中间会单独高亮显示的一句话，不需要就留空。' })}
       </div>`;
+    syncNoteImageVisibility();
     wireSlots(editor);
     applyFieldErrors();
     refreshCharCounters(editor);
@@ -678,7 +910,11 @@
   /* ---------------- 内容加载 / 恢复 ---------------- */
   function hydrateContent() {
     if (!state) return;
+    state.design = window.BlogDesign.create(state.design);
     clearAllFieldErrors();
+    framePage = 0;
+    $('#works-search').value = '';
+    $('#notes-search').value = '';
     selectedWork = clamp(selectedWork, 0, state.works.length - 1);
     selectedNote = clamp(selectedNote, 0, state.notes.length - 1);
     clearSaveTimer();
@@ -687,6 +923,8 @@
     lastSaveError = '';
     lastSavedAt = null;
     savingPromise = null;
+    $('#panel-role').replaceChildren();
+    updateProfileLabels();
     renderStaticSlots();
     fillStaticInputs();
     refreshCharCounters();
@@ -712,6 +950,7 @@
   function showFatal(error, hasPreviousBackup) {
     state = null;
     $('#loading').hidden = true;
+    $('#start-blog').hidden = true;
     $('#panels').hidden = true;
     $('#fatal').hidden = false;
     $('#fatal-message').textContent = (error && error.error) || '读取内容文件失败。';
@@ -723,6 +962,9 @@
     $('#save-text').textContent = '内容未加载';
     $('#btn-retry-save').hidden = true;
     $('#fatal-recover').disabled = !hasPreviousBackup;
+    $('#fatal-history').setAttribute('aria-expanded', 'false');
+    $('#fatal-backup-list').hidden = true;
+    $('#fatal-backup-list').replaceChildren();
     document.documentElement.dataset.appState = 'fatal';
   }
 
@@ -744,7 +986,7 @@
     ]);
     info = infoRes && infoRes.ok !== false ? infoRes : null;
     if (info) {
-      $('#app-version').textContent = '版本 ' + info.appVersion;
+      $('#app-version').textContent = (info.isPackaged ? '版本 ' : '开发版 · ') + info.appVersion;
     }
     if (configRes && configRes.config) {
       applyConfig(configRes.config);
@@ -781,13 +1023,14 @@
     const el = document.getElementById('f-' + pathStr.replace(/\./g, '-'));
     if (!el) return;
     try {
+      el.scrollIntoView({ block: 'nearest' });
       el.focus({ preventScroll: true });
       if (typeof el.select === 'function' && el.tagName === 'INPUT') el.select();
     } catch (_) { /* noop */ }
   }
 
   function addWork() {
-    if (state.works.length >= 8) { showToast('最多只能放置 8 个作品。', 'error'); return; }
+    if (state.works.length >= COLLECTION_MAX.work) return;
     state.works.push({
       id: uniqueId('w'),
       title: '未命名作品',
@@ -801,45 +1044,16 @@
       quote: '',
       credit: '',
       cover: PLACEHOLDER_COVER,
-      gallery: [PLACEHOLDER_GALLERY, PLACEHOLDER_GALLERY],
+      gallery: [],
     });
-    selectedWork = state.works.length - 1;
-    renderWorks();
+    $('#works-search').value = '';
+    showCollectionItem('work', state.works.length - 1);
     afterStructureChange();
     focusField(`works.${selectedWork}.title`);
-    showToast('已新增一个作品，请填写标题和内容。', 'ok');
-  }
-
-  function moveWork(index, dir) {
-    const target = index + dir;
-    if (target < 0 || target >= state.works.length) return;
-    const temp = state.works[index];
-    state.works[index] = state.works[target];
-    state.works[target] = temp;
-    selectedWork = target;
-    renderWorks();
-    afterStructureChange();
-  }
-
-  async function deleteWork(index) {
-    if (state.works.length <= 1) { showToast('至少需要保留 1 个作品。', 'error'); return; }
-    const w = state.works[index];
-    const ok = await askConfirm({
-      title: '删除作品',
-      message: `确定要删除作品「${w.title || '未命名作品'}」吗？\n\n删除后无法恢复。仅被这篇作品使用的图片，会在下次保存时自动从本机清理。`,
-      okLabel: '删除作品',
-      danger: true,
-    });
-    if (!ok) return;
-    state.works.splice(index, 1);
-    selectedWork = clamp(selectedWork, 0, state.works.length - 1);
-    renderWorks();
-    afterStructureChange();
-    showToast('作品已删除', 'ok');
   }
 
   function addNote() {
-    if (state.notes.length >= 6) { showToast('最多只能放置 6 篇手记。', 'error'); return; }
+    if (state.notes.length >= COLLECTION_MAX.note) return;
     state.notes.push({
       id: uniqueId('n'),
       category: '',
@@ -850,39 +1064,84 @@
       quote: '',
       image: PLACEHOLDER_GALLERY,
     });
-    selectedNote = state.notes.length - 1;
-    renderNotes();
+    $('#notes-search').value = '';
+    showCollectionItem('note', state.notes.length - 1);
     afterStructureChange();
     focusField(`notes.${selectedNote}.title`);
-    showToast('已新增一篇手记，请填写标题和内容。', 'ok');
   }
 
-  function moveNote(index, dir) {
-    const target = index + dir;
-    if (target < 0 || target >= state.notes.length) return;
-    const temp = state.notes[index];
-    state.notes[index] = state.notes[target];
-    state.notes[target] = temp;
-    selectedNote = target;
-    renderNotes();
+  function addFrame() {
+    if (state.frames.length >= COLLECTION_MAX.frame) return;
+    state.frames.push({ image: PLACEHOLDER_GALLERY, caption: '', location: '', meta: '' });
+    const index = state.frames.length - 1;
+    showCollectionItem('frame', index);
+    afterStructureChange();
+    focusField(`frames.${index}.caption`);
+  }
+
+  function addGallery() {
+    const gallery = state.works[selectedWork].gallery;
+    if (gallery.length >= COLLECTION_MAX.gallery) return;
+    gallery.push(PLACEHOLDER_GALLERY);
+    showCollectionItem('gallery', gallery.length - 1);
+    afterStructureChange();
+    $('#work-gallery .gallery-card:last-child [data-change-image]').focus({ preventScroll: true });
+  }
+
+  const addItem = { work: addWork, note: addNote, frame: addFrame, gallery: addGallery };
+
+  function collectionItems(kind) {
+    return kind === 'gallery' ? state.works[selectedWork].gallery : state[kind + 's'];
+  }
+
+  function showCollectionItem(kind, index) {
+    if (kind === 'work') {
+      selectedWork = index;
+      renderWorks();
+    } else if (kind === 'note') {
+      selectedNote = index;
+      renderNotes();
+    } else if (kind === 'frame') {
+      framePage = Math.floor(index / FRAMES_PER_PAGE);
+      renderFrames();
+    } else {
+      renderGallery();
+    }
+    if (kind === 'frame' || kind === 'gallery') {
+      const selected = $(`[data-action="${kind}-delete"][data-index="${index}"]`);
+      const card = selected?.closest('.frame-card, .gallery-card') || (kind === 'frame' ? $('#frames-admin') : $('#work-gallery'));
+      card.scrollIntoView({ block: 'nearest' });
+    } else {
+      $('#' + kind + '-editor').scrollIntoView({ block: 'start' });
+    }
+  }
+
+  function moveItem(kind, index, target) {
+    const items = collectionItems(kind);
+    if (target === index || index < 0 || index >= items.length || target < 0 || target >= items.length) return;
+    const [current] = items.splice(index, 1);
+    items.splice(target, 0, current);
+    showCollectionItem(kind, target);
     afterStructureChange();
   }
 
-  async function deleteNote(index) {
-    if (state.notes.length <= 1) { showToast('至少需要保留 1 篇手记。', 'error'); return; }
-    const n = state.notes[index];
+  async function deleteItem(kind, index) {
+    const items = collectionItems(kind);
+    const item = items[index];
+    if (!item) return;
+    const label = COLLECTION_LABEL[kind];
+    const title = item.title || item.caption || `${label} ${pad(index + 1)}`;
     const ok = await askConfirm({
-      title: '删除手记',
-      message: `确定要删除手记「${n.title || '未命名手记'}」吗？\n\n删除后无法恢复。仅被这篇手记使用的图片，会在下次保存时自动从本机清理。`,
-      okLabel: '删除手记',
+      title: '删除' + label,
+      message: `确定要删除「${title}」吗？\n\n删除后会自动保存，不再使用的图片将移入本机归档。`,
+      okLabel: '删除' + label,
       danger: true,
     });
     if (!ok) return;
-    state.notes.splice(index, 1);
-    selectedNote = clamp(selectedNote, 0, state.notes.length - 1);
-    renderNotes();
+    items.splice(index, 1);
+    showCollectionItem(kind, clamp(index, 0, items.length - 1));
     afterStructureChange();
-    showToast('手记已删除', 'ok');
+    showToast(label + '已删除', 'ok');
   }
 
   /* ---------------- 内容输入事件 ---------------- */
@@ -898,11 +1157,24 @@
       console.error(err);
       return;
     }
+    if (pathStr.startsWith('design.copy.nav-')) {
+      const tab = profileTabs[blockIndex];
+      const label = value || window.BlogRoles[state.design.theme].blocks[blockIndex].nav;
+      const tabLabel = $('#tab-' + tab + ' .tab-label');
+      tabLabel.textContent = tabLabel.title = label;
+      $('#tab-title').textContent = $('#panel-role h2').textContent = label;
+    }
+    if (pathStr.startsWith('design.profile.blocks.') && pathStr.includes('.items.') && pathStr.endsWith('.1')) {
+      $('summary span', el.closest('details')).textContent = value || '新条目';
+    }
     const workMatch = pathStr.match(/^works\.(\d+)\.title$/);
     if (workMatch) {
       const idx = Number(workMatch[1]);
       const listTitle = $(`#works-list-admin [data-index="${idx}"] .list-item-title`);
-      if (listTitle) listTitle.textContent = value || '未命名作品';
+      if (listTitle) {
+        listTitle.textContent = value || '未命名作品';
+        listTitle.closest('button').title = listTitle.textContent;
+      }
       if (idx === selectedWork) {
         const headTitle = $('#work-editor-title');
         if (headTitle) headTitle.textContent = value || '未命名作品';
@@ -912,26 +1184,200 @@
     if (noteMatch) {
       const idx = Number(noteMatch[1]);
       const listTitle = $(`#notes-list-admin [data-index="${idx}"] .list-item-title`);
-      if (listTitle) listTitle.textContent = value || '未命名手记';
+      if (listTitle) {
+        listTitle.textContent = value || '未命名手记';
+        listTitle.closest('button').title = listTitle.textContent;
+      }
       if (idx === selectedNote) {
         const headTitle = $('#note-editor-title');
         if (headTitle) headTitle.textContent = value || '未命名手记';
       }
     }
+    if (pathStr.startsWith('works.') && $('#works-search').value) filterList('work');
+    if (pathStr.startsWith('notes.') && $('#notes-search').value) filterList('note');
     if (fieldErrors.has(pathStr)) clearFieldError(pathStr);
     updateCharCounter(el);
     markDirty(500);
   }
 
   /* ---------------- 标签页 ---------------- */
-  function selectTab(tab) {
+  const profileTabs = ['works', 'frames', 'about'];
+  let blockIndex = 0;
+
+  async function switchProject(theme) {
+    if (!state || deploying || convertingHeic || crop) return;
+    const app = $('.app');
+    if (app.inert) return;
+    app.inert = true;
+    try {
+      if (!await flushSave()) throw new Error('当前修改还未保存，请先检查顶栏的提示。');
+      const initial = window.BlogDesign.jobs.includes(theme)
+        ? window.BlogProfiles.create(theme) : structuredClone(window.MAOZI_CONTENT);
+      const res = await api.switchProject(theme, initial);
+      if (!res?.content) throw new Error(res?.error || '打开模板失败。');
+      state = res.content;
+      hydrateContent();
+      selectTab('design');
+      designer.reset();
+      if (res.missing) showToast('部分配图在本机找不到，请重新选择。', 'error');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      app.inert = false;
+    }
+  }
+
+  function updateProfileLabels() {
+    const d = state.design;
+    const role = window.BlogRoles[d.theme];
+    profileTabs.forEach((tab,i) => {
+      const label = role ? (d.copy['nav-' + window.BlogProfiles.ids[i]] || role.blocks[i].nav) : TABS[tab];
+      const el = $('#tab-' + tab + ' .tab-label');
+      el.textContent = label;
+      el.title = label;
+    });
+    $('#tab-notes .tab-label').textContent = role ? '文章管理' : TABS.notes;
+    $('#panel-hero .panel-intro p').textContent = role
+      ? '修改标题、身份、简介和信息卡。要改按钮或导航，请在「外观与布局」里点选对应文字。'
+      : '这里可以更换封面和标题。按钮、装饰小字和跳转位置可以在「外观与布局」中修改。';
+    syncCoverMode();
+    $('#hero-topright').closest('.field').hidden = Boolean(role);
+    $('#profile-extra').hidden = !role;
+    $('#profile-extra').innerHTML = role ? `<h3 class="section-title">首屏信息卡</h3>
+      <div class="form-grid">${fieldHTML('design.profile.panelTitle','标题',80,{wide:true})}
+      ${fieldHTML('design.profile.panel','内容（每行一项）',1200,{multiline:true,rows:7,wide:true})}</div>` : '';
+  }
+
+  function syncCoverMode() {
+    const d = state.design;
+    const canChoose = window.BlogDesign.supportsArt(d);
+    const slot = $('#hero-image-slot');
+    slot.closest('.card').hidden = d.look === 'folio';
+    $('#cover-mode-field').hidden = !canChoose;
+    const extra = !d.profile && canChoose;
+    $('label[for="hero-topright"]').textContent = extra ? '信息卡标题（可留空）' : '右上角分类小字（可留空）';
+    $('.hint', $('#hero-topright').closest('.field')).textContent = extra
+      ? '在「外观与布局 → 文字 → 首页首屏」中可以修改信息卡的其他内容。'
+      : '只在电脑大屏上显示的小字，例如「EDITORIAL · DOCUMENTARY · PORTRAIT」。';
+    $('#cover-mode').value = d.coverMode;
+    slot.hidden = Boolean(canChoose && d.coverMode !== 'photo');
+  }
+
+  function checkEntryLink(input) {
+    const invalid = Boolean(input.value && !window.BlogDesign.validLink(input.value));
+    input.setAttribute('aria-invalid', String(invalid));
+    input.classList.toggle('is-field-error', invalid);
+    const warning = input.closest('details').querySelector('.hint');
+    warning.classList.toggle('link-warning', Boolean(input.closest('details').querySelector('input[aria-invalid=true]')));
+  }
+
+  function renderProfileBlock(openIndex) {
+    const d = state.design;
+    const spec = window.BlogRoles[d.theme].blocks[blockIndex];
+    const block = d.profile.blocks[blockIndex];
+    const prefix = 'design.profile.blocks.' + blockIndex;
+    const id = window.BlogProfiles.ids[blockIndex];
+    const root = $('#panel-role');
+    const labels = [...spec.labels, '链接一名称', '链接一网址', '链接二名称', '链接二网址'];
+    const placeholder = d.theme === 'engineer' ? ['源码', 'https://github.com/…', '在线演示', 'https://…'] : ['了解更多', 'https://…', '查看详情', 'https://…'];
+    root.setAttribute('aria-labelledby', 'tab-' + profileTabs[blockIndex]);
+    root.innerHTML = `<div class="panel-intro"><h2>${escapeHtml(d.copy['nav-' + id] || spec.nav)}</h2>
+      <p>${d.hidden.includes(id) ? '此栏目已隐藏。请在「外观与布局 → 栏目」中开启。' : '每一项都可添加图片、标签和两个链接，不需要的字段可以留空。'}</p></div>
+      <div class="card"><div class="form-grid">
+        ${fieldHTML('design.copy.nav-' + id,'导航名称',16)}
+        ${fieldHTML('design.copy.sub-' + id,'栏目小字',24)}
+        ${fieldHTML(prefix+'.title','栏目标题',120,{wide:true})}
+        ${fieldHTML(prefix+'.intro','栏目介绍',500,{multiline:true,rows:2,wide:true})}
+      </div></div>
+      <div class="role-count"><h3>内容列表 <small>${block.items.length} / 36</small></h3>
+        <button type="button" class="btn btn-small" data-block-action="add" ${block.items.length >= 36?'disabled':''}>＋ 新增条目</button></div>
+      ${block.items.map((row, i) => {
+        const path = prefix + '.items.' + i;
+        return `<details class="card role-card" data-index="${i}" ${i === openIndex ? 'open' : ''}>
+          <summary>${pad(i+1)}　<span>${escapeHtml(row[1] || '新条目')}</span></summary>
+          <div class="editor-actions">
+            <button type="button" class="btn btn-small" data-block-action="up" ${i?'':'disabled'}>上移</button>
+            <button type="button" class="btn btn-small" data-block-action="down" ${i+1 === block.items.length?'disabled':''}>下移</button>
+            <button type="button" class="btn btn-small remove-item" data-block-action="delete">删除</button>
+          </div>
+          <div class="form-grid">${labels.map((name,j) => fieldHTML(path+'.'+j, name, 1000, {
+            wide:j===2 || j===3, multiline:j===2, rows:3, placeholder:placeholder[j-4] || '',
+          })).join('')}</div>
+          <p class="hint">网址请填写完整的 https:// 或 http:// 链接。无效或留空的链接不会显示。</p>
+          <div class="slots">${slotHTML({pathStr:path+'.8',specKey:'profile.image',baseName:'profile-'+d.theme+'-'+blockIndex+'-'+i})}</div>
+          <button type="button" class="btn-link" data-block-action="clear" ${row[8]?'':'hidden'}>移除配图</button>
+        </details>`;
+      }).join('')}`;
+    for (const link of $$('.role-card input[data-path$=".5"], .role-card input[data-path$=".7"]',root)) {
+      link.addEventListener('input', () => checkEntryLink(link));
+      checkEntryLink(link);
+    }
+    for (const el of $$('.role-card', root)) {
+      const sync = () => {
+        if (!el.open || el.dataset.loaded) return;
+        el.dataset.loaded = 'yes';
+        const image = $('.slot', el);
+        if (getByPath(state, image.dataset.slotPath)) loadSlotImage(image);
+        else {
+          $('.slot-thumb',image).hidden = true;
+          $('[data-slot-file]',image).textContent = '未添加配图';
+          $('[data-change-image]',image).textContent = '添加配图…';
+        }
+      };
+      el.addEventListener('toggle',sync);
+      sync();
+    }
+    refreshCharCounters(root);
+    if (openIndex !== undefined) $(`.role-card[data-index="${openIndex}"]`, root)?.scrollIntoView({block:'start'});
+  }
+
+  async function editBlock(btn) {
+    const list = state.design.profile.blocks[blockIndex].items;
+    const action = btn.dataset.blockAction;
+    let i = Number(btn.closest('details')?.dataset.index);
+    if (action === 'add') {
+      if (list.length >= 36) return;
+      i = list.length;
+      list.push(Array(9).fill(''));
+    } else if (!list[i]) return;
+    else if (action === 'delete' || action === 'clear') {
+      const title = action === 'delete' ? '删除这条内容？' : '移除这张图片？';
+      if (!await askConfirm({title, message:list[i][1] || '当前条目', okLabel:'确定',danger:true})) return;
+      if (action === 'delete') { list.splice(i,1); i=undefined; }
+      else list[i][8] = '';
+    } else {
+      const j = action === 'up' ? i-1 : i+1;
+      if (!list[j]) return;
+      [list[i],list[j]] = [list[j],list[i]];
+      i = j;
+    }
+    renderProfileBlock(i);
+    afterStructureChange();
+  }
+
+  function selectTab(tab, entryIndex) {
     if (!TABS[tab]) return;
     if (tab !== currentTab) flushSave();
     currentTab = tab;
     $$('.tab').forEach((btn) => btn.setAttribute('aria-selected', btn.dataset.tab === tab ? 'true' : 'false'));
-    $$('#panels .panel').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab; });
-    $('#tab-title').textContent = TABS[tab];
+    const custom = state.design.profile && profileTabs.includes(tab);
+    const active = custom ? 'role' : tab;
+    $$('#panels .panel').forEach((panel) => { panel.hidden = panel.dataset.panel !== active; });
+    $('#tab-title').textContent = $('#tab-' + tab + ' .tab-label').textContent;
+    $('#content').classList.toggle('design-open', tab === 'design');
     $('#content').scrollTop = 0;
+    if (custom) {
+      blockIndex = profileTabs.indexOf(tab);
+      renderProfileBlock(entryIndex);
+    }
+    if (tab === 'design') designer.open();
+    if (tab === 'works' || tab === 'notes') filterList(tab === 'works' ? 'work' : 'note');
+    if (tab === 'hero') syncCoverMode();
+    if (tab === 'hero' && state.design.profile) {
+      $('#profile-extra [data-path="design.profile.panelTitle"]').value = state.design.profile.panelTitle;
+      $('#profile-extra [data-path="design.profile.panel"]').value = state.design.profile.panel;
+    }
+    if (tab === 'notes') syncNoteImageVisibility();
     if (tab === 'deploy') refreshDeployButtons();
     if (tab === 'history') loadBackupsList();
     applyFieldErrors();
@@ -947,6 +1393,7 @@
     const specKey = slotEl.dataset.spec;
     if (!SLOT_SPECS[specKey]) { showToast('未知的图片位置。', 'error'); return; }
     fileRequest = {
+      slotEl,
       pathStr: slotEl.dataset.slotPath,
       baseName: slotEl.dataset.baseName,
       specKey,
@@ -972,6 +1419,12 @@
   function startCropWithUrl(req, url, file) {
     const img = new Image();
     img.onload = () => {
+      // HEIC 转换或解码期间可能已经排序、删除或切换了正在编辑的条目。
+      if (!req.slotEl.isConnected || crop) {
+        URL.revokeObjectURL(url);
+        showToast('图片位置已变更或正在裁剪其他图片，请重新选择。');
+        return;
+      }
       if (!img.naturalWidth || !img.naturalHeight) {
         URL.revokeObjectURL(url);
         showToast('这张图片没有有效的画面内容，请换一张。', 'error');
@@ -1095,7 +1548,7 @@
       pointerId: null,
       startX: 0, startY: 0, startCx: 0, startCy: 0,
       saving: false,
-      showGuide: req.specKey === 'hero.image',
+      showGuide: req.specKey === 'hero.image' && state.design.theme === 'dark' && state.design.look === 'auto',
       fileName: file.name,
       fileSizeMB: (file.size / 1024 / 1024).toFixed(1),
       rotated: false,
@@ -1113,7 +1566,7 @@
     warn.textContent = small ? `原图（${img.naturalWidth} × ${img.naturalHeight}）小于目标尺寸（${spec.w} × ${spec.h}），放大后清晰度可能下降，但仍可继续使用。` : '';
     const guideToggle = $('#crop-guide-toggle');
     const guideCheckbox = $('#crop-show-guide');
-    const isHero = req.specKey === 'hero.image';
+    const isHero = req.specKey === 'hero.image' && state.design.theme === 'dark' && state.design.look === 'auto';
     guideToggle.hidden = !isHero;
     guideCheckbox.checked = true;
     guideCheckbox.disabled = false;
@@ -1249,6 +1702,9 @@
     errEl.hidden = true;
     errEl.textContent = '';
     try {
+      const problem = preSaveProblem(state);
+      if (problem) throw new Error(problem.message + '请取消裁剪，修正后再换图。');
+      if (!await flushSave()) throw new Error('请先取消裁剪并保存修改。' + lastSaveError);
       const out = document.createElement('canvas');
       out.width = spec.w;
       out.height = spec.h;
@@ -1282,13 +1738,14 @@
         setByPath(state, c.req.pathStr, oldPath);
         revision += 1;
         setStatus('error', lastSaveError || '保存内容失败');
-        throw new Error('图片已裁剪，但写入内容文件失败：' + (lastSaveError || '未知错误') + '。请先点击右上角「重试保存」，再重新确认。');
+        throw new Error('图片已裁剪，但写入内容文件失败：' + (lastSaveError || '未知错误') + '。请取消裁剪，检查后重试保存。');
       }
       const pathStr = c.req.pathStr;
       const newPath = saved.path;
       c.saving = false;
       closeCrop();
-      updateSlotThumb(pathStr, newPath);
+      if (pathStr.startsWith('design.profile.')) renderProfileBlock(Number(pathStr.split('.')[5]));
+      else updateSlotThumb(pathStr, newPath);
       showToast('图片已更新并保存', 'ok');
     } catch (err) {
       if (crop === c) {
@@ -1925,18 +2382,17 @@
     el.className = 'inline-status' + (kind ? ' is-' + kind : '');
   }
 
-  function renderBackupList() {
-    const wrap = $('#backup-list');
+  function renderBackupList(wrap = $('#backup-list'), entries = backupList) {
     if (!wrap) return;
     wrap.textContent = '';
-    if (!backupList.length) {
+    if (!entries.length) {
       const p = document.createElement('p');
       p.className = 'history-empty';
-      p.textContent = '还没有可用的备份。每次保存前，软件会自动保留上一份内容；也可以点上方「立即备份当前内容」。';
+      p.textContent = state ? '还没有可用的备份。保存前会自动保留上一份内容，也可以点上方「立即备份当前内容」。' : '没有找到可读取的本机备份或草稿。';
       wrap.appendChild(p);
       return;
     }
-    for (const backup of backupList) {
+    for (const backup of entries) {
       const item = document.createElement('div');
       item.className = 'history-item';
       const main = document.createElement('div');
@@ -1946,7 +2402,9 @@
       title.textContent = backup.label;
       const meta = document.createElement('div');
       meta.className = 'history-item-meta';
-      meta.textContent = `${formatSavedTime(backup.savedAt)} · ${backup.works} 个作品 / ${backup.notes} 篇手记 · 首屏：${backup.title || '（空）'}`;
+      const summary = backup.role ? `${window.BlogRoles[backup.role].title} · ${backup.entries} 个条目`
+        : `图文博客 · ${backup.works} 个作品`;
+      meta.textContent = `${formatSavedTime(backup.savedAt)} · ${summary} / ${backup.notes} 篇文章 · ${[...new Set([backup.siteName, backup.title].filter(Boolean))].join(' · ') || '（空）'}`;
       main.appendChild(title);
       main.appendChild(meta);
       const actions = document.createElement('div');
@@ -2009,8 +2467,10 @@
       danger: true,
     });
     if (!ok) return;
-    // 尽量把当前修改先落盘（即使当前内容因必填项缺失不能保存，也仍允许恢复并保留现有磁盘上的内容）
-    await flushSave();
+    if (state && !await flushSave()) {
+      setBackupStatus('有修改未保存，请先修正后再恢复。' + lastSaveError, 'error');
+      return;
+    }
     let res;
     try {
       res = await api.restoreBackup(backup.name);
@@ -2023,6 +2483,7 @@
       return;
     }
     state = res.content;
+    showApp();
     hydrateContent();
     selectTab('history');
     await loadBackupsList();
@@ -2147,7 +2608,51 @@
   }
 
   /* ---------------- 事件绑定 ---------------- */
+  function editEntry(tab, index) {
+    if (!['works', 'notes', 'frames', 'hero', 'about', 'site'].includes(tab)) return;
+    if (state.design.profile && profileTabs.includes(tab)) return selectTab(tab, index);
+    if (tab === 'works' && state.works[index]) {
+      $('#works-search').value = '';
+      selectedWork = index;
+      renderWorks();
+    } else if (tab === 'notes' && state.notes[index]) {
+      $('#notes-search').value = '';
+      selectedNote = index;
+      renderNotes();
+    } else if (tab === 'frames' && state.frames[index]) {
+      framePage = Math.floor(index / FRAMES_PER_PAGE);
+      renderFrames();
+    }
+    selectTab(tab);
+    if (tab === 'frames' && state.frames[index]) focusField(`frames.${index}.caption`);
+  }
+
   function bindStaticEvents() {
+    $('#start-blog').addEventListener('click', () => {
+      if (isSample()) setupStartDialog();
+      else $('#start-blog').hidden = true;
+    });
+    $('#start-cancel').addEventListener('click', () => $('#start-dialog').close());
+    $('#start-form').addEventListener('submit', startBlog);
+    $('#cover-mode').addEventListener('change',event => {
+      state.design.coverMode = event.target.value;
+      syncCoverMode();
+      markDirty();
+    });
+    $('#panel-role').addEventListener('click',event => {
+      const button = event.target.closest('[data-block-action]');
+      if (button) editBlock(button);
+    });
+    designer = window.createDesigner({
+      switchProject, updateProfileLabels,
+      api, read: () => state, escape: escapeHtml, markDirty, askConfirm, editEntry,
+      changeField(path, value) {
+        const control = findFieldElement(path);
+        if (!control) return;
+        control.value = value;
+        handleContentInput({target: control});
+      },
+    });
     $$('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
@@ -2182,29 +2687,36 @@
       }
       const actionEl = event.target.closest('[data-action]');
       if (!actionEl) return;
-      const action = actionEl.dataset.action;
-      if (action === 'select-work') {
-        selectedWork = clamp(Number(actionEl.dataset.index) || 0, 0, state.works.length - 1);
-        renderWorks();
-      } else if (action === 'work-up') {
-        moveWork(selectedWork, -1);
-      } else if (action === 'work-down') {
-        moveWork(selectedWork, 1);
-      } else if (action === 'work-delete') {
-        deleteWork(selectedWork);
-      } else if (action === 'select-note') {
-        selectedNote = clamp(Number(actionEl.dataset.index) || 0, 0, state.notes.length - 1);
-        renderNotes();
-      } else if (action === 'note-up') {
-        moveNote(selectedNote, -1);
-      } else if (action === 'note-down') {
-        moveNote(selectedNote, 1);
-      } else if (action === 'note-delete') {
-        deleteNote(selectedNote);
+      const [kind, action] = actionEl.dataset.action.split('-');
+      const index = Number(actionEl.dataset.index);
+      if (kind === 'select' && (action === 'work' || action === 'note')) {
+        showCollectionItem(action, index);
+      } else if (kind === 'add' && Object.hasOwn(addItem, action)) {
+        addItem[action]();
+      } else if (Object.hasOwn(addItem, kind)) {
+        if (action === 'up') moveItem(kind, index, index - 1);
+        if (action === 'down') moveItem(kind, index, index + 1);
+        if (action === 'delete') deleteItem(kind, index);
       }
+    });
+    $('#panels').addEventListener('change', (event) => {
+      if (state && event.target.id === 'note-hide-image') {
+        state.notes[selectedNote].hideImage = event.target.checked;
+        syncNoteImageVisibility();
+        afterStructureChange();
+        return;
+      }
+      const select = event.target.closest('[data-reposition]');
+      if (!state || !select) return;
+      moveItem(select.dataset.reposition, Number(select.dataset.index), Number(select.value));
     });
     $('#btn-add-work').addEventListener('click', addWork);
     $('#btn-add-note').addEventListener('click', addNote);
+    $('#btn-add-frame').addEventListener('click', addFrame);
+    $('#works-search').addEventListener('input', () => filterList('work'));
+    $('#notes-search').addEventListener('input', () => filterList('note'));
+    $('#frames-prev').addEventListener('click', () => showCollectionItem('frame', (framePage - 1) * FRAMES_PER_PAGE));
+    $('#frames-next').addEventListener('click', () => showCollectionItem('frame', (framePage + 1) * FRAMES_PER_PAGE));
 
     // 弹窗按钮
     $('#confirm-ok').addEventListener('click', () => closeConfirm(true));
@@ -2241,6 +2753,7 @@
       const specKey = slot.dataset.spec;
       if (!SLOT_SPECS[specKey]) { showToast('未知的图片位置。', 'error'); return; }
       processPickedFile(file, {
+        slotEl: slot,
         pathStr: slot.dataset.slotPath,
         baseName: slot.dataset.baseName,
         specKey,
@@ -2254,9 +2767,11 @@
     // 关闭窗口前保存
     api.onPrepareClose(async () => {
       try {
-        if (state) await flushSave();
-      } catch (_) { /* noop */ }
-      api.closeReady();
+        const ok = !state || await flushSave();
+        api.closeReady(ok ? '' : lastSaveError || '保存失败，请检查必填项。');
+      } catch (err) {
+        api.closeReady(err.message || '保存失败，请返回编辑器重试。');
+      }
     });
 
     // 发布进度
@@ -2332,6 +2847,21 @@
 
     // 内容出错恢复
     $('#fatal-retry').addEventListener('click', () => { loadEverything(); });
+    $('#fatal-history').addEventListener('click', async () => {
+      const list = $('#fatal-backup-list');
+      const toggle = $('#fatal-history');
+      list.hidden = !list.hidden;
+      toggle.setAttribute('aria-expanded', String(!list.hidden));
+      if (list.hidden) return;
+      list.textContent = '正在查找备份和草稿…';
+      try {
+        const res = await api.listBackups(true);
+        if (res.ok === false) throw new Error(res.error);
+        renderBackupList(list, res.backups);
+      } catch (err) {
+        list.textContent = '读取备份失败。' + err.message;
+      }
+    });
     $('#fatal-recover').addEventListener('click', async () => {
       const res = await api.recoverContent('previous');
       if (res && res.ok !== false && res.content) {

@@ -1,0 +1,442 @@
+/* 纸上来信 · 松墨、信笺与贴在纸上的照片
+   复用站点内容和交互，只在本主题内更换版式。 */
+html[data-theme="paper"] {
+  --black: #f9f7ef;
+  --black-deep: #eeeee3;
+  --cream: #213c32;
+  --cream-soft: #3c5145;
+  --cream-muted: #5e6a60;
+  --gold: #345749;
+  --gold-bright: #1e4637;
+  --gold-deep: #345749;
+  --ink: #213c32;
+  --ink-soft: #3c5145;
+  --paper: #eef0e6;
+  --paper-bright: #fffef9;
+  --muted: #5e6a60;
+  --line: #243e312a;
+  --line-strong: #243e3154;
+  --container: 1220px;
+  --font-display: "Bodoni Moda", var(--font-cn);
+  --gutter: clamp(22px, 6.3vw, 104px);
+  color-scheme: light;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="paper"] body::after { mix-blend-mode: multiply; opacity: .067; }
+html[data-theme="paper"] ::selection { background: var(--gold); color: var(--accent-text, #fff); }
+html[data-theme="paper"] :is(.site-header, .site-header.is-scrolled) {
+  padding-block: 18px;
+  background: var(--black);
+  background: color-mix(in srgb, var(--black) 95%, transparent);
+  border-bottom-color: var(--line);
+}
+html[data-theme="paper"] :is(.brand,.brand-type,.header-actions) { min-width: 0; }
+html[data-theme="paper"] .brand { flex-shrink: 1; max-width: 28%; }
+html[data-theme="paper"] :is(.brand-cn,.brand-en) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-theme="paper"] .brand-seal {
+  flex-shrink: 0;
+  width: 38px;
+  height: 43px;
+  border-radius: 50%;
+  background: transparent;
+  outline: 1px solid var(--gold);
+  outline-offset: -4px;
+  font: 1.25rem/1 var(--font-hand);
+}
+html[data-theme="paper"] .brand-cn { font-size: 1.2rem; }
+html[data-theme="paper"] .brand-en { letter-spacing: .18em; font-size: .53rem; }
+html[data-theme="paper"] .primary-nav { min-width: 0; gap: clamp(14px, 2.2vw, 32px); }
+html[data-theme="paper"] .primary-nav a {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: .68rem;
+  letter-spacing: .1em;
+  text-align: center;
+  line-height: 2;
+}
+html[data-theme="paper"] .primary-nav a::after { bottom: 0; }
+html[data-theme="paper"] .header-actions { flex-shrink: 0; max-width: 21%; }
+html[data-theme="paper"] .header-cta {
+  border-color: var(--line-strong);
+  border-radius: 2px;
+  font-size: .8rem;
+  white-space: normal;
+}
+html[data-theme="paper"] .menu-toggle { flex-shrink: 0; }
+html[data-theme="paper"] :is(.menu-toggle,.menu-close,.dialog-close) { border-color: var(--line-strong); }
+html[data-theme="paper"] .menu-watermark { color: #274a3710; right: 0; }
+html[data-theme="paper"] .menu-nav a {
+  grid-template-columns: 24px minmax(0,1fr) auto;
+  font-size: clamp(1.45rem, 6.5vw, 2.6rem);
+}
+html[data-theme="paper"] .menu-nav a em { max-width: 32vw; color: var(--muted); text-align: right; }
+html[data-theme="paper"] .btn {
+  padding: 14px 24px;
+  font-family: var(--font-cn);
+  font-size: .84rem;
+  font-weight: 500;
+  border-radius: 2px;
+}
+html[data-theme="paper"] .btn--ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  backdrop-filter: none;
+}
+html[data-theme="paper"] :is(.btn--gold, .view-cursor, .skip-link, .noscript-note),
+html[data-theme="paper"] :is(.header-cta, .menu-close, .dialog-close, .copy-btn, .lightbox-close, .lightbox-nav):hover,
+html[data-theme="paper"] .brand:hover .brand-seal {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--accent-text, #fff);
+}
+html[data-theme="paper"] .btn:hover { box-shadow: 0 5px 12px -4px #23443530; border-color: var(--gold); }
+
+/* 封面。图、标题、卷首和页脚使用同一网格，不限定文本行数。 */
+html[data-theme="paper"] .hero {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1fr);
+  grid-template-areas: "issue issue" "intro photo" "foot foot";
+  gap: clamp(60px, 6vw, 84px) 5%;
+  align-items: center;
+  width: min(100% - 2 * var(--gutter), var(--container));
+  min-height: 0;
+  margin: auto;
+  padding: 102px 0 0;
+  overflow: visible;
+}
+html[data-theme="paper"] .hero-inner { display: contents; }
+html[data-theme="paper"] :is(.hero-shade,.hero-frame) { display: none; }
+html[data-theme="paper"] .hero-top { grid-area: issue; }
+html[data-theme="paper"] .hero-topline {
+  color: var(--muted);
+  font-size: .62rem;
+  letter-spacing: .16em;
+}
+html[data-theme="paper"] .hero-topline--right { text-align: right; }
+html[data-theme="paper"] .hero-content { grid-area: intro; margin: 0; padding: 0; }
+html[data-theme="paper"] .hero-role {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  font-size: .88rem;
+  letter-spacing: .11em;
+}
+html[data-theme="paper"] .hero-role::before {
+  content: "";
+  flex: 0 0 44px;
+  height: 1px;
+  background: currentColor;
+}
+html[data-theme="paper"] .hero-title {
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+  color: var(--gold);
+}
+html[data-theme="paper"] .hero-title-cn {
+  order: -1;
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(2.5rem, 5.05vw, 4.7rem);
+  font-weight: 400;
+  line-height: 1.28;
+  color: var(--cream);
+  letter-spacing: .048em;
+  text-wrap: balance;
+  animation-delay: .22s;
+}
+html[data-theme="paper"] .hero-title-small {
+  margin: 0;
+  padding: 0;
+  color: var(--gold);
+  font-size: .78rem;
+  letter-spacing: .22em;
+}
+html[data-theme="paper"] .hero-title-main {
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  letter-spacing: -.015em;
+  white-space: normal;
+  line-height: 1.2;
+}
+html[data-theme="paper"] .hero-word { color: var(--gold); }
+html[data-theme="paper"] .word-mask { padding-right: .12em; margin-right: -.12em; overflow: visible; }
+html[data-theme="paper"] .hero-amp { font-size: .72em; margin: 0; }
+html[data-theme="paper"] .hero-bottom {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: clamp(24px, 2.5vw, 36px);
+  margin-top: clamp(16px, 2vw, 30px);
+  animation-delay: .6s;
+}
+html[data-theme="paper"] .hero-lede {
+  padding: 0;
+  border: 0;
+  font-size: clamp(.94rem, 1.18vw, 1.09rem);
+  max-width: 27em;
+  line-height: 2.12;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+html[data-theme="paper"] .hero-actions { gap: 14px; }
+html[data-theme="paper"] .hero-foot {
+  grid-area: foot;
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+  padding: 16px 0;
+  font-size: .59rem;
+  color: var(--muted);
+  animation-delay: .75s;
+}
+html[data-theme="paper"] .hero-roll span + span::before { color: var(--line-strong); }
+html[data-theme="paper"] .hero-scroll { white-space: normal; }
+
+/* 相纸、半透明胶带与镂空邮戳 */
+html[data-theme="paper"] .hero-bg {
+  grid-area: photo;
+  place-self: center;
+  position: relative;
+  width: 96%;
+  min-height: 0;
+  aspect-ratio: 1.18;
+  padding: clamp(9px, 1.25vw, 17px);
+  padding-bottom: clamp(22px, 2.75vw, 40px);
+  background: var(--paper-bright);
+  box-shadow: 0 0 0 1px #5955320a, 2px 5px 7px #352a1311, 10px 17px 32px #4b361219;
+  rotate: 2.4deg;
+  overflow: visible;
+}
+html[data-theme="paper"] .hero-bg img {
+  display: block;
+  height: 100%;
+  filter: none;
+  animation: fadeIn .65s var(--ease-out) both;
+  will-change: auto;
+}
+html[data-theme="paper"] .hero-bg::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -4%;
+  left: 35%;
+  width: 29%;
+  height: 8%;
+  rotate: -7deg;
+  background: repeating-linear-gradient(84deg, transparent 0 2px, #ad966e19 2px 3px), #dac8a2b8;
+  clip-path: polygon(0 0,100% 0,99% 12%,100% 31%,99% 50%,100% 68%,99% 84%,100% 100%,0 100%,1% 80%,0 58%,1% 39%,0 21%,1% 10%);
+}
+html[data-theme="paper"] .hero-bg::after {
+  content: "";
+  position: absolute;
+  width: 33%;
+  aspect-ratio: 205 / 108;
+  right: -7%;
+  bottom: -8%;
+  rotate: -15deg;
+  background-color: var(--gold);
+  opacity: .88;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 205 108' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='150' cy='54' r='51'/%3E%3Ccircle cx='150' cy='54' r='46' stroke-dasharray='2 3' stroke-width='4'/%3E%3Ccircle cx='150' cy='54' r='39'/%3E%3Ccircle cx='162' cy='36' r='7'/%3E%3Cpath d='M113 64L141 36 153 52 163 47 186 66 M120 68h59 M136 74h31 M143 80h15 M135 43l5 6 5-7 M143 61l10-9 M0 38q14-7 30 0t30 0 30 0 30 0 M0 49q14-7 30 0t30 0 30 0 30 0 M0 60q14-7 30 0t30 0 30 0 30 0 M0 71q14-7 30 0t30 0 30 0 30 0'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* 正文的标题与铅印细线 */
+html[data-theme="paper"] :is(.stories,.about,.journal,.contact) {
+  background: transparent;
+  border-top: 1px solid var(--line);
+}
+html[data-theme="paper"] .hero + section { border-top: 0; }
+html[data-theme="paper"] .contact::before,
+html[data-theme="paper"] .contact-sheet::before,
+html[data-theme="paper"] .about-portrait::before { content: none; }
+html[data-theme="paper"] :is(.stories-head,.journal-head,.sheet-head) {
+  margin-bottom: clamp(25px, 3vw, 44px);
+}
+html[data-theme="paper"] :is(.display-heading,.sheet-title,.contact-title) {
+  font-family: var(--font-display);
+  line-height: 1.23;
+  text-wrap: balance;
+}
+html[data-theme="paper"] :is(.stories-aside p,.stories-end p,.sheet-aside p,.journal-aside,
+  .story-excerpt,.note-excerpt,.about-text p,.commission-grid p,.contact-lede,.reading-lead,
+  .reading-story p,.note-article p,.reading-fact dd,.footer-brand-block p,.field label,.roll-cap) {
+  color: var(--ink-soft);
+}
+html[data-theme="paper"] :is(.story-meta,.story-info h3 em,.note-meta,.credential-list small,.client-list span,
+  .client-note,.commission-grid h4 em,.signature-en,.about-portrait figcaption span:last-child,.sheet-hint,
+  .footer-bottom,.footer-disclaimer,.footer-issue,.reading-credit,.roll-top,.form-note,#lightbox-meta) {
+  color: var(--muted);
+}
+html[data-theme="paper"] .eyebrow { color: var(--gold); }
+html[data-theme="paper"] :is(.story-link,.note-read,.back-top,.contact-email>a) { border-color: var(--line-strong); }
+html[data-theme="paper"] :is(.story-media,.note-media) { background: var(--black-deep); }
+html[data-theme="paper"] :is(.story-media,.note-media,.roll-img,.reading-hero,.reading-gallery) img { filter: none; }
+html[data-theme="paper"] :is(.story-media,.reading-hero)::after { content: none; }
+html[data-theme="paper"] :is(.story-filmmark,.story-open) {
+  max-width: calc(100% - 36px);
+  color: var(--cream);
+  background: var(--paper-bright);
+  border: 0;
+  border-radius: 0;
+}
+html[data-theme="paper"] .story-filmmark { padding: 6px 11px; inset: 0 auto auto 0; }
+html[data-theme="paper"] .story-media:is(:hover,:focus-visible) .story-open {
+  background: var(--gold);
+  color: var(--accent-text, #fff);
+}
+html[data-theme="paper"] :is(.story-no,.note-index) {
+  background: var(--paper-bright);
+  color: var(--gold);
+  text-shadow: none;
+  line-height: 1;
+  padding: .28em .44em;
+  font-size: .94rem;
+  left: 0;
+  top: 0;
+  border: 0;
+}
+html[data-theme="paper"] .stories-end { margin-top: clamp(26px, 4vw, 60px); }
+
+/* 印相簿、个人简介、联系笺 */
+html[data-theme="paper"] .roll-frame {
+  background: var(--paper-bright);
+  border: none;
+  box-shadow: 0 3px 10px #3a382514;
+}
+html[data-theme="paper"] .roll-top { white-space: normal; }
+html[data-theme="paper"] .roll-cap { overflow-wrap: anywhere; }
+html[data-theme="paper"] .portrait-frame {
+  border: 8px solid var(--paper-bright);
+  box-shadow: 2px 9px 18px #3a38251c;
+}
+html[data-theme="paper"] .contact-avail {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+html[data-theme="paper"] .pulse-dot { animation: none; }
+html[data-theme="paper"] .contact-form-wrap {
+  background: var(--paper-bright);
+  border: 1px solid var(--line);
+  box-shadow: 2px 9px 20px #3a382511;
+}
+html[data-theme="paper"] .field :is(input,textarea)::placeholder { color: #73796f; }
+html[data-theme="paper"] .field select { appearance: auto; background: transparent; padding-right: 0; }
+html[data-theme="paper"] .field select option { background: var(--paper-bright); }
+html[data-theme="paper"] .footer-wordmark { color: #213c3216; padding-bottom: .18em; }
+html[data-theme="paper"] .footer-issue span { color: var(--gold); }
+html[data-theme="paper"] .toast { background: var(--cream); color: var(--black); border: 0; }
+
+/* 阅读窗口和图片查看器 */
+html[data-theme="paper"] :is(.reading-dialog,.reading-topbar,.lightbox,.lightbox-nav,.lightbox-close) {
+  background: var(--black);
+  border-color: var(--line);
+}
+html[data-theme="paper"] .reading-dialog::backdrop { background: #1f322bb8; }
+html[data-theme="paper"] .lightbox::backdrop { background: var(--black); }
+html[data-theme="paper"] .lightbox-image-wrap { background: var(--paper-bright); box-shadow: 2px 9px 20px #3a38251a; }
+html[data-theme="paper"] :is(.note-text,.reading-story) p { font-size: 1rem; line-height: 2; }
+
+/* 电脑端的作品按双栏编排，手记为左文右图的通栏条目。 */
+@media (min-width: 761px) {
+  html[data-theme="paper"] :is(.section,.contact-sheet,.contact) { padding-block: clamp(65px, 6vw, 94px); }
+  html[data-theme="paper"] :is(.display-heading,.sheet-title) { font-size: clamp(2.4rem, 3.75vw, 3.55rem); }
+  html[data-theme="paper"] .about-title { font-size: clamp(1.9rem, 2.9vw, 2.75rem); }
+  html[data-theme="paper"] .contact-title { font-size: clamp(2.8rem, 5vw, 4.9rem); }
+  html[data-theme="paper"] :is(.stories-aside,.journal-aside,.sheet-aside) { flex-basis: min(40%, 380px); }
+  html[data-theme="paper"] :is(.stories-aside p,.journal-aside,.sheet-aside p,.note-excerpt,.story-excerpt,.about-text p) {
+    font-size: .95rem;
+    line-height: 2;
+  }
+  html[data-theme="paper"] .stories-list {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: clamp(32px, 4vw, 56px);
+  }
+  html[data-theme="paper"] .story-row {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+    gap: 23px;
+  }
+  html[data-theme="paper"] .story-row .story-media { order: 0; aspect-ratio: 1.88; }
+  html[data-theme="paper"] .story-row .story-info { display: flex; flex-direction: column; align-items: start; padding: 0; }
+  html[data-theme="paper"] .story-no { display: none; }
+  html[data-theme="paper"] .story-info h3 { font-size: clamp(1.6rem, 2.2vw, 2.1rem); margin-top: 9px; }
+  html[data-theme="paper"] .story-info h3 em { display: inline; margin-left: .4em; font-size: .68em; }
+  html[data-theme="paper"] .story-meta { margin-top: 12px; padding-bottom: 13px; }
+  html[data-theme="paper"] .story-link { margin-top: auto; }
+  html[data-theme="paper"] .journal-grid {
+    grid-template-columns: minmax(0,1fr);
+    border-block: 1px solid var(--line);
+    gap: 0;
+  }
+  html[data-theme="paper"] .note-card + .note-card { border-top: 1px solid var(--line); }
+  html[data-theme="paper"] .note-open {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5%;
+    padding-block: clamp(24px, 3vw, 36px);
+  }
+  html[data-theme="paper"] .note-media { flex: 0 0 26%; aspect-ratio: 1.45; }
+  html[data-theme="paper"] .note-body { flex: 1; padding: 0; }
+  html[data-theme="paper"] .note-meta { font-size: .65rem; }
+  html[data-theme="paper"] .note-body h3 { font-size: clamp(1.45rem, 2vw, 1.95rem); }
+  html[data-theme="paper"] .note-excerpt { max-width: 43em; }
+  html[data-theme="paper"] .about-grid { grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); }
+  html[data-theme="paper"] :is(.field label,.form-kicker,.contact-avail,.form-note,.eyebrow,.mini-heading,.footer-bottom) {
+    font-size: .68rem;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1020px) {
+  html[data-theme="paper"] .brand { max-width: 47%; }
+  html[data-theme="paper"] .header-actions { max-width: 46%; }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="paper"] { --gutter: clamp(20px, 6vw, 40px); }
+  html[data-theme="paper"] :is(.site-header, .site-header.is-scrolled) { padding-block: 10px; }
+  html[data-theme="paper"] .brand { max-width: calc(100% - 70px); }
+  html[data-theme="paper"] .brand-seal { width: 32px; height: 37px; }
+  html[data-theme="paper"] .brand-cn { font-size: 1rem; }
+  html[data-theme="paper"] .brand-en { font-size: .45rem; }
+  html[data-theme="paper"] .hero {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "issue" "photo" "intro" "foot";
+    gap: 32px;
+    padding-top: 83px;
+  }
+  html[data-theme="paper"] .hero-topline { font-size: .52rem; }
+  html[data-theme="paper"] .hero-bg { width: 92%; aspect-ratio: 1.48; padding: 8px 8px 18px; }
+  html[data-theme="paper"] .hero-bg::before { height: 10%; }
+  html[data-theme="paper"] .hero-bg::after { width: 36%; right: -4%; bottom: -10%; }
+  html[data-theme="paper"] .hero-role { font-size: .76rem; margin-bottom: 13px; gap: 10px; }
+  html[data-theme="paper"] .hero-role::before { flex-basis: 24px; }
+  html[data-theme="paper"] .hero-title { gap: 5px 10px; }
+  html[data-theme="paper"] .hero-title-cn { font-size: clamp(2.3rem, 10vw, 3.35rem); }
+  html[data-theme="paper"] .hero-title-main { font-size: clamp(1.7rem, 7vw, 2.25rem); }
+  html[data-theme="paper"] .hero-title-small { font-size: .6rem; }
+  html[data-theme="paper"] .hero-bottom { margin-top: 12px; gap: 20px; }
+  html[data-theme="paper"] .hero-lede { font-size: .9rem; line-height: 1.95; max-width: none; }
+  html[data-theme="paper"] .hero-foot { font-size: .49rem; padding-block: 12px; }
+  html[data-theme="paper"] .btn { font-size: .79rem; padding: 13px 16px; }
+  html[data-theme="paper"] .hero-actions { gap: 10px; }
+  html[data-theme="paper"] :is(.stories .display-heading,.journal .display-heading,.sheet-title) {
+    font-size: clamp(1.85rem, 7.8vw, 2.5rem);
+  }
+  html[data-theme="paper"] :is(.story-info .eyebrow,.note-meta,.about-stats dt,.client-list span,.field label,.form-kicker,
+    .footer-bottom,.client-note,.mini-heading) { font-size: .57rem; }
+  html[data-theme="paper"] .story-no,
+  html[data-theme="paper"] .note-index { font-size: .8rem; }
+  html[data-theme="paper"] .note-media { aspect-ratio: 1.25; }
+}

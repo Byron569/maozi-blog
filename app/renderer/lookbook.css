@@ -1,0 +1,31 @@
+dialog.lookbook {
+  box-sizing:border-box; width:min(96vw,1540px); max-width:none; max-height:92dvh;
+  border:none; border-radius:16px; background:#fbfaf7; color:#282922;
+  padding:0; box-shadow:0 18px 90px #1a180f38; overscroll-behavior:contain;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+dialog.lookbook::backdrop { background:#19181192; backdrop-filter:blur(5px) }
+.lookbook .book-top { display:flex; gap:14px; align-items:center; justify-content:space-between; padding:23px 28px;
+ background:#fbfaf7f7; position:sticky; top:0; z-index:1; border-bottom:1px solid #e7e5e1 }
+.lookbook h2 { margin:0; font-size:22px; font-weight:650 }
+.lookbook p { color:#69685f; margin:6px 0 0; font-size:13px }
+.lookbook .book-close { display:grid; place-items:center; width:34px; min-width:34px; height:34px; padding:0; cursor:pointer; background:#eae8e0; color:#35352d; border:0; border-radius:50%; font:25px/1 system-ui }
+.lookbook .book-close:hover { background:#33332d; color:white }
+.lookbook .book-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:24px 20px; padding:24px 28px 32px }
+.lookbook .book-grid button { padding:0; border:none; border-radius:7px; background:none; color:inherit; text-align:left; cursor:pointer; white-space:normal; position:relative }
+.lookbook .book-grid button img { width:100%; aspect-ratio:1.6; object-fit:cover; display:block; border-radius:7px; box-shadow:0 0 0 1px #0001,0 3px 7px #42372c0b }
+.lookbook .book-grid strong { display:block; margin:12px 0 2px; font-size:15px; font-weight:600 }
+.lookbook .book-grid small { font-size:12px; color:#777166 }
+.lookbook .book-grid button:hover img { outline:2px solid #958467; outline-offset:2px }
+.lookbook .book-grid button[aria-pressed=true] img { outline:2px solid #24251e; outline-offset:2px }
+.lookbook .book-grid button[aria-pressed=true]::after { content:"✓"; display:grid; place-items:center; position:absolute; right:7px; top:7px; width:23px; height:23px; background:#24251e; color:white; border:1px solid white; border-radius:50%; font-size:14px }
+.lookbook button:focus-visible { outline:2px solid #ae482d; outline-offset:4px }
+@media(max-width:980px) {
+  .lookbook .book-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:620px) {
+  .lookbook .book-grid { grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px; gap:16px 12px }
+  .lookbook .book-top { align-items:start; padding:16px 14px }
+  .lookbook h2 { font-size:18px }
+  .lookbook p { font-size:12px }
+}

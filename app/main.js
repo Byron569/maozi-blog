@@ -17,6 +17,8 @@ const http = require('http');
 const crypto = require('crypto');
 const AdmZip = require('adm-zip');
 const deploy = require('./deploy');
+const blogDesign = require('./site/design');
+const { withPublicSite } = require('./public-site');
 
 const APP_TITLE = '毛子个人博客';
 const IMAGE_PATH_RE = /^assets\/images\/[a-z0-9][a-z0-9-]*\.(webp|png|jpg|jpeg)$/;
@@ -29,7 +31,7 @@ app.setName(APP_TITLE);
 if (process.env.MAOZI_USER_DATA) {
   app.setPath('userData', path.resolve(process.env.MAOZI_USER_DATA));
 } else {
-  app.setPath('userData', path.join(app.getPath('appData'), APP_TITLE));
+  app.setPath('userData', path.join(app.getPath('appData'), app.isPackaged ? APP_TITLE : APP_TITLE + '-设计版'));
 }
 
 let mainWindow = null;
@@ -147,21 +149,23 @@ function validateContent(content) {
 
   requireObject(site, '站点信息');
   for (const [key, max] of Object.entries(LIMITS.site)) {
-    requireString(site, key, `站点信息「${key}」`, max, { min: key === 'name' || key === 'brandEn' ? 1 : 0 });
+    requireString(site, key, `站点信息「${key}」`, max, { min: key === 'name' ? 1 : 0 });
   }
   const email = site.email.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw contentError('联系邮箱格式不正确，请填写例如 name@example.com。');
   }
 
+  const problem = blogDesign.problem(content.design);
+  if (problem) throw contentError(problem);
   requireObject(hero, '首页首屏');
   requireImage(hero, 'image', '首页首屏背景图');
   for (const [key, max] of Object.entries(LIMITS.hero)) {
-    requireString(hero, key, `首页首屏「${key}」`, max, { min: key === 'titleEn' || key === 'titleCn' ? 1 : 0 });
+    requireString(hero, key, `首页首屏「${key}」`, max);
   }
 
-  if (!Array.isArray(works) || works.length < 1 || works.length > 8) {
-    throw contentError('作品集数量应在 1–8 个之间。');
+  if (!Array.isArray(works) || works.length > 48) {
+    throw contentError('作品集最多可放 48 个作品。');
   }
   const workIds = new Set();
   works.forEach((work, index) => {
@@ -177,8 +181,8 @@ function validateContent(content) {
       });
     }
     requireImage(work, 'cover', `${label}的封面图`);
-    if (!Array.isArray(work.gallery) || work.gallery.length !== 2) {
-      throw contentError(`${label}需要正好 2 张内页图。`);
+    if (!Array.isArray(work.gallery) || work.gallery.length > 8) {
+      throw contentError(`${label}最多可放 8 张内页图。`);
     }
     work.gallery.forEach((img, gi) => {
       if (typeof img !== 'string' || !IMAGE_PATH_RE.test(img)) {
@@ -187,8 +191,8 @@ function validateContent(content) {
     });
   });
 
-  if (!Array.isArray(frames) || frames.length !== 10) {
-    throw contentError('印相墙必须正好 10 格。');
+  if (!Array.isArray(frames) || frames.length > 60) {
+    throw contentError('印相墙最多可放 60 格。');
   }
   frames.forEach((frame, index) => {
     const label = `印相墙第 ${index + 1} 格`;
@@ -199,14 +203,15 @@ function validateContent(content) {
     }
   });
 
+  if (!hero.titleEn.trim() && !hero.titleCn.trim()) throw contentError('请至少保留一行首屏标题。');
   requireObject(about, '关于我');
   requireImage(about, 'portrait', '关于我肖像');
   for (const [key, max] of Object.entries(LIMITS.about)) {
     requireString(about, key, `关于我的「${key}」`, max, { min: key === 'title' ? 1 : 0 });
   }
 
-  if (!Array.isArray(notes) || notes.length < 1 || notes.length > 6) {
-    throw contentError('手记数量应在 1–6 篇之间。');
+  if (!Array.isArray(notes) || notes.length > 100) {
+    throw contentError('手记最多可放 100 篇。');
   }
   const noteIds = new Set();
   notes.forEach((note, index) => {
@@ -220,6 +225,9 @@ function validateContent(content) {
       requireString(note, key, `${label}的「${key}」`, max, { min: key === 'title' ? 1 : 0 });
     }
     requireImage(note, 'image', `${label}的配图`);
+    if (note.hideImage !== undefined && typeof note.hideImage !== 'boolean') {
+      throw contentError(`${label}的配图显示设置无效。`);
+    }
   });
 
   requireObject(contact, '联系区');
@@ -302,7 +310,11 @@ function trimBackups() {
 
 function trimBackupPattern(regex, keep) {
   try {
-    const files = fs.readdirSync(backupsDir()).filter((f) => regex.test(f)).sort();
+    const files = fs.readdirSync(backupsDir()).filter((f) => regex.test(f)).sort((a, b) => {
+      // 自动留档的名称含有不同操作，按末尾的时间戳而非操作名排序。
+      const stamp = name => Number(name.match(/-(\d{13})\.js$/)?.[1]) || 0;
+      return stamp(a) - stamp(b) || a.localeCompare(b);
+    });
     while (files.length > keep) {
       const old = files.shift();
       try { fs.unlinkSync(path.join(backupsDir(), old)); } catch (_) { /* noop */ }
@@ -403,18 +415,26 @@ function backupLabel(name, kind, mtimeMs) {
   if (kind === 'manual') return `手动备份 ${formatLocalDateTime(mtimeMs)}`;
   if (kind === 'before') {
     const m = name.match(/^content-before-(recover|reset|restore)-/);
-    const action = m && m[1] === 'recover' ? '恢复失败前自动保留' : m && m[1] === 'reset' ? '重置前自动保留' : '恢复内容前自动保留';
+    const action = m && m[1] === 'recover' ? '恢复上一次保存前自动保留' : m && m[1] === 'reset' ? '重置前自动保留' : '恢复内容前自动保留';
     return `${action} ${formatLocalDateTime(mtimeMs)}`;
   }
   return name;
 }
 
-function listBackups() {
-  if (!fs.existsSync(backupsDir())) return [];
+// 恢复页可同时列出独立草稿。只从已知身份生成路径，不接受用户传来的路径。
+function recoveryDrafts() {
+  return new Map(['classic', ...blogDesign.jobs].map(key => ['draft-' + key, projectFile(key)]));
+}
+
+function listBackups(includeDrafts = false) {
   const list = [];
-  for (const name of fs.readdirSync(backupsDir())) {
-    if (!BACKUP_NAME_RE.test(name)) continue;
-    const file = path.join(backupsDir(), name);
+  const files = includeDrafts ? recoveryDrafts() : new Map();
+  if (fs.existsSync(backupsDir())) {
+    for (const name of fs.readdirSync(backupsDir())) {
+      if (BACKUP_NAME_RE.test(name)) files.set(name, path.join(backupsDir(), name));
+    }
+  }
+  for (const [name, file] of files) {
     let stat;
     let content;
     try {
@@ -424,13 +444,15 @@ function listBackups() {
     } catch (_) {
       continue; // 损坏或无法解析的备份不在列表里出现，避免用户恢复后仍失败
     }
-    const kind = backupKind(name);
+    const kind = name.startsWith('draft-') ? 'draft' : backupKind(name);
     list.push({
       name,
       kind,
-      label: backupLabel(name, kind, stat.mtimeMs),
+      label: kind === 'draft' ? '切换前保存的草稿' : backupLabel(name, kind, stat.mtimeMs),
       savedAt: stat.mtimeMs,
       bytes: stat.size,
+      role: content.design?.profile ? content.design.theme : '',
+      entries: content.design?.profile?.blocks.reduce((n, block) => n + block.items.length, 0) || 0,
       works: content.works.length,
       notes: content.notes.length,
       title: content.hero.titleCn || content.site.name || '',
@@ -438,7 +460,7 @@ function listBackups() {
     });
   }
   list.sort((a, b) => b.savedAt - a.savedAt);
-  return list.slice(0, 30);
+  return includeDrafts ? list : list.slice(0, 30);
 }
 
 function createSnapshot() {
@@ -459,25 +481,58 @@ function createSnapshot() {
   };
 }
 
-function restoreBackup(name) {
-  if (typeof name !== 'string' || !BACKUP_NAME_RE.test(name)) {
+function projectKey(theme) {
+  return blogDesign.jobs.includes(theme) ? theme : 'classic';
+}
+
+function projectFile(key) {
+  return path.join(workspaceDir(), 'projects', key + '.js');
+}
+
+// 恢复时会改变活动草稿。必须先留存原文件以及下次切换可能覆盖的同身份草稿。
+// 备份无法写入时让操作失败，保持原稿不变。
+function preserveBeforeRestore(next, action, source) {
+  const nextKey = projectKey(next.design?.theme);
+  const saved = new Set();
+  function preserve(file) {
+    if (file === source || !fs.existsSync(file)) return;
+    const text = fs.readFileSync(file, 'utf8');
+    if (saved.has(text)) return;
+    saved.add(text);
+    fs.mkdirSync(backupsDir(), { recursive: true });
+    let stamp = Date.now();
+    const target = () => path.join(backupsDir(), `content-before-${action}-${stamp}.js`);
+    while (fs.existsSync(target())) stamp++;
+    atomicWrite(target(), text);
+  }
+
+  let current;
+  if (fs.existsSync(contentPath())) {
+    preserve(contentPath());
+    try { current = readContent(); } catch (err) {
+      if (!err.isContentError) throw err;
+    }
+  }
+  if (!current) {
+    // 缺失或损坏时，下一次正常保存将轮换 previous，先额外保留原备份。
+    preserve(path.join(backupsDir(), 'content.previous.js'));
+  }
+  if (!current || projectKey(current.design?.theme) !== nextKey) {
+    preserve(projectFile(nextKey));
+    if (current) atomicWrite(projectFile(projectKey(current.design?.theme)), serializeContent(current));
+  }
+  trimBackupPattern(/^content-before-/, 12);
+}
+
+function restoreBackup(name, action = 'restore') {
+  const draft = recoveryDrafts().get(name);
+  if (!draft && (typeof name !== 'string' || !BACKUP_NAME_RE.test(name))) {
     throw new Error('备份文件名称无效，无法恢复。');
   }
-  const file = path.join(backupsDir(), name);
-  if (!file.startsWith(backupsDir() + path.sep) || !fs.existsSync(file)) {
-    throw new Error('找不到这个备份文件，可能已被移动或删除。');
-  }
+  const file = draft || path.join(backupsDir(), name);
+  if (!fs.existsSync(file)) throw new Error('找不到这个备份文件，可能已被移动或删除。');
   const restored = readContentFile(file);
-  // 恢复前先把当前内容留存一份，任何误恢复都还有退路
-  try {
-    if (fs.existsSync(contentPath())) {
-      fs.mkdirSync(backupsDir(), { recursive: true });
-      fs.copyFileSync(contentPath(), path.join(backupsDir(), `content-before-restore-${Date.now()}.js`));
-      trimBackupPattern(/^content-before-/, 12);
-    }
-  } catch (err) {
-    logError('backup-before-restore', err);
-  }
+  preserveBeforeRestore(restored, action, file);
   const images = restoreArchivedImages(restored);
   writeContent(restored, { backup: false });
   return {
@@ -499,9 +554,12 @@ function copyMissingTemplateFiles() {
   if (!fs.existsSync(path.join(src, 'content.js'))) {
     throw new Error(`找不到软件自带的网站模板：${src}`);
   }
-  fs.mkdirSync(dest, { recursive: true });
-  // force:false 表示已存在的文件不覆盖，只补齐缺失的模板文件（不会覆盖用户的内容与图片）
-  fs.cpSync(src, dest, { recursive: true, force: false, errorOnExist: false });
+  // 只在新工作区写入示例稿。旧工作区丢失 content.js 时应进入恢复页。
+  const hasWorkspace = fs.existsSync(workspaceDir()) && fs.readdirSync(workspaceDir()).length > 0;
+  fs.cpSync(src, dest, {
+    recursive: true, force: false, errorOnExist: false,
+    filter: file => !hasWorkspace || file !== path.join(src, 'content.js'),
+  });
 }
 
 /* 模板的页面/样式/脚本/字体由软件管理：升级到新版本时覆盖更新它们，
@@ -510,12 +568,14 @@ function copyMissingTemplateFiles() {
 function refreshManagedSiteFiles() {
   const src = templateSiteDir();
   const dest = workspaceSiteDir();
-  for (const rel of ['index.html', 'styles.css', 'main.js', 'favicon.svg']) {
+  for (const rel of ['index.html', 'styles.css', 'main.js', 'design.js', 'paper.css', 'studio.css', 'diary.css', 'custom.css', 'role-base.css', 'editions.css', 'roles.js', 'campus.js', 'engineer.js', 'agency.js', 'tutor.js', 'campus.css', 'engineer.css', 'agency.css', 'tutor.css', 'looks-nature.css', 'looks-form.css', 'looks-print.css', 'looks-scene.css', 'looks-classic.css', 'favicon.svg']) {
     const from = path.join(src, rel);
     const to = path.join(dest, rel);
     if (!fs.existsSync(from)) continue;
     try { fs.copyFileSync(from, to); } catch (err) { logError('refresh-site-file', err); }
   }
+  // 内置版画属于模板文件，和用户上传的图片分开更新。
+  fs.cpSync(path.join(src, 'art'), path.join(dest, 'art'), { recursive: true });
   const srcFonts = path.join(src, 'fonts');
   const destFonts = path.join(dest, 'fonts');
   if (fs.existsSync(srcFonts)) {
@@ -552,9 +612,6 @@ function refreshManagedSiteFiles() {
 function initWorkspace() {
   copyMissingTemplateFiles();
   refreshManagedSiteFiles();
-  if (!fs.existsSync(contentPath())) {
-    throw new Error('初始化站点内容失败：缺少 content.js。');
-  }
   // 确保占位图一定存在（即使之前被手动删除）
   const imagesDir = path.join(workspaceSiteDir(), 'assets', 'images');
   fs.mkdirSync(imagesDir, { recursive: true });
@@ -863,6 +920,20 @@ function startPreviewServer() {
           res.end('Not Found');
           return;
         }
+        // 点选脚本只提供给本机编辑界面，不写入网站目录，也不进入导出文件。
+        if (pathname === '/__designer.html' || pathname === '/__designer.js') {
+          const script = pathname.endsWith('.js');
+          const body = script
+            ? fs.readFileSync(path.join(__dirname, 'renderer', 'preview.js'))
+            : fs.readFileSync(path.join(templateSiteDir(), 'index.html'), 'utf8')
+                .replace('<script src="content.js">', '<script src="/__designer.js"></script><script src="content.js">');
+          res.writeHead(200, {
+            'Content-Type': MIME[script ? '.js' : '.html'], 'Cache-Control': 'no-store',
+            'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; frame-ancestors file:",
+          });
+          res.end(req.method === 'HEAD' ? undefined : body);
+          return;
+        }
         let filePath = path.resolve(root, '.' + pathname);
         if (filePath !== root && !filePath.startsWith(root + path.sep)) {
           res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -966,25 +1037,41 @@ async function exportZip() {
   if (result.canceled || !result.filePath) return { canceled: true };
   let filePath = result.filePath;
   if (!/\.zip$/i.test(filePath)) filePath += '.zip';
-  const files = deploy.listSiteFiles(workspaceSiteDir());
-  if (!files.length) throw new Error('站点目录是空的，没有可导出的内容。');
-  const zip = new AdmZip();
-  let bytes = 0;
-  for (const file of files) {
-    const dir = path.posix.dirname(file.rel);
-    zip.addLocalFile(file.abs, dir === '.' ? '' : dir, path.posix.basename(file.rel));
-    bytes += file.size;
-  }
-  zip.writeZip(filePath);
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).size === 0) {
-    throw new Error('导出失败：ZIP 文件没有成功写入，请检查磁盘空间和保存位置。');
-  }
-  return { canceled: false, path: filePath, files: files.length, bytes, zipBytes: fs.statSync(filePath).size };
+  return withPublicSite(workspaceSiteDir(), readContent(), serializeContent, (siteDir) => {
+    const files = deploy.listSiteFiles(siteDir);
+    if (!files.length) throw new Error('站点目录是空的，没有可导出的内容。');
+    const zip = new AdmZip();
+    let bytes = 0;
+    for (const file of files) {
+      const dir = path.posix.dirname(file.rel);
+      zip.addLocalFile(file.abs, dir === '.' ? '' : dir, path.posix.basename(file.rel));
+      bytes += file.size;
+    }
+    zip.writeZip(filePath);
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).size === 0) {
+      throw new Error('导出失败：ZIP 文件没有成功写入，请检查磁盘空间和保存位置。');
+    }
+    return { canceled: false, path: filePath, files: files.length, bytes, zipBytes: fs.statSync(filePath).size };
+  });
 }
 
 /* ------------------------------------------------------------------ */
 /* 窗口与 IPC                                                          */
 /* ------------------------------------------------------------------ */
+
+async function finishClose(reason) {
+  if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+  if (!mainWindow) return;
+  if (reason) {
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning', title: '还有未保存的修改', message: '关闭后可能丢失最近的修改。',
+      detail: String(reason), buttons: ['返回编辑', '放弃修改并关闭'], defaultId: 0, cancelId: 0, noLink: true,
+    }).catch(() => ({response: 0}));
+    if (response !== 1) { closeRequested = false; return; }
+  }
+  allowClose = true;
+  mainWindow?.close();
+}
 
 function createWindow() {
   const iconPath = path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
@@ -1016,7 +1103,7 @@ function createWindow() {
     if (!url.startsWith('file://')) event.preventDefault();
   });
 
-  // 关闭前通知渲染进程保存最后一次输入；2.5 秒未完成则强制关闭，避免卡死。
+  // 关闭前等待最后一次输入保存完成。校验失败或响应超时时由用户决定是否放弃。
   mainWindow.on('close', (event) => {
     if (allowClose) return;
     event.preventDefault();
@@ -1041,11 +1128,7 @@ function createWindow() {
     if (closeRequested) return;
     closeRequested = true;
     if (mainWindow) mainWindow.webContents.send('app:prepare-close');
-    closeTimer = setTimeout(() => {
-      closeTimer = null;
-      allowClose = true;
-      if (mainWindow) mainWindow.close();
-    }, 2500);
+    closeTimer = setTimeout(() => finishClose('保存时间较长，尚未确认最新内容是否写入。'), 10000);
   });
 
   mainWindow.on('closed', () => {
@@ -1114,6 +1197,7 @@ function registerIpc() {
 
   handle('app:info', () => ({
     appVersion: app.getVersion(),
+    isPackaged: app.isPackaged,
     electron: process.versions.electron,
     platform: process.platform,
     arch: process.arch,
@@ -1129,6 +1213,8 @@ function registerIpc() {
     try { await shell.openExternal(url); } catch (err) { logError('open-preview', err); }
     return { url, opened: true };
   });
+
+  handle('app:designer', async () => ({ url: `http://127.0.0.1:${await startPreviewServer()}/__designer.html` }));
 
   handle('app:preview-mobile', () => openMobilePreview());
 
@@ -1163,17 +1249,47 @@ function registerIpc() {
       const content = readContent();
       return { content, workspace: workspaceSiteDir() };
     } catch (err) {
-      if (err && err.isContentError) {
+      if (err.isContentError || err.code === 'ENOENT') {
+        const missing = err.code === 'ENOENT';
+        let hasPreviousBackup = false;
+        try {
+          readContentFile(path.join(backupsDir(), 'content.previous.js'));
+          hasPreviousBackup = true;
+        } catch (_) { /* 不提供已损坏的快捷恢复项 */ }
         return {
           ok: false,
           contentError: true,
-          code: 'CONTENT_INVALID',
-          error: err.message,
-          hasPreviousBackup: fs.existsSync(path.join(backupsDir(), 'content.previous.js')),
+          code: missing ? 'CONTENT_MISSING' : 'CONTENT_INVALID',
+          error: missing ? '找不到当前草稿。请从本机备份或其他草稿中选择一份继续编辑。' : err.message,
+          hasPreviousBackup,
         };
       }
       throw err;
     }
+  });
+
+  // 每个职业保留独立草稿，四款图文外观共用同一篇博客。草稿不会进入网站目录。
+  handle('content:project', (theme, initial) => {
+    const known = [...blogDesign.jobs, ...Object.keys(blogDesign.themes)];
+    if (!known.includes(theme)) throw new Error('未识别的模板。');
+    const current = readContent();
+    const from = projectKey(current.design?.theme);
+    const to = projectKey(theme);
+    if (from === to) throw new Error('已在当前项目中。');
+    const target = projectFile(to);
+    const next = fs.existsSync(target) ? readContentFile(target) : validateContent(initial);
+    if (projectKey(next.design?.theme) !== to) throw new Error('草稿与所选模板不匹配。');
+    next.design = blogDesign.create(next.design);
+    if (next.design.theme !== theme) {
+      next.design.accent = '';
+      if (to === 'classic') next.design.look = 'auto';
+    }
+    next.design.theme = theme;
+    validateContent(next);
+    atomicWrite(projectFile(from), serializeContent(current));
+    const images = restoreArchivedImages(next);
+    writeContent(next);
+    return {content: next, missing: images.missing.length};
   });
 
   handle('content:save', (content) => {
@@ -1181,8 +1297,8 @@ function registerIpc() {
     return { savedAt: Date.now(), cleaned };
   });
 
-  handle('content:list-backups', () => ({
-    backups: listBackups(),
+  handle('content:list-backups', (includeDrafts) => ({
+    backups: listBackups(includeDrafts === true),
     archiveDir: imageArchiveDir(),
     archiveCount: fs.existsSync(imageArchiveDir()) ? fs.readdirSync(imageArchiveDir()).length : 0,
   }));
@@ -1193,30 +1309,12 @@ function registerIpc() {
 
   handle('content:recover', (kind) => {
     if (kind !== 'previous') throw new Error('不支持的恢复方式。');
-    const previous = path.join(backupsDir(), 'content.previous.js');
-    if (!fs.existsSync(previous)) throw new Error('没有找到上一次保存的备份。');
-    const restored = readContentFile(previous);
-    // 把出错的文件也留存一份，避免任何内容直接消失
-    try {
-      if (fs.existsSync(contentPath())) {
-        fs.mkdirSync(backupsDir(), { recursive: true });
-        fs.copyFileSync(contentPath(), path.join(backupsDir(), `content-before-recover-${Date.now()}.js`));
-      }
-    } catch (_) { /* noop */ }
-    const images = restoreArchivedImages(restored);
-    atomicWrite(contentPath(), serializeContent(restored));
-    try { cleanupUnusedImages(restored); } catch (err) { logError('cleanup-recover', err); }
-    return { content: restored, restoredImages: images.restored, missingImages: images.missing, message: '已恢复上一次保存的内容。' };
+    return { ...restoreBackup('content.previous.js', 'recover'), message: '已恢复上一次保存的内容。' };
   });
 
   handle('content:reset', () => {
     const template = readContentFile(path.join(templateSiteDir(), 'content.js'));
-    try {
-      if (fs.existsSync(contentPath())) {
-        fs.mkdirSync(backupsDir(), { recursive: true });
-        fs.copyFileSync(contentPath(), path.join(backupsDir(), `content-before-reset-${Date.now()}.js`));
-      }
-    } catch (err) { logError('backup-before-reset', err); }
+    preserveBeforeRestore(template, 'reset');
     // 还原因模板引用、但此前被清理掉的原图（不覆盖仍然存在的同名用户图片）
     const tplImages = path.join(templateSiteDir(), 'assets', 'images');
     fs.mkdirSync(imagesDir(), { recursive: true });
@@ -1277,12 +1375,13 @@ function registerIpc() {
     deploying = true;
     try {
       const resolved = configWithSecretsForUse(cfg);
-      const result = await deploy.deploy(resolved, workspaceSiteDir(), {
-        onProgress: (payload) => {
-          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('deploy:progress', payload);
-        },
-      });
-      return result;
+      return await withPublicSite(workspaceSiteDir(), readContent(), serializeContent, (siteDir) =>
+        deploy.deploy(resolved, siteDir, {
+          onProgress: (payload) => {
+            if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('deploy:progress', payload);
+          },
+        })
+      );
     } catch (err) {
       return {
         ok: false,
@@ -1328,17 +1427,15 @@ if (!gotLock) {
     });
   });
 
-  ipcMain.on('app:close-ready', () => {
-    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
-    allowClose = true;
-    if (mainWindow) mainWindow.close();
+  ipcMain.on('app:close-ready', (event, reason) => {
+    if (event.sender === mainWindow?.webContents && closeTimer) finishClose(reason);
   });
 
   app.on('window-all-closed', () => {
     app.quit();
   });
 
-  app.on('before-quit', () => {
+  app.on('will-quit', () => {
     try { if (previewServer) previewServer.close(); } catch (_) { /* noop */ }
   });
 }

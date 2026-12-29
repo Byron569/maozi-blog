@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720"><defs>
+<filter id="grain"><feTurbulence baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+<linearGradient id="wall" x2=".9" y2=".3"><stop stop-color="#bbab96"/><stop offset="1" stop-color="#e6dac9"/></linearGradient>
+<linearGradient id="stone"><stop stop-color="#958774"/><stop offset=".35" stop-color="#c5b7a4"/><stop offset=".65" stop-color="#f3e9d8"/><stop offset="1" stop-color="#fff7e6"/></linearGradient>
+<linearGradient id="recess" x2=".8" y2=".8"><stop stop-color="#82735f"/><stop offset="1" stop-color="#c6b69e"/></linearGradient>
+<radialGradient id="globe" cx=".77" cy=".23" r=".75"><stop stop-color="#fff9e9"/><stop offset=".42" stop-color="#eadbc3"/><stop offset=".78" stop-color="#b5a48c"/><stop offset="1" stop-color="#96846f"/></radialGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#cbd4d2"/><stop offset=".7" stop-color="#fff6e6"/></linearGradient>
+<clipPath id="door"><path d="M438 600V276a165 165 0 0 1 330 0v324Z"/></clipPath>
+<filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<path fill="url(#wall)" d="M0 0H960V720H0Z"/>
+<path fill="#f6ead7" d="M0 570H960V720H0Z"/>
+<path fill="#9a826b" opacity=".45" d="M0 0H634L86 570H0Z" filter="url(#soft)"/>
+<path fill="#fff6e4" opacity=".45" d="M128 570 682 0H960V216L639 570Z"/>
+<path fill="url(#recess)" d="M405 570V255a182 182 0 0 1 364 0v315Z"/>
+<g clip-path="url(#door)">
+<path fill="url(#sky)" d="M408 54H800V570H408Z"/>
+<path d="M405 430 534 446 652 414 784 446V570H405" fill="#d3cebe"/>
+<path d="M405 475 515 471 703 445 784 460V570H405" fill="#b5b7aa"/>
+<path d="M405 476H780V570H405" fill="#b7c6bf"/>
+<path d="M526 497h165m-148 11h86m25 0h93m-188 9h154m-76 9h136" stroke="#efefdd" stroke-width="2" opacity=".8"/>
+<path fill="#f6ead7" d="M405 547H789V600H405Z"/>
+</g>
+<path d="M405 570 438 547H769V570Z" fill="#faecd6"/>
+<path d="M768 570 520 720H0V570H405L0 690V720H177L438 547H768Z" fill="#95836e" opacity=".35"/>
+<path d="M960 0H835V531L631 720H960Z" fill="#af9d83" opacity=".63"/>
+<path d="M915 0H960V720H915Z" fill="#c9b8a1"/>
+<path d="M226 623 0 679V714L360 630Z" fill="#85725d" filter="url(#soft)" opacity=".68"/>
+<path d="M200 411V621a97 21 0 0 0 194 0V411Z" fill="url(#stone)"/>
+<ellipse cx="297" cy="411" rx="97" ry="21" fill="#f7ecd9"/>
+<ellipse cx="275" cy="413" rx="54" ry="12" fill="#594331" opacity=".58" filter="url(#soft)"/>
+<circle cx="297" cy="315" r="98" fill="url(#globe)"/>
+<path d="M0 0H960V720H0Z" filter="url(#grain)" opacity=".24" style="mix-blend-mode:multiply"/></svg>

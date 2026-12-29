@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 760">
+  <title>绢印花枝</title>
+  <view id="left" viewBox="0 0 480 760"/>
+  <view id="right" viewBox="600 0 480 760"/>
+  <defs>
+    <!-- A curled petal with fine engraved ribs. -->
+    <g id="petal" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#972238" stroke-width="1.4" d="M0 0C-14-27-67-21-79-66Q-85-86-75-83C-83-115-71-104-68-110Q-70-139-49-129Q-39-142-33-137Q-7-160 4-141Q9-150 13-140Q30-151 45-132L51-134Q73-122 70-106Q83-98 74-77C89-80 54-29 38-20Q16 0 0 0Z"/>
+      <path fill="#ffddc5" opacity=".37" d="M-75-83Q-81-116-67-109Q-67-137-50-127Q-41-140-35-135Q-15-154 1-141Q-12-130-9-109Q-15-127-30-123C-19-114-28-85-30-72Q-40-104-45-100L-38-81Q-67-115-62-86Q-70-102-75-83M12-136Q30-145 44-131L48-127Q23-134 18-109Z"/>
+      <path fill="#86172e" opacity=".43" d="M0 0L-29-44L-6-21L-18-65L-1-36L14-98L8-45L31-73L20-43L50-66Q34-39 38-32Q62-45 78-84Q71-49 39-19Q14 0 0 0"/>
+      <g fill="none" stroke="#7b172b" opacity=".69">
+        <path d="M-5-9C-22-38-80-54-74-85M-7-16Q-52-51-64-77M-11-25Q-66-72-68-107M-4-17Q-54-70-52-121M-8-28Q-43-75-47-104M-4-29Q-32-98-26-131M-3-38Q-23-102-19-121M1-36Q-12-87-4-115M3-33Q1-86 11-130M11-59L26-124M20-72Q40-110 38-130M25-68Q56-112 50-127M0-6Q23-57 71-101M20-32L63-77M16-25Q61-66 68-78"/>
+        <path stroke-width="2" d="M-1-6Q-48-40-64-73M-3-13Q-25-44-35-77M-12-47L-17-73M5-15L24-79M14-14L48-50"/>
+      </g>
+      <path fill="none" stroke="#ffe0cf" opacity=".85" stroke-width="1.4" d="M-71-93Q-59-69-41-54M-42-119L-36-96M-4-119Q-9-106-2-72M15-95L5-47M53-108Q47-92 36-80M68-72L48-51"/>
+    </g>
+    <g id="corolla">
+      <use xlink:href="#petal" transform="rotate(-3) scale(.92 1.05)"/>
+      <use xlink:href="#petal" transform="rotate(61) scale(1.1 .94)"/>
+      <use xlink:href="#petal" transform="rotate(121) scale(1.13 .98)"/>
+      <use xlink:href="#petal" transform="rotate(177) scale(1.21 .95)"/>
+      <use xlink:href="#petal" transform="rotate(232) scale(1.08 .89)"/>
+      <use xlink:href="#petal" transform="rotate(286) scale(1.12 .92)"/>
+    </g>
+    <g id="anthers" fill="#d2a657" stroke="#48282c" stroke-width="1.5">
+      <path fill="none" d="M0 0L-16-36M0 0L-6-44M0 0L5-31M0 0L13-39M0 0L21-30"/>
+      <ellipse cx="-16" cy="-36" rx="3" ry="5"/><ellipse cx="-6" cy="-44" rx="3" ry="5"/>
+      <ellipse cx="5" cy="-31" rx="2.5" ry="5"/><ellipse cx="13" cy="-39" rx="3" ry="5"/><ellipse cx="21" cy="-30" rx="3" ry="5"/>
+    </g>
+    <g id="poppy">
+      <use xlink:href="#corolla"/>
+      <use xlink:href="#corolla" transform="rotate(27) scale(.72 .74)"/>
+      <circle r="31" fill="#56212a"/>
+      <use xlink:href="#anthers"/><use xlink:href="#anthers" transform="rotate(61)"/>
+      <use xlink:href="#anthers" transform="rotate(122)"/><use xlink:href="#anthers" transform="rotate(181)"/>
+      <use xlink:href="#anthers" transform="rotate(238)"/><use xlink:href="#anthers" transform="rotate(302)"/>
+      <circle r="16" fill="#cea45f" stroke="#4c2126" stroke-width="3"/>
+      <path stroke="#5c3530" stroke-width="2" d="M0-16V16M-16 0H16M-11-11L11 11M11-11L-11 11M-6-15L6 15M6-15L-6 15M-15-6L15 6M15-6L-15 6"/>
+    </g>
+    <g id="leaf">
+      <path fill="currentColor" stroke="#623739" stroke-width="1.3" d="M0 0Q-28-24-31-62L-24-57C-48-109-22-128-8-177Q-9-162 20-109L15-110Q54-44 0 0Z"/>
+      <path fill="#f5c99f" opacity=".29" d="M0 0Q3-36-5-77Q-12-136-8-174Q-39-98-24-57L-30-61Q-27-22 0 0"/>
+      <g fill="none" stroke="#442b31" opacity=".75">
+        <path stroke-width="2.1" d="M0 14C6-34-12-103-8-166"/>
+        <path d="M0-24L-23-50M0-35L-28-68M-3-52L-28-87M-5-66L-30-106M-6-80L-25-122M-8-101L-20-139M2-11L30-66M0-33L26-84M-2-50L20-101M-5-69L15-115M-7-100L7-136M-9-121L0-149"/>
+      </g>
+      <path fill="none" stroke="#f9cc96" opacity=".74" d="M-2-22L-25-57M-3-43L-28-81M-6-63L-28-110M-7-77L-19-108M1-19L27-71M-2-41L17-85M-7-94L10-130"/>
+    </g>
+    <g id="bud">
+      <path fill="#c1304a" stroke="#7e172a" stroke-width="2" d="M0 0Q-44-46-22-74Q-4-91-1-78Q14-92 17-72Q38-71 26-42Q25-23 0 0Z"/>
+      <path fill="#ff9686" d="M-18-73Q-22-47-4-25Q-13-59 0-78L-3-74Q-4-84-18-73"/>
+      <path stroke="#811f30" fill="none" d="M-2-7Q-24-58 0-79M2-15Q-13-48 13-76M5-11Q-5-39 17-70M7-18L25-60"/>
+      <path fill="currentColor" stroke="#553933" d="M0 7Q-13 0-36-47L-10-22L-8-37L0-16Q22-21 36-52Q28-15 0 7Z"/>
+    </g>
+    <g id="sprig">
+      <path fill="none" stroke="#69503f" stroke-width="3" d="M0 0Q40-106 0-243"/>
+      <use xlink:href="#leaf" transform="translate(10 -43) rotate(-41) scale(.59)"/>
+      <use xlink:href="#leaf" transform="translate(18 -85) rotate(58) scale(.55)"/>
+      <use xlink:href="#leaf" transform="translate(17 -137) rotate(-39) scale(.46)"/>
+      <use xlink:href="#leaf" transform="translate(11 -184) rotate(39) scale(.42)"/>
+      <use xlink:href="#leaf" transform="translate(2 -222) rotate(-12) scale(.41)"/>
+    </g>
+    <g id="pair">
+      <path d="M0 0C32-121-15-162 5-234M5-96Q27-148 74-146" fill="none" stroke="#694335" stroke-width="4"/>
+      <use xlink:href="#bud" transform="translate(4 -230) rotate(18)"/>
+      <use xlink:href="#bud" transform="translate(73 -146) rotate(100) scale(.61)"/>
+      <use xlink:href="#leaf" transform="translate(8 -70) rotate(-38) scale(.85)"/>
+    </g>
+  </defs>
+  <g color="#75704a">
+    <path fill="none" stroke="#69393a" stroke-width="6" d="M-51 776C193 647 93 363 151 248M-26 777Q141 682 310 514M-35 501Q58 431 187 72"/>
+    <use xlink:href="#bud" transform="translate(187 72) rotate(28) scale(.8)"/>
+    <use xlink:href="#sprig" transform="translate(91 478) rotate(-24) scale(1.34)"/>
+    <use xlink:href="#sprig" transform="translate(156 323) rotate(25) scale(.93)"/>
+    <use xlink:href="#pair" transform="translate(75 336) rotate(-4)"/>
+    <use xlink:href="#sprig" transform="translate(14 718) rotate(61) scale(1.35)"/>
+    <use xlink:href="#leaf" transform="translate(283 576) rotate(133) scale(1.27)"/>
+    <use xlink:href="#leaf" transform="translate(288 600) rotate(104) scale(.91)"/>
+    <use xlink:href="#sprig" transform="translate(242 536) rotate(27) scale(.87)" color="#8b7745"/>
+    <use xlink:href="#leaf" transform="translate(170 532) rotate(-80) scale(1.5)"/>
+    <use xlink:href="#leaf" transform="translate(184 528) rotate(-111) scale(1.22)"/>
+    <use xlink:href="#poppy" fill="#e25765" transform="translate(139 355) rotate(-15) scale(1.26 1.12)"/>
+    <use xlink:href="#poppy" fill="#ffd9bd" transform="translate(277 558) rotate(35) scale(.8 .72)"/>
+    <use xlink:href="#leaf" transform="translate(113 676) rotate(-46) scale(1.01)"/>
+    <use xlink:href="#bud" transform="translate(63 744) rotate(55) scale(1.2)"/>
+  </g>
+  <g transform="translate(600)" color="#696746">
+    <path fill="none" stroke="#69393a" stroke-width="6" d="M483 802C343 492 365 260 158 191M448 818Q445 486 313 349M443 674Q263 632 108 441"/>
+    <use xlink:href="#bud" transform="translate(108 441) rotate(-48) scale(.88)"/>
+    <use xlink:href="#sprig" transform="translate(398 355) rotate(-1) scale(1.2)" color="#867342"/>
+    <use xlink:href="#leaf" transform="translate(193 246) rotate(-60) scale(1.12)"/>
+    <use xlink:href="#leaf" transform="translate(181 210) rotate(-9) scale(1.2)"/>
+    <use xlink:href="#leaf" transform="translate(217 246) rotate(34) scale(1.31)"/>
+    <use xlink:href="#leaf" transform="translate(331 397) rotate(-57) scale(1.45)"/>
+    <use xlink:href="#pair" transform="translate(284 598) rotate(-40) scale(.82)"/>
+    <use xlink:href="#sprig" transform="translate(412 711) rotate(-71) scale(1.18)"/>
+    <use xlink:href="#leaf" transform="translate(409 679) rotate(15) scale(1.47)"/>
+    <use xlink:href="#leaf" transform="translate(415 633) rotate(47) scale(1.22)"/>
+    <use xlink:href="#poppy" fill="#ffbda9" transform="translate(187 209) rotate(26) scale(.9 .78)"/>
+    <use xlink:href="#poppy" fill="#c8344d" transform="translate(332 416) rotate(17) scale(1.24 1.17)"/>
+    <use xlink:href="#leaf" transform="translate(417 680) rotate(-46) scale(1)"/>
+    <use xlink:href="#bud" transform="translate(380 763) rotate(-62)"/>
+  </g>
+</svg>

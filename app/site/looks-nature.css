@@ -1,0 +1,245 @@
+/* 三幅画均为本站本地矢量图。信息卡、首屏照片和标题可独立隐藏。 */
+html:is([data-theme="ink"],[data-theme="coast"],[data-theme="citrus"]) {
+  --gold-bright: var(--gold);
+  --gold-deep: var(--gold);
+  --cream-muted:var(--muted);
+  --line:color-mix(in srgb,var(--cream) 16%,transparent);
+  --line-strong:color-mix(in srgb,var(--cream) 34%,transparent);
+  color-scheme:light;
+  & .brand { max-width:23% }
+  & .header-cta { max-width:18vw; white-space:normal }
+  & .primary-nav { min-width:0; gap:clamp(16px,2vw,36px) }
+  & .primary-nav a { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:.73rem }
+  & .profile-hero { padding:clamp(128px,10vw,156px) 0 clamp(48px,5vw,82px) }
+  & .profile-intro { display:flex; flex-direction:column; align-items:flex-start }
+  & .profile-intro > *, & .profile-panel > * { max-width:100%; min-width:0 }
+  & .profile-intro h1 { margin-block:18px 22px; font:620 clamp(2.3rem,4.8vw,4.65rem)/1.25 var(--font-display); text-wrap:balance }
+  & .profile-kicker { font-weight:620; letter-spacing:.13em }
+  & .profile-role { order:1; margin-bottom:12px; font-weight:600; color:var(--cream) }
+  & .profile-lede { order:2; font-size:1rem; line-height:1.95 }
+  & .profile-intro .hero-actions { order:3; gap:14px }
+  & .hero-actions .btn { padding:13px 24px; font-size:.9rem; box-shadow:none }
+  & .btn--gold:hover { background:var(--gold); color:white }
+  & .profile-panel :is(ol,li) { min-width:0 }
+  & .profile-panel ol { display:flex; flex-wrap:wrap; gap:4px 16px }
+  & .profile-panel li { font-size:.86rem; padding:0; border:0; color:var(--ink-soft); line-height:1.7 }
+  & .profile-panel h2 { font:600 .86rem/1.7 var(--font-cn); letter-spacing:.06em }
+  & .profile-panel[data-cover="none"] { display:block; text-align:left; border-block:1px solid var(--line); padding:28px 0 }
+  & .profile-panel[data-cover="none"] h2 { font-size:1.25rem }
+  & .profile-panel[data-cover="none"] ol { margin-top:12px; display:grid; gap:9px }
+  & .profile-panel[data-cover="none"] li { font-size:1rem }
+  & .profile-hero .container:has(.profile-panel[hidden]) .profile-intro { max-width:50rem; margin-inline:auto; text-align:center; align-items:center }
+  & .profile-list { row-gap:38px }
+  & .profile-list small { line-height:1.5 }
+  & .profile-list p { line-height:1.9 }
+  & .note-media { width:100%; aspect-ratio:1.55 }
+  & .journal-grid .note-card .note-open { display:flex; height:100%; flex-direction:column; gap:0 }
+  & .journal-grid .note-card .note-body { display:flex; flex:1; flex-direction:column; width:100% }
+  & .journal-grid .note-card .note-read { margin-top:auto; align-self:flex-start }
+  & .journal-grid .note-card .note-body h3 { margin:0; line-height:1.55 }
+  & .contact-form-wrap { box-shadow:none }
+  & .footer-nav { flex-wrap:wrap; gap:10px 20px }
+  & .footer-brand { flex-wrap:wrap }
+  & :is(.footer-brand em,.footer-issue span,.footer-clocks span,.back-top) { color:var(--muted) }
+  @media(max-width:1020px) {
+    & .brand { max-width:55% }
+    & .header-cta { max-width:22vw }
+    & .profile-intro .hero-actions { gap:10px; margin-top:20px }
+    & .hero-actions .btn { font-size:.83rem; padding:11px 16px }
+    & .profile-list article:last-child:nth-child(odd) { grid-column:1/-1 }
+    & .profile-list article:last-child:nth-child(odd) img { max-width:460px }
+  }
+  @media(max-width:760px) {
+    & .brand { max-width:75% }
+    & .profile-hero { padding:104px 0 38px }
+    & .profile-intro h1 { font-size:clamp(2rem,10vw,3.6rem); margin-block:14px }
+    & .profile-role { margin-bottom:6px; font-size:.87rem }
+    & .profile-lede { font-size:.92rem; line-height:1.85 }
+    & .profile-panel ol { gap:5px 12px }
+    & .profile-panel li, & .profile-panel h2 { font-size:.75rem }
+    & .profile-list { gap:22px }
+    & .journal-grid { grid-template-columns:minmax(0,1fr); gap:20px }
+    & .journal-grid .note-card .note-open { flex-direction:column }
+    & .journal-grid .note-card .note-body h3 { font-size:1.12rem; -webkit-line-clamp:4 }
+    & .journal-grid .note-card .note-body .note-excerpt { font-size:.88rem; margin-block:10px }
+  }
+}
+
+/* 墨色远山 · 印章、山水横卷和分栏题记 */
+html[data-theme="ink"] {
+  --black:#f7f5ed;
+  --black-deep:#eeeee3;
+  --cream:#182e29;
+  --cream-soft:#45534c;
+  --gold:#a43d2d;
+  --muted:#616c60;
+  --container:1240px;
+  & .brand-seal {
+    display:grid; width:34px; height:36px; transform:rotate(-2deg); color:var(--black);
+    font:normal 1.6rem/1 var(--font-hand); border:1px solid var(--gold); background:var(--gold);
+    box-shadow:inset 0 0 0 2px var(--black); border-radius:5px 4px 7px 3px;
+  }
+  & .brand-cn { letter-spacing:.16em }
+  & .header-cta, & .btn { border-radius:2px; font-family:var(--font-cn) }
+  & .site-header .header-cta { border-color:transparent; padding-inline:0; color:var(--gold); letter-spacing:.14em }
+  & .header-cta:hover { background:none; color:var(--cream) }
+  & .profile-hero { overflow:hidden }
+  & .profile-hero > .container { grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr); gap:3% }
+  & .profile-intro { position:relative; z-index:1 }
+  & .profile-intro h1 { font:500 clamp(2.65rem,5vw,5.2rem)/1.24 var(--font-cn); letter-spacing:.08em; margin-block:24px }
+  & .profile-intro h1 em { font-family:var(--font-hand); font-size:1.18em; color:var(--cream); margin-top:.12em }
+  @media(min-width:761px) {
+    &[data-role="agency"] .profile-intro h1 em { font-size:min(4.66vw,4.05rem); letter-spacing:.035em }
+  }
+  & .profile-kicker { display:flex; align-items:center; gap:14px; font:550 .83rem var(--font-cn); letter-spacing:.18em }
+  & .profile-kicker::before { content:""; width:36px; height:1px; background:currentColor }
+  & :is(.profile-role,.profile-lede,.profile-summary,.profile-list p) { font-family:var(--font-cn) }
+  & .profile-lede { max-width:min(25em,100%) }
+  & .profile-panel { display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:12px 24px }
+  & .profile-panel .edition-art {
+    flex:0 0 133%; max-width:none; aspect-ratio:940/590;
+    background:center/contain no-repeat url("art/ink.svg");
+    mask-image:linear-gradient(90deg,transparent 4%,#000 28%,#000 91%,transparent);
+  }
+  & .profile-panel h2 { color:var(--gold); font-weight:600 }
+  & .profile-panel ol { justify-content:center }
+  & .profile-panel li { font-family:var(--font-cn) }
+  & .profile-panel li+li::before { content:""; display:inline-block; width:1px; height:.7em; background:var(--line-strong); margin-right:16px }
+  & .profile-block > .container { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,2.12fr); gap:6% }
+  & .profile-list { display:block; margin-top:0 }
+  & .profile-list article { border:0; padding:0 0 24px }
+  & .profile-list article+article { padding-top:24px; border-top:1px solid var(--line) }
+  & .profile-list article:last-child { padding-bottom:0 }
+  & .profile-list h3 { margin:5px 0 10px; font:600 1.5rem/1.4 var(--font-display) }
+  & .profile-tags span { border:0; padding:0 12px 0 0; color:var(--muted) }
+  & .profile-links a { font-family:var(--font-cn) }
+  & .journal, & #contact-sheet { background:var(--black-deep) }
+  & .journal-grid .note-card .note-open { border-color:var(--line-strong) }
+  & .journal-grid .note-card .note-body h3 { font-family:var(--font-cn) }
+  & .footer-top { border-bottom:none }
+  & .footer-brand { letter-spacing:.16em }
+  & .site-footer { border-top:3px double var(--line-strong) }
+  @media(max-width:760px) {
+    & .profile-hero > .container, & .profile-block > .container { display:block }
+    & .profile-intro h1 { display:flex; flex-wrap:wrap; align-items:baseline; letter-spacing:.02em; font-size:9.6vw; margin-block:14px 18px }
+    & .profile-intro h1 > * { max-width:100% }
+    & .profile-intro h1 em { font-size:1.13em }
+    & .profile-panel { gap:6px 14px; margin-top:18px }
+    & .profile-panel .edition-art { flex-basis:115% }
+    & .profile-panel li+li::before { margin-right:9px }
+    & .profile-list { margin-top:26px }
+    & .profile-list article:first-child { padding-top:16px; border-top:1px solid var(--line) }
+    & .profile-list h3 { font-size:1.25rem }
+  }
+}
+
+/* 海岸假日 · 左页是拱窗海景，右页是旅行札记 */
+html[data-theme="coast"] {
+  --black:#fffaef;
+  --black-deep:#f9edd7;
+  --cream:#124f6b;
+  --cream-soft:#355666;
+  --muted:#536d73;
+  --gold:#b5482c;
+  & .site-header { border-top:4px solid var(--cream); border-bottom:none }
+  & .brand-cn { font-size:1.4rem; font-weight:750 }
+  & .brand-en { color:var(--gold) }
+  & .site-header .header-cta { background:var(--cream); color:white; border:none }
+  & .site-header .header-cta:hover { background:var(--gold) }
+  & .profile-hero > .container { grid-template-columns:minmax(0,1fr) minmax(0,.94fr); gap:8% }
+  & .profile-panel { grid-area:1/1; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:18px }
+  & .profile-panel :is(.edition-art,.profile-photo) { border-radius:50% 50% 2px 2px / 47% 47% 2px 2px; outline:1px solid var(--cream); outline-offset:8px }
+  & .edition-art { flex:0 0 100%; aspect-ratio:760/720; background:center/cover no-repeat url("art/coast.svg") }
+  & .profile-panel .profile-photo { aspect-ratio:760/720 }
+  & .profile-panel h2 { color:var(--gold) }
+  & .profile-panel ol { justify-content:center; gap:5px 18px }
+  & .profile-panel li { font-size:.8rem }
+  & .profile-kicker { letter-spacing:.16em; text-transform:uppercase; font-weight:700 }
+  & .profile-intro h1 { font-weight:750; line-height:1.28; letter-spacing:-.03em; margin-block:16px 26px }
+  & .profile-intro h1 em { display:inline; background:linear-gradient(transparent 89%,#f3bf9466 89%); }
+  & .hero-actions .btn { border-radius:90px }
+  & .profile-block header { text-align:center }
+  & .profile-block .eyebrow { display:inline-flex; align-items:center; gap:14px }
+  & .profile-block .eyebrow::before, & .profile-block .eyebrow::after { content:""; width:23px; height:1px; background:currentColor }
+  & .profile-block header h2 { font-weight:650 }
+  & .profile-list { counter-reset:item; margin-top:42px }
+  & .profile-list article { counter-increment:item; position:relative; padding-top:25px; border-top:2px solid var(--cream) }
+  & .profile-list article::before { content:counter(item,decimal-leading-zero); float:right; font:italic 500 1.45rem/1 var(--font-display); color:var(--gold) }
+  & .profile-list article:has(img)::before { display:none }
+  & .profile-list h3 { font-family:var(--font-display); font-weight:670 }
+  & .profile-tags span { border-color:var(--line-strong) }
+  & #stories, & #about { background:#eaf5f2 }
+  & .journal-grid .note-card .note-open { border:0; background:white; box-shadow:0 5px 26px #17445e0b; padding:12px }
+  & .journal-grid .note-card .note-body { padding:12px }
+  & .journal-grid .note-card .note-body h3 { font-weight:650 }
+  & .site-footer { background:#134d63; --cream:#fff9ea; --cream-soft:#e0efea; --muted:#ebd7b8; --line:#ffffff40; color:var(--cream) }
+  @media(max-width:760px) {
+    & .profile-hero > .container { display:block }
+    & .profile-intro { text-align:center; align-items:center }
+    & .profile-intro h1 { font-size:10vw; margin:10px 0 14px }
+    & .profile-intro h1 em { display:block; width:fit-content; margin-inline:auto }
+    & .profile-panel { max-width:420px; margin:36px auto 0; gap:15px 10px }
+    & .profile-panel .edition-art { aspect-ratio:1.18; background-position:center 50%; border-radius:49% 49% 1px 1px / 55% 55% 1px 1px; outline-offset:5px }
+    & .profile-intro .hero-actions { justify-content:center }
+    & .profile-list { margin-top:28px }
+    & .profile-list article { padding-top:17px }
+  }
+}
+
+/* 柑橘果园 · 淡黄纸面、手绘枝叶和剪贴簿 */
+html[data-theme="citrus"] {
+  --black:#fffdf3;
+  --black-deep:#fff5cc;
+  --cream:#23442b;
+  --cream-soft:#415840;
+  --muted:#667042;
+  --gold:#38633d;
+  & .site-header { background:#fff7d7; border:0 }
+  & .brand-seal { display:block; width:25px; height:31px; transform:rotate(33deg); font-size:0; border:0; background:#f8c621; border-radius:12px 18px 14px }
+  & .brand-seal::before { content:""; display:block; width:15px; height:8px; background:var(--cream); border-radius:100% 0; transform:translate(-4px,-4px) rotate(9deg) }
+  & .brand-cn { font:normal 1.45rem/1.2 var(--font-hand) }
+  & .site-header .header-cta { border:0; color:white; background:var(--gold) }
+  & .site-header .header-cta:hover { background:var(--cream) }
+  & .profile-hero { background:linear-gradient(#fff7d7,#fff6cb); padding-bottom:clamp(65px,7vw,104px); position:relative }
+  & .profile-hero::after { content:""; position:absolute; bottom:-1px; left:0; right:0; height:11px; background:radial-gradient(ellipse at 50% 100%,var(--black) 69%,transparent 72%) center bottom / 32px 11px repeat-x }
+  & .profile-hero > .container { grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:3% }
+  & .profile-intro h1 { font:550 clamp(2.45rem,4.5vw,4.2rem)/1.26 var(--font-cn); margin-block:16px 27px }
+  & .profile-intro h1 em { display:block; width:fit-content; max-width:100%; position:relative; font:normal min(1.28em,5.5vw,4.625rem)/1.2 var(--font-hand); color:var(--gold) }
+  & .profile-intro h1 em::after { content:""; position:absolute; inset:96% 1% auto 0; height:9px; border-radius:50%; border-top:5px solid #f6c321; transform:rotate(-2deg) }
+  & .profile-kicker { letter-spacing:.085em; display:flex; gap:12px; align-items:center }
+  & .profile-kicker::before { content:""; background:#e8b513; width:8px; height:8px; border-radius:50%; box-shadow:7px -3px #ffdd57 }
+  & .profile-panel { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:8px 17px }
+  & .edition-art { aspect-ratio:720/580; flex:0 0 100%; background:center/contain no-repeat url("art/citrus.svg") }
+  & .profile-photo { border:9px solid #fffffa; box-shadow:0 6px 22px #5f53241a; margin-bottom:24px }
+  & .profile-panel h2 { max-width:94%; font:normal 1.23rem/1.6 var(--font-hand); transform:rotate(-3deg); color:var(--gold); background:linear-gradient(transparent 66%,#f7dc6999 66% 90%,transparent 90%) }
+  & .profile-panel ol { justify-content:center }
+  & .profile-panel li::before { content:""; display:inline-block; margin-right:9px; width:6px; height:6px; background:var(--gold); border-radius:50% }
+  & .btn--gold { background:var(--gold); color:white }
+  & .hero-actions .btn { border-radius:40px }
+  & .profile-block { border:0 }
+  & .profile-block h2 { font-weight:640 }
+  & .profile-list article { background:#fffef9; border:1px solid var(--line); border-radius:16px; padding:26px; position:relative }
+  & .profile-list article::before { content:""; position:absolute; width:59px; height:16px; left:calc(50% - 30px); top:-8px; transform:rotate(-4deg); background:#ffdb68b3 }
+  & .profile-list article:nth-child(even)::before { transform:rotate(5deg); background:#beda9bbc }
+  & .profile-tags span { background:#eff5e8; border:0 }
+  & .profile-list h3 { font-weight:620 }
+  & .profile-list img { border-radius:7px }
+  & #contact-sheet { background:#f4f7e9 }
+  & .journal { background:#fff9df; border:0 }
+  & .journal-grid .note-card .note-open { padding:18px 0; border-top:2px dotted var(--line-strong) }
+  & .contact-form-wrap, & .reading-dialog { border:0; border-radius:20px }
+  & .site-footer { background:#edf4df; border-top:0 }
+  & .footer-brand { font:normal 1.7rem/1.2 var(--font-hand) }
+  @media(max-width:760px) {
+    & .profile-hero { padding:98px 0 43px }
+    & .profile-hero > .container { grid-template-columns:minmax(0,1fr); gap:22px }
+    & .profile-intro h1 { font-size:clamp(1.9rem,8.6vw,3.5rem); display:flex; flex-wrap:wrap; align-items:baseline; gap:.1em; margin:10px 0 19px }
+    & .profile-intro h1 > * { max-width:100% }
+    & .profile-intro h1 em { font-size:1.28em }
+    & .edition-art { max-height:284px }
+    & .profile-panel { gap:4px 12px }
+    & .profile-panel h2 { font-size:1.06rem }
+    & .profile-list article { padding:20px }
+    & .brand-cn { font-size:1.2rem }
+  }
+}

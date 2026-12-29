@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模板预览 · 毛子个人博客</title>
+<link rel="stylesheet" href="app/renderer/lookbook.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:#262520;background:#eae9e5}
+  header,nav,.controls,.devices,h1{display:flex;align-items:center}
+  header{background:#fff;border-bottom:1px solid #e7e5df;justify-content:space-between;padding:12px clamp(16px,2.5vw,54px);gap:16px}
+  h1{font-size:16px;gap:10px;white-space:nowrap;margin:0;font-weight:600}
+  h1 svg{width:24px;fill:#ae492f}
+  nav,.devices{gap:4px} .controls{gap:18px}
+  button,select{font:inherit;background:none;color:inherit;cursor:pointer;border:0;padding:9px 14px;border-radius:6px;white-space:nowrap}
+  button:hover{background:#f5f3ee} button[aria-pressed=true]{color:#fff;background:#292824}
+  button:focus-visible,select:focus-visible{outline:2px solid #a8462c;outline-offset:2px}
+  select{border:1px solid #d9d8d2;font-size:13px;padding:8px 12px}
+  [hidden]{display:none}
+  .devices{padding:3px;background:#f3f2ef;border-radius:8px}
+  .devices button{padding:6px 11px;color:#65625f;font-size:13px}
+  .devices button[aria-pressed=true]{background:white;color:#23211c;box-shadow:0 1px 3px #312c2226}
+  main{min-height:0;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  iframe{display:block;border:0;width:100%;height:100%;background:#fff}
+  .mobile iframe{width:min(100%,390px);height:min(844px,calc(100% - 32px));box-shadow:0 4px 24px #3330231f;border-radius:12px}
+  @media(max-width:990px){header{display:grid;grid-template-columns:auto 1fr;gap:10px}nav{grid-area:2/1/3/-1;justify-content:center}.controls{justify-self:end}}
+  @media(max-width:565px){header{padding:10px 8px;gap:8px}h1{font-size:14px;gap:5px}h1 svg{width:18px}nav{gap:2px;justify-content:space-evenly}button{font-size:12px;padding:8px 4px}.controls{gap:5px}.devices{display:none}select{font-size:12px;padding:6px}.mobile iframe{height:100%;border-radius:0}}
+  header { padding:11px clamp(12px,1.8vw,32px); gap:12px }
+  header button { padding:9px 11px }
+  #shelf { padding:8px 13px; display:flex; gap:7px; align-items:center; font-weight:550; border:1px solid #dedcd4; color:#39382f; font-size:13px }
+  #shelf svg { fill:currentColor; width:16px }
+  #shelf:hover { background:#eeeae0 }
+  .controls { gap:10px }
+  .turn { display:flex; align-items:center; gap:2px }
+  .turn button { display:grid; place-items:center; width:28px; height:34px; font:20px/1 system-ui; padding:0 }
+  .turn select { max-width:124px }
+  @media(min-width:991px) and (max-width:1120px){
+    header h1 { font-size:0; gap:0 }
+    header { gap:8px }
+    header button { padding:9px 8px }
+  }
+  @media(max-width:990px){
+    .controls { grid-column:2; grid-row:1 }
+    nav { padding-top:4px }
+  }
+  @media(max-width:565px){
+    header { padding:8px 6px; gap:6px }
+    header h1 { font-size:0; gap:0; padding-left:5px }
+    header button { font-size:12px; padding:8px 4px }
+    #shelf { font-size:12px; padding:7px; gap:4px }
+    .turn select { width:91px; padding:6px 3px }
+    .turn button { width:22px }
+    .controls { gap:5px }
+    .turn { gap:0 }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M0 0h13v28H0zm15 0h13v13H15zm0 15h13v13H15z"/></svg>模板预览</h1>
+    <nav aria-label="示例身份">
+      <button data-kind="campus">大学生</button>
+      <button data-kind="engineer">软件工程师</button>
+      <button data-kind="agency">设计工作室</button>
+      <button data-kind="tutor">教师与讲师</button>
+      <button data-kind="blog">图文博客</button>
+    </nav>
+    <div class="controls">
+      <button id="shelf" aria-haspopup="dialog">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z"/></svg>十款新风格
+      </button>
+      <div class="turn">
+        <button data-step="-1" title="上一款" aria-label="上一款">‹</button>
+        <select id="look" aria-label="页面版式"></select>
+        <select id="blog" aria-label="图文博客外观" hidden></select>
+        <button data-step="1" title="下一款" aria-label="下一款">›</button>
+      </div>
+      <div class="devices" role="group" aria-label="预览宽度">
+        <button data-device="desktop" aria-pressed="true">电脑</button>
+        <button data-device="mobile" aria-pressed="false">手机</button>
+      </div>
+    </div>
+  </header>
+  <main><iframe title="博客模板示例"></iframe></main>
+  <script src="app/site/design.js"></script>
+  <script src="app/renderer/lookbook.js"></script>
+  <script>
+    const frame = document.querySelector('iframe');
+    const look = document.querySelector('#look'), blog = document.querySelector('#blog');
+    const tabs = document.querySelectorAll('[data-kind]');
+    const { jobs, editions, looks, themes } = window.BlogDesign;
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('kind');
+    let kind = jobs.includes(initial) || initial === 'blog' ? initial : 'engineer';
+    const active = () => kind === 'blog' ? blog : look;
+    function register(select, entries) {
+      for (const [key, [title]] of Object.entries(entries)) select.add(new Option(title, key));
+    }
+    register(look, {...editions,...looks});
+    register(blog, {...editions,paper:themes.paper,diary:themes.diary,studio:themes.studio,dark:themes.dark});
+    look.value = 'ink';
+    blog.value = 'paper';
+    const requested = params.get('look');
+    if ([...active().options].some(o => o.value === requested)) active().value = requested;
+    document.querySelector('#shelf').onclick = () => window.Lookbook.open(active().value, key => {
+      active().value = key;
+      show();
+    });
+    document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => {
+      const list = active();
+      list.selectedIndex = (list.selectedIndex + Number(button.dataset.step) + list.length) % list.length;
+      show();
+    });
+    function show() {
+      const classic = kind === 'blog';
+      look.hidden = classic;
+      blog.hidden = !classic;
+      tabs.forEach(tab => tab.setAttribute('aria-pressed',tab.dataset.kind === kind));
+      frame.src = 'app/site/index.html?' + new URLSearchParams({
+        sample:classic ? blog.value : kind, look:classic ? 'auto' : look.value,
+      });
+    }
+    tabs.forEach(tab => tab.onclick = () => {
+      if (kind === tab.dataset.kind) return;
+      const previous = active().value;
+      kind = tab.dataset.kind;
+      if (Object.hasOwn(editions, previous)) active().value = previous;
+      show();
+    });
+    look.onchange = blog.onchange = show;
+    const devices = document.querySelectorAll('[data-device]');
+    devices.forEach(b => b.onclick = () => {
+      document.querySelector('main').classList.toggle('mobile', b.dataset.device === 'mobile');
+      devices.forEach(el => el.setAttribute('aria-pressed', el === b));
+    });
+    show();
+  </script>
+</body>
+</html>

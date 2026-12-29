@@ -9,12 +9,13 @@
  *  - 优先使用本地 Electron 运行时压缩包（/tmp/electron-v<version>-<platform>-<arch>.zip，
  *    可用环境变量 MAOZI_ELECTRON_ZIP_DIR 指向其他目录）；如果找不到，则让 packager 自行下载。
  *  - macOS 会做 ad-hoc 签名并打出 zip；Windows 打出包含 exe 的 zip（在 macOS 上交叉打包）。
- *  - 产物统一放在 ../dist/。
+ *  - 产物统一放在 ../dist/<版本号>/，保留以前版本。
  */
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { execFileSync } = require('child_process');
 const { packager } = require('@electron/packager');
 const AdmZip = require('adm-zip');
@@ -22,9 +23,9 @@ const { fixZipUtf8Flags } = require('./fix-zip-utf8');
 
 const APP_DIR = path.resolve(__dirname, '..');
 const PROJECT_DIR = path.resolve(APP_DIR, '..');
-const DIST_DIR = path.join(PROJECT_DIR, 'dist');
 const pkg = require(path.join(APP_DIR, 'package.json'));
 const APP_NAME = '毛子个人博客';
+const DIST_DIR = path.join(PROJECT_DIR, 'dist', pkg.version);
 const ELECTRON_VERSION = pkg.devDependencies.electron;
 const PLATFORM = process.argv[2] || (process.platform === 'darwin' ? 'darwin' : process.platform);
 const ARCH = process.argv[3] || process.arch;
@@ -55,7 +56,7 @@ async function main() {
     arch: ARCH,
     appVersion: pkg.version,
     appBundleId: 'cn.maozi.blog.manager',
-    appCategoryType: 'public.app-category.photography',
+    appCategoryType: 'public.app-category.productivity',
     appCopyright: '© 2026 Maozi Photography',
     icon: ICON,
     extraResource: [SITE_DIR],
@@ -63,7 +64,12 @@ async function main() {
     overwrite: true,
     prune: true,
     junk: true,
-    ignore: [/^\/scripts($|\/)/, /^\/\.DS_Store$/, /^\/previews($|\/)/],
+    // 完整网站已在 extraResource，编辑器只需 ASAR 中的共享脚本。
+    ignore: [
+      /^\/scripts($|\/)/, /^\/\.DS_Store$/, /^\/previews($|\/)/,
+      /^\/site\/(?:art|assets|fonts)(?:\/|$)/, /^\/site\/[^/]+\.(?:html|css|svg)$/,
+      /^\/node_modules\/ssh2\/test(?:\/|$)/,
+    ],
     win32metadata: {
       CompanyName: 'Maozi Photography',
       FileDescription: '毛子个人博客 · 内容管理软件',
@@ -82,7 +88,14 @@ async function main() {
 
   log(`开始打包 ${APP_NAME}（Electron ${ELECTRON_VERSION}，${PLATFORM} ${ARCH}）……`);
   const started = Date.now();
-  const appPaths = await packager(options);
+  // packager 会清理自己的临时目录。并行构建两端时隔离目录，避免互相删除文件。
+  const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-build-'));
+  let appPaths;
+  try {
+    appPaths = await packager({ ...options, tmpdir });
+  } finally {
+    fs.rmSync(tmpdir, { recursive: true, force: true, maxRetries: 3 });
+  }
   log(`打包完成（${((Date.now() - started) / 1000).toFixed(1)}s）：${appPaths.join(', ')}`);
 
   const outDir = appPaths[0];
@@ -95,9 +108,9 @@ async function main() {
       execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'pipe' });
       log('已做 ad-hoc 签名并通过 codesign 校验。');
     } catch (err) {
-      log('警告：ad-hoc 签名失败（应用仍可能在本机运行）：' + (err && err.message ? err.message : err));
+      throw new Error('macOS 应用签名或校验失败，已停止打包。', { cause: err });
     }
-    const zipPath = path.join(DIST_DIR, `${APP_NAME}-macOS-${ARCH}.zip`);
+    const zipPath = path.join(DIST_DIR, `${APP_NAME}-${pkg.version}-macOS-${ARCH}.zip`);
     fs.rmSync(zipPath, { force: true });
     // --norsrc/--noextattr：不把扩展属性打成 __MACOSX 垃圾文件；ditto 会保留符号链接与权限
     execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--keepParent', appPath, zipPath]);
@@ -109,7 +122,7 @@ async function main() {
   } else {
     const exePath = path.join(outDir, `${APP_NAME}.exe`);
     if (!fs.existsSync(exePath)) throw new Error('未找到打包后的 exe：' + exePath);
-    const zipPath = path.join(DIST_DIR, `${APP_NAME}-Windows-${ARCH}.zip`);
+    const zipPath = path.join(DIST_DIR, `${APP_NAME}-${pkg.version}-Windows-${ARCH}.zip`);
     fs.rmSync(zipPath, { force: true });
     const zip = new AdmZip();
     zip.addLocalFolder(outDir, path.basename(outDir));
@@ -118,7 +131,7 @@ async function main() {
     log(`已为 ZIP 中 ${fix.patched}/${fix.entries} 个条目补写 UTF-8 文件名标记。`);
     log(`Windows 目录：${outDir}`);
     log(`Windows ZIP：${zipPath}（${(fs.statSync(zipPath).size / 1024 / 1024).toFixed(1)} MB）`);
-    log('注意：Windows 包未在 Windows 上实机验证；首次运行如遇 SmartScreen 提示，请选择「更多信息 → 仍要运行」。');
+    log('此包未签名，仍需在 Windows 上检查启动和编辑流程。');
   }
   log('完成。');
 }

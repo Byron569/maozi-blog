@@ -1,0 +1,416 @@
+/* 校园成长档案 · 奶白纸面、薄荷绿和校园骑行插画 */
+html[data-theme="campus"] {
+  --ink: #1c382f;
+  --ink-soft: #455f56;
+  --black: #fffef9;
+  --black-deep: #edf6ef;
+  --cream: var(--ink);
+  --cream-soft: var(--ink-soft);
+  --cream-muted: #557268;
+  --muted: #577166;
+  --gold: #24745d;
+  --gold-bright: #145944;
+  --gold-deep: #124536;
+  --line: #27584330;
+  --line-strong: #27584365;
+  --paper: #fffef9;
+  --mint: #edf6ef;
+  --container: 1180px;
+  --gutter: clamp(20px, 6vw, 88px);
+  color-scheme: light;
+}
+html[data-theme="campus"] body { font-family: var(--font-ui) }
+html[data-theme="campus"] body::after, html[data-theme="campus"] .contact::before { display: none }
+html[data-theme="campus"] ::selection { color: var(--ink); background: #c8e7da }
+
+/* 顶部索引 */
+html[data-theme="campus"] :is(.site-header, .site-header.is-scrolled) {
+  padding: 21px 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme="campus"] .site-header.is-scrolled { padding: 13px 0 }
+html[data-theme="campus"] .brand { gap: 12px; max-width: 24% }
+html[data-theme="campus"] .brand-seal {
+  width: 39px; height: 39px;
+  color: var(--gold);
+  background: var(--mint);
+  border-radius: 50%;
+  border: none;
+  font: 600 1.25rem var(--font-cn);
+  transform: none;
+}
+html[data-theme="campus"] .brand-cn { font: 650 1.13rem/1.3 var(--font-cn); letter-spacing: .08em }
+html[data-theme="campus"] .brand-en { font-size: .55rem; letter-spacing: .19em }
+html[data-theme="campus"] .header-actions { flex-shrink: 0 }
+html[data-theme="campus"] .primary-nav { gap: clamp(14px, 2.3vw, 36px); min-width: 0 }
+html[data-theme="campus"] .primary-nav a {
+  color: var(--ink-soft);
+  font: 550 .73rem/1.6 var(--font-ui);
+  letter-spacing: .055em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+html[data-theme="campus"] .primary-nav a:is(:hover,.is-current) { color: var(--gold) }
+html[data-theme="campus"] :is(.btn, .header-cta) {
+  max-width: 100%;
+  padding: 13px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  font: 560 .87rem/1.4 var(--font-ui);
+  letter-spacing: .05em;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+  white-space: normal;
+}
+html[data-theme="campus"] .header-cta { padding: 9px 18px; font-size: .77rem; max-width: 18vw }
+html[data-theme="campus"] .btn--gold { background: var(--gold); border-color: var(--gold); color: var(--accent-text, white) }
+html[data-theme="campus"] :is(.btn, .header-cta):hover { background: var(--ink); color: white; border-color: var(--ink); box-shadow: none }
+html[data-theme="campus"] :is(.menu-toggle, .menu-close, .dialog-close, .copy-btn, .contact-avail) {
+  color: var(--ink);
+  border-color: var(--line);
+  background: transparent;
+}
+html[data-theme="campus"] :is(.menu-toggle, .menu-close, .dialog-close, .copy-btn):hover { background: var(--mint) }
+html[data-theme="campus"] .menu-nav a { font: 600 clamp(1.4rem, 6vw, 2.2rem)/1.4 var(--font-cn) }
+html[data-theme="campus"] .menu-nav a em { font: 500 .8rem/1.5 var(--font-ui); color: var(--muted) }
+html[data-theme="campus"] .menu-label, html[data-theme="campus"] .menu-nav a span { font-size: .82rem }
+html[data-theme="campus"] .menu-watermark { color: #22584910 }
+
+/* 个人简介和插画 */
+html[data-theme="campus"] .profile-hero {
+  padding: calc(82px + clamp(48px, 6vw, 92px)) 0 clamp(58px, 6vw, 100px);
+  background: var(--paper);
+}
+html[data-theme="campus"] .profile-hero > .container { grid-template-columns: minmax(0,.93fr) minmax(0,1.07fr); gap: 5% }
+html[data-theme="campus"] .profile-intro { display: flex; flex-direction: column; align-items: flex-start; max-width: 46rem }
+html[data-theme="campus"] .profile-intro > * { max-width: 100% }
+html[data-theme="campus"] .profile-kicker, html[data-theme="campus"] .eyebrow {
+  display: flex; align-items: center; gap: 13px;
+  font: 600 .73rem/1.5 var(--font-ui);
+  letter-spacing: .16em;
+  color: var(--gold);
+}
+html[data-theme="campus"] .profile-kicker::before, html[data-theme="campus"] .eyebrow::before { content: ""; width: 30px; height: 1px; background: currentColor }
+html[data-theme="campus"] .eyebrow-line { display: none }
+html[data-theme="campus"] .profile-role { font: 550 clamp(.9rem,1.17vw,1.1rem)/1.65 var(--font-ui); letter-spacing: .055em; order: 2 }
+html[data-theme="campus"] .profile-intro h1 {
+  order: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .03em .1em;
+  margin: .38em 0 .45em;
+  font: 600 clamp(2.35rem,4.55vw,4rem)/1.35 var(--font-cn);
+  letter-spacing: -.02em;
+}
+html[data-theme="campus"] .profile-intro h1 > * { min-width: 0; max-width: 100% }
+html[data-theme="campus"] .profile-intro h1 em { color: var(--gold); font-weight: inherit }
+html[data-theme="campus"] .profile-lede {
+  order: 3; margin-top: 16px; color: var(--ink-soft);
+  font: 400 clamp(.93rem,1.1vw,1.03rem)/2 var(--font-ui);
+  text-wrap: pretty; max-width: min(100%,29em);
+}
+html[data-theme="campus"] .profile-hero .hero-actions { order: 4; margin-top: 32px; gap: 14px; flex-wrap: wrap }
+html[data-theme="campus"] .profile-panel {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center;
+  gap: 13px 18px;
+}
+html[data-theme="campus"] .profile-panel::before {
+  content: ""; flex: 0 0 97%; aspect-ratio: 680 / 438;
+  background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 680 438'%3E\
+  %3Cdefs%3E\
+    %3Cg id='window' fill='%23f7fffc' stroke-width='2.4'%3E\
+      %3Cpath d='M0 0h22v36H0z'/%3E%3Cpath d='M0 18h22M11 0v36'/%3E\
+    %3C/g%3E\
+    %3Cg id='tree'%3E\
+      %3Cpath fill='%2392d5ac' d='M4 58C-28 59-46 31-33 6Q-55-26-22-48C-15-95 33-77 29-41Q54-34 42-5C64 27 42 58 4 58Z'/%3E\
+      %3Cpath fill='none' d='M7 96Q5 22 4-22M5 8l-16-14M5 29l20-26M6 42l-25-17'/%3E\
+      %3Cpath stroke='%23368563' d='M-22-23l4-6M-15-18l5-7M14-43l4-6M26 30l4-7M31 35l4-6'/%3E\
+    %3C/g%3E\
+    %3Cg id='wheel'%3E\
+      %3Ccircle r='70' stroke-width='6' fill='%23fffff2'/%3E\
+      %3Ccircle r='61' stroke-width='1.6' fill='%23b3e9da' fill-opacity='.25'/%3E\
+      %3Cpath d='M-60 0H60M0-60V60M-42 42L42-42M-42-42L42 42M-56-23L56 23M-56 23L56-23M-23 56L23-56M-23-56L23 56' stroke-width='1.4' opacity='.48'/%3E\
+      %3Ccircle r='9' fill='%23ffe168' stroke-width='4'/%3E\
+    %3C/g%3E\
+  %3C/defs%3E\
+  %3Cpath d='M60 329Q11 238 95 152Q126 83 204 98Q233 89 272 64C361 0 482 24 536 117Q628 111 639 207C669 268 622 315 595 339Z' fill='%23d6f2ed'/%3E\
+  %3Ccircle cx='431' cy='117' r='73' fill='%23ffde84'/%3E\
+  %3Cg fill='%23fffff6' stroke='%234b7968' stroke-linejoin='round' stroke-linecap='round' stroke-width='2.25'%3E\
+    %3Cpath d='M35 206q6-26 33-19c11-42 57-40 64-3q33-8 40 22Z'/%3E\
+    %3Cpath d='M528 94q4-19 25-16c8-30 39-31 52-7 16-2 29 9 30 23Z'/%3E\
+    %3Cpath d='M366 108q8-16 22-10 8-26 30-14 6 4 7 11 18-4 22 13Z'/%3E\
+    %3Cpath fill='none' d='M344 60q9-4 17 6 1-10 15-14M338 74q7 0 12 6 1-8 10-8M590 140q9-5 16 3 1-9 12-10'/%3E\
+  %3C/g%3E\
+  %3Cg stroke='%234b7968' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'%3E\
+    %3Cpath d='M320 179H575V323H320Z' fill='%23ffefd0'/%3E\
+    %3Cpath d='M304 191l34-47h216l36 47Z' fill='%23e79774'/%3E\
+    %3Cpath d='M353 155l-18 26m42-26-18 26m41-26-18 26m44-26-18 26m43-26-18 26m113-26 18 26m-43-26 18 26' fill='none' stroke='%23bc522d' stroke-width='2'/%3E\
+    %3Cpath d='M314 191h269v10H314Z' fill='%23fff'/%3E\
+    %3Cuse xlink:href='%23window' x='343' y='218'/%3E%3Cuse xlink:href='%23window' x='385' y='218'/%3E\
+    %3Cuse xlink:href='%23window' x='524' y='218'/%3E%3Cuse xlink:href='%23window' x='554' y='218'/%3E\
+    %3Cpath fill='%23ffd58d' d='M427 105h90v214h-90Z'/%3E\
+    %3Cpath fill='%23de8662' d='M417 110l55-65 55 65Z'/%3E\
+    %3Cpath fill='%23fffaf1' d='M417 108h110v9H417ZM421 200h102v9H421Z'/%3E\
+    %3Cpath d='M472 45V7q14-5 23 2 6 7 19 0v23q-8 6-20 0-11-7-22 0' fill='%23e9825c'/%3E\
+    %3Ccircle cx='472' cy='158' r='30' fill='%23fffef0'/%3E\
+    %3Cpath d='M472 133v4m0 43v4m-25-26h4m42 0h4m-39-11 14 11 8-17m-39 83v66m62-66v66' fill='none'/%3E\
+    %3Cpath fill='%23206858' d='M452 302v-50a20 20 0 1 1 40 0v50Z'/%3E\
+    %3Cpath d='M472 236v56' stroke='%23cceac7'/%3E\
+    %3Cuse xlink:href='%23tree' transform='translate(106 247) scale(1.16)'/%3E\
+    %3Cuse xlink:href='%23tree' transform='translate(591 222) scale(1.15)'/%3E\
+    %3Cuse xlink:href='%23tree' transform='translate(393 258) scale(.87)'/%3E\
+    %3Cpath fill='%23bbd997' d='M34 334q-17-43 21-40c-3-26 34-36 45-9 15-17 51-13 47 21q19-23 45-9 23-31 64 4c17-17 60-23 69 9l30 3q8-32 46-17c3-17 37-29 47-3 11-26 56-30 61 1 12-12 30-11 37 3 6-23 29-30 42-18 10-40 58-32 51 6q26 0 13 45Z'/%3E\
+    %3Cpath d='M15 334h643q-38 22-79 25H103q-48-1-88-25Z' fill='%23cfe89a' stroke='none'/%3E\
+    %3Cpath d='M20 334h637m-87-29 8 8m0-8 7-7m-54 17 3-7m62 3 7-4M65 315l-9-8m10-1 3-9' fill='none'/%3E\
+    %3Cpath d='M35 102Q123 145 123 98C122 55 51 58 73 104Q103 172 221 49' stroke-dasharray='7 9' fill='none'/%3E\
+    %3Cpath d='M150 45L252 9l-36 75-19-28-13 12-3-21Z' fill='%23fefeff'/%3E\
+    %3Cpath d='M181 47l71-38-55 47-13 12Z' fill='%2376cfb7'/%3E\
+  %3C/g%3E\
+  %3Cpath fill='%239ac090' opacity='.4' d='M72 411q87-13 279-10 206-3 254 13-27 13-281 12Q100 426 72 411'/%3E\
+  %3Cg stroke='%2320483d' stroke-width='3.5' stroke-linejoin='round' stroke-linecap='round'%3E\
+    %3Cpath d='M148 413h350m-393-20h31m355-5h77m-84 7h26M92 351H52m83 18H70' fill='none' stroke-width='3'/%3E\
+    %3Cuse xlink:href='%23wheel' transform='translate(191 340)'/%3E\
+    %3Cuse xlink:href='%23wheel' transform='translate(415 340)'/%3E\
+    %3Cpath fill='%23155845' d='M229 246q-1-28 29-31l52 25q17 7 13 24l-44 65-22-9 30-55Z'/%3E\
+    %3Cpath fill='%23fff' d='M259 314l23 12-12 21-23-6Z'/%3E\
+    %3Cpath fill='%23ff7856' d='M250 328l23 8q23 5 21 19l-57-4Z'/%3E\
+    %3Cg fill='none'%3E\
+      %3Cpath d='M184 276h-56m5 6h80m-78 1 39 49m206-95-104 85-44-76-41 94 100 0 78-108m46 108-44-122' stroke-width='8'/%3E\
+      %3Cpath d='M184 276h-56m252-39-104 85-44-76-41 94 100 0 78-108m46 108-44-122' stroke='%23ed906d' stroke-width='3.5'/%3E\
+      %3Cpath d='M233 247l-4-18m142-13 9-11 24 1m-11-1h14' stroke-width='6'/%3E\
+    %3C/g%3E\
+    %3Cpath fill='%23173e33' d='M200 227q0-10 34-4l26 4q2 9-42 8-18 0-18-8Z'/%3E\
+    %3Cpath fill='%23fffce9' d='M429 233l-7-38 19-4 9 43Z'/%3E\
+    %3Cpath fill='%23ff8158' d='M407 233l-4-24 38-3-1 30Z'/%3E\
+    %3Cg transform='translate(177 120) scale(.60 .48)' stroke-width='7'%3E%3Cpath d='M446 229l15-51m-17 42-4-38m3 33 30-10' fill='none'/%3E\
+    %3Cpath fill='%235ab289' d='M445 211q-22-1-23-27 24 1 23 27Zm13-24q-1-37 23-34-1 25-23 34Zm-4 26q8-27 36-18-9 19-36 18Z'/%3E\
+    %3C/g%3E%3Cpath fill='%23ffdd64' d='M392 226h84l-9 36h-63Z'/%3E\
+    %3Cpath d='M405 236h60m-56 12h50m-46-15 5 23m12-23 3 23m17-23-2 23' stroke='%23b47732' stroke-width='2.25'/%3E\
+    %3Ccircle cx='286' cy='340' r='19' fill='%2397bdab'/%3E\
+    %3Cpath d='M286 340l40 15m-9 3 22 2' stroke-width='7'/%3E\
+    %3Cpath d='M288 118q-33-40-67-25-22 11-44-4 16 35 56 30 22-6 45 5' fill='%23173e36'/%3E\
+    %3Cpath fill='%23ffd7b4' d='m267 132 11-28 21 12-10 37Z'/%3E\
+    %3Cpath fill='%23ffd7b4' d='M260 85q11-40 51-27 22 6 22 37l7 11-8 5q-6 33-45 11L266 98Z'/%3E\
+    %3Cpath d='M302 76q16 14 35 8-6-39-43-37-44 2-41 46 2 24 23 27l11-30q12-4 15-14Z' fill='%23183f35'/%3E\
+    %3Cpath d='M287 101q-13-16-17-3-1 10 12 12' fill='%23ffd7b4'/%3E\
+    %3Cpath d='M321 95v4m-7 12q7 7 13 2' fill='none' stroke-width='3.5'/%3E\
+    %3Cpath d='M309 105h-7' stroke='%23f2886f' stroke-width='5'/%3E\
+    %3Cpath d='M246 73q22-55 76-24l18 25q-39-17-87 14Z' fill='%23ea8d68'/%3E\
+    %3Cpath d='M278 74q39-21 81-12l4 8-59 1Z' fill='%23ea8d68'/%3E\
+    %3Cpath d='M289 45q12 1 17 19' fill='none' stroke='%23aa4729' stroke-width='2.6'/%3E\
+    %3Cpath d='M273 202q14 17 65 43 18 9 12 31l-17 53-30-2 9-53q-49-5-85-31-21-11-7-29Z' fill='%23267c66'/%3E\
+    %3Cpath d='M302 315l37 4-2 16-38-4Z' fill='%2379bf96'/%3E\
+    %3Cpath d='M307 332v14l23 5v-17' fill='%23fff'/%3E\
+    %3Cpath fill='%23df734e' d='M306 341l20 3 9-6q17 9 35 9 9 2 10 12h-79Z'/%3E\
+    %3Cpath d='M304 355h72m-32-12-4 5m-3-7-4 5' stroke='%23fff' stroke-width='2.8'/%3E\
+    %3Cpath d='M298 145q-28-10-38-24-40 12-60 95l74 11 17-50Z' fill='%23ffdc7e'/%3E\
+    %3Cpath d='M218 215q-17-42 24-67l25-13m-47 83q6-9 24-13' fill='none'/%3E\
+    %3Cpath d='M260 129q-53-44-85 27l-11 43q13 11 44 13 10-49 52-83Z' fill='%23eb906f'/%3E\
+    %3Cpath d='M170 166l36 7-7 23-36-10Zm67-46q12-5 25 7' fill='%23ffae7e'/%3E\
+    %3Cpath d='M279 142q18-3 24 12 11 19 27 33l35 12-4 19-54-6q-15-5-38-34' fill='%23ffdc7e'/%3E\
+    %3Cpath d='M348 194l17 5-4 19-17-1Z' fill='%23ffc532'/%3E\
+    %3Cpath d='M365 201q19-5 24 5l-1 10-15-3-12 2Z' fill='%23ffd7b4'/%3E\
+    %3Cpath d='M284 158l-8 24m14 16 17 1' stroke='%23b87830' fill='none' stroke-width='2.25'/%3E\
+    %3Cpath d='M85 230l-9 15m21-10-7 15m438-130 9-10m3 17 11-7' stroke='%23225749' fill='none' stroke-width='3'/%3E\
+  %3C/g%3E\
+%3C/svg%3E");
+}
+html[data-theme="campus"] .profile-panel h2 { font: 600 .8rem/1.55 var(--font-ui); color: var(--gold); letter-spacing: .08em }
+html[data-theme="campus"] .profile-panel ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px }
+html[data-theme="campus"] .profile-panel li { font: 460 .8rem/1.55 var(--font-ui); color: var(--muted); letter-spacing: .035em }
+html[data-theme="campus"] .profile-panel li + li::before { content: "·"; margin-right: 12px; color: var(--muted) }
+
+/* 项目索引 */
+html[data-theme="campus"] :is(.profile-block, .journal, .contact) { padding: clamp(65px,6.25vw,94px) 0; border: 0 }
+html[data-theme="campus"] :is(#stories, .journal) { background: var(--mint) }
+html[data-theme="campus"] :is(.profile-block h2, .display-heading, .contact-title) {
+  margin: 11px 0 10px; font: 620 clamp(1.75rem, 2.8vw, 2.45rem)/1.45 var(--font-cn); letter-spacing: .02em;
+}
+html[data-theme="campus"] :is(.profile-summary, .profile-list p, .journal-aside, .contact-lede, .note-excerpt) {
+  font: 400 .94rem/1.95 var(--font-ui); color: var(--ink-soft);
+}
+html[data-theme="campus"] .profile-summary, html[data-theme="campus"] .profile-list p { margin: 0; text-wrap: pretty }
+html[data-theme="campus"] .profile-list { margin-top: 38px; gap: clamp(25px,3vw,48px) }
+html[data-theme="campus"] .profile-cover { border-radius: 6px; margin-bottom: 19px; object-fit: cover }
+html[data-theme="campus"] .profile-list small { font: 530 .79rem/1.7 var(--font-ui); color: var(--gold); letter-spacing: .05em }
+html[data-theme="campus"] .profile-list h3 {
+  margin: 10px 0 14px; font: 650 clamp(1.1rem,1.63vw,1.37rem)/1.55 var(--font-cn);
+  text-wrap: pretty;
+}
+html[data-theme="campus"] .profile-list p { font-size: .9rem }
+html[data-theme="campus"] .profile-tags { gap: 5px 8px }
+html[data-theme="campus"] .profile-tags span { color: var(--muted); font-weight: 450; padding: 2px 10px; letter-spacing: .02em }
+html[data-theme="campus"] .profile-links { gap: 8px 20px }
+html[data-theme="campus"] .profile-links a { font-size: .8rem; font-weight: 570; color: var(--gold); text-decoration-color: var(--line-strong) }
+html[data-theme="campus"] .profile-links a:hover { text-decoration-color: currentColor }
+html[data-theme="campus"] :is(#stories,#about) header {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: end; gap: 0 5%;
+}
+html[data-theme="campus"] :is(#stories,#about) header .eyebrow { grid-column: 1 / -1 }
+html[data-theme="campus"] :is(#stories,#about) h2 { margin-bottom: 0 }
+html[data-theme="campus"] :is(#stories,#about) .profile-summary { text-align: right; padding-bottom: 5px }
+html[data-theme="campus"] #stories article {
+  padding-top: 23px;
+  border-top: 1px solid var(--line-strong);
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+html[data-theme="campus"] #stories .profile-tags { margin: 19px 0 0 }
+html[data-theme="campus"] #stories .profile-links { margin-top: auto; padding-top: 22px }
+
+/* 校园经历与学期计划 */
+html[data-theme="campus"] #contact-sheet > .container { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.95fr); gap: 7% }
+html[data-theme="campus"] #contact-sheet .profile-summary { max-width: 18em }
+html[data-theme="campus"] #contact-sheet .profile-list { display: block; margin: 0; padding-left: 12px }
+html[data-theme="campus"] #contact-sheet article { position: relative; padding: 0 0 40px 34px }
+html[data-theme="campus"] #contact-sheet article:last-child { padding-bottom: 0 }
+html[data-theme="campus"] #contact-sheet article::before {
+  content: ""; position: absolute; top: .6rem; left: -4px;
+  height: 9px; width: 9px; border: 1px solid var(--gold);
+  border-radius: 50%; background: var(--paper); z-index: 1;
+}
+html[data-theme="campus"] #contact-sheet article:first-child::before { background: var(--gold) }
+html[data-theme="campus"] #contact-sheet article:not(:last-child)::after {
+  content: ""; position: absolute; top: .6rem; left: 0; height: 100%; border-left: 1px solid var(--line);
+}
+html[data-theme="campus"] #contact-sheet article h3 { margin: 6px 0 9px }
+html[data-theme="campus"] #contact-sheet .profile-tags { margin-top: 14px }
+html[data-theme="campus"] #about { padding-top: 0 }
+html[data-theme="campus"] #about .container { border-top: 1px solid var(--line); padding-top: clamp(60px,6vw,90px) }
+html[data-theme="campus"] #about .profile-list { display: block }
+html[data-theme="campus"] #about article {
+  display: grid; grid-template-columns: minmax(0, .6fr) minmax(0, 1fr) minmax(0, 2fr);
+  align-items: baseline; gap: 12px 28px; padding: 24px 0; border-top: 1px solid var(--line);
+}
+html[data-theme="campus"] #about article > * { min-width: 0; margin: 0 }
+html[data-theme="campus"] #about article :is(.profile-cover, small) { grid-column: 1 }
+html[data-theme="campus"] #about article h3 { grid-column: 2; font-size: clamp(1.05rem,1.4vw,1.28rem) }
+html[data-theme="campus"] #about article :is(p,.profile-links,.profile-tags) { grid-column: 3 }
+html[data-theme="campus"] #about article .profile-cover { grid-row: 1 / span 3; align-self: start }
+html[data-theme="campus"] #about article:has(.profile-cover) :is(small,h3) { grid-column: 2 }
+html[data-theme="campus"] #about article:has(.profile-cover) p { grid-row: 1 }
+
+/* 校园手记和阅读窗口 */
+html[data-theme="campus"] .journal { background: var(--mint); border: none }
+html[data-theme="campus"] .journal-head { margin-bottom: 24px }
+html[data-theme="campus"] .journal-grid { gap: 18px }
+html[data-theme="campus"] .journal-grid .note-card { background: white; border: 0; border-radius: 6px; overflow: hidden }
+html[data-theme="campus"] .journal-grid .note-card .note-open {
+  height: 100%; display: flex; align-items: stretch;
+  flex-direction: column; border-top: 0; padding: 0;
+}
+html[data-theme="campus"] .journal-grid .note-card .note-open:focus-visible { outline-offset: -3px }
+html[data-theme="campus"] .note-media { aspect-ratio: 1.7; background: var(--mint) }
+html[data-theme="campus"] .note-media img, html[data-theme="campus"] .reading-hero img { filter: none }
+html[data-theme="campus"] .note-index { background: var(--paper); border-radius: 5px }
+html[data-theme="campus"] .journal-grid .note-card .note-body { display: flex; flex-direction: column; flex: 1; padding: clamp(17px, 2vw, 26px) }
+html[data-theme="campus"] .note-meta { font-size: .75rem; color: var(--muted); letter-spacing: .03em }
+html[data-theme="campus"] .journal-grid .note-card .note-body h3 { font-size: 1.2rem; margin: 0; font-weight: 640; letter-spacing: 0 }
+html[data-theme="campus"] .journal-grid .note-card .note-excerpt { color: var(--ink-soft); margin: 12px 0 20px; font-size: .9rem }
+html[data-theme="campus"] .note-read { color: var(--gold); border-bottom-color: currentColor; letter-spacing: .03em; font-weight: 650; font-size: .81rem }
+html[data-theme="campus"] .reading-dialog { border-radius: 8px; border-color: var(--line); background: var(--paper); box-shadow: 0 30px 90px #13352644 }
+html[data-theme="campus"] .reading-dialog::backdrop { background: #0c422e80 }
+html[data-theme="campus"] .reading-topbar { background: var(--mint); padding: 11px 22px; border-bottom: 1px solid var(--line) }
+html[data-theme="campus"] .reading-kicker { color: var(--ink); font-size: .84rem; letter-spacing: .05em }
+html[data-theme="campus"] .reading-hero::after { display: none }
+html[data-theme="campus"] .note-article h2 { font-weight: 640; letter-spacing: -.025em; margin-top: 8px; font-size: clamp(1.6rem,3.2vw,2.25rem) }
+html[data-theme="campus"] .note-article p { color: var(--ink-soft); font-size: 1rem; line-height: 2 }
+html[data-theme="campus"] .note-article :is(.note-byline, .eyebrow) { font-size: .78rem; color: var(--muted) }
+html[data-theme="campus"] .note-article blockquote { border: 0; border-left: 2px solid var(--gold); background: var(--mint); padding: 16px 20px; color: var(--ink) }
+
+/* 联系和页脚 */
+html[data-theme="campus"] .contact { background: var(--paper) }
+html[data-theme="campus"] .contact-title { font-size: clamp(1.75rem,2.78vw,2.6rem); margin-bottom: 18px }
+html[data-theme="campus"] .contact-title em { font-style: normal; line-height: inherit; font-weight: inherit }
+html[data-theme="campus"] .contact-top { margin-bottom: 30px }
+html[data-theme="campus"] :is(.contact-avail,.contact-email > span,.contact-details dt,.contact-details dd span,.form-kicker,.form-note,.copy-btn,.field label) {
+  color: var(--ink-soft); font-size: .76rem; letter-spacing: .03em;
+}
+html[data-theme="campus"] .contact-details dd { font-size: .9rem }
+html[data-theme="campus"] .contact-email > a { max-width: 100%; border-color: var(--line); font-size: clamp(1.1rem,2.13vw,1.7rem); font-weight: 680; font-style: normal }
+html[data-theme="campus"] .contact-form-wrap { background: var(--mint); border: 1px solid var(--line); border-radius: 8px; box-shadow: none }
+html[data-theme="campus"] .field :is(input,textarea)::placeholder { color: #507368 }
+html[data-theme="campus"] .field select { appearance: auto; background: none }
+html[data-theme="campus"] .field select option { background: var(--paper) }
+html[data-theme="campus"] .field :is(input,textarea).is-invalid { border-color: #bc3421 }
+html[data-theme="campus"] .form-status:empty { display: none }
+html[data-theme="campus"] .site-footer { padding: 36px 0; background: #21483d; color: var(--paper) }
+html[data-theme="campus"] .footer-top { border: none; align-items: center }
+html[data-theme="campus"] .footer-brand { flex-wrap: wrap; color: var(--paper); font-weight: 700; letter-spacing: .03em; gap: 4px 14px }
+html[data-theme="campus"] :is(.footer-brand em, .footer-clocks span, .footer-issue span, .back-top) { color: #c2e5d4 }
+html[data-theme="campus"] .footer-wordmark { display: none }
+html[data-theme="campus"] .footer-bottom { border-top-color: #ffffff42 }
+html[data-theme="campus"] :is(.footer-brand-block p,.footer-issue,.footer-bottom,.footer-disclaimer) { color: #d8ebe1; font-size: .78rem; letter-spacing: .03em }
+html[data-theme="campus"] .footer-nav a:hover { color: var(--mint) }
+html[data-theme="campus"] .toast { color: var(--paper); background: var(--ink) }
+
+@media (max-width: 1020px) {
+  html[data-theme="campus"] .brand { max-width: 56% }
+  html[data-theme="campus"] .profile-hero > .container { gap: 2%; grid-template-columns: minmax(0,.94fr) minmax(0,1.06fr) }
+  html[data-theme="campus"] .profile-intro h1 { font-size: 4.9vw }
+  html[data-theme="campus"] .profile-panel ol { gap: 6px }
+  html[data-theme="campus"] .profile-panel li { font-size: .76rem }
+  html[data-theme="campus"] .profile-list > :last-child:nth-child(odd) { grid-column: 1 / -1 }
+  html[data-theme="campus"] #contact-sheet > .container { gap: 3% }
+  html[data-theme="campus"] .header-cta { max-width: 24vw }
+  html[data-theme="campus"] .journal-grid { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  html[data-theme="campus"] .journal-grid .note-card:last-child:nth-child(odd) { grid-column: 1 / -1 }
+}
+@media (max-width: 760px) {
+  html[data-theme="campus"] { --gutter: clamp(18px, 5.5vw, 32px); scroll-padding-top: 70px }
+  html[data-theme="campus"] .brand { max-width: 74% }
+  html[data-theme="campus"] .brand-seal { width: 35px; height: 35px; font-size: 1.28rem }
+  html[data-theme="campus"] :is(.site-header, .site-header.is-scrolled) { padding: 10px 0 }
+  html[data-theme="campus"] .profile-hero { padding: 102px 0 38px }
+  html[data-theme="campus"] .profile-hero > .container { grid-template-columns: minmax(0,1fr); gap: 27px }
+  html[data-theme="campus"] .profile-kicker { font-size: .74rem }
+  html[data-theme="campus"] .profile-intro h1 { font-size: clamp(2rem,10vw,3.4rem); margin: .5em 0 .35em }
+  html[data-theme="campus"] .profile-role { font-size: .9rem }
+  html[data-theme="campus"] .profile-lede { margin-top: 12px; font-size: .91rem; max-width: 100%; line-height: 1.85 }
+  html[data-theme="campus"] .profile-hero .hero-actions { gap: 12px; margin-top: 19px }
+  html[data-theme="campus"] .profile-hero .btn { padding: 11px 17px; font-size: .85rem }
+  html[data-theme="campus"] .profile-panel { gap: 6px 10px; align-items: center }
+  html[data-theme="campus"] .profile-panel::before { flex-basis: 100%; max-height: 258px }
+  html[data-theme="campus"] .profile-panel h2 { font-size: .76rem }
+  html[data-theme="campus"] .profile-panel li { font-size: .74rem }
+  html[data-theme="campus"] :is(.profile-block, .journal, .contact) { padding: 39px 0 }
+  html[data-theme="campus"] :is(.profile-block h2, .display-heading, .contact-title) { margin-top: 6px; font-size: 1.65rem }
+  html[data-theme="campus"] :is(.profile-summary, .profile-list p, .journal-aside, .contact-lede, .note-excerpt) { font-size: .88rem }
+  html[data-theme="campus"] .profile-list { margin-top: 26px; gap: 27px }
+  html[data-theme="campus"] .profile-list article { padding: 0 }
+  html[data-theme="campus"] .profile-list h3 { margin: 8px 0 }
+  html[data-theme="campus"] :is(#stories,#about) header { display: block }
+  html[data-theme="campus"] :is(#stories,#about) .profile-summary { text-align: left; margin-top: 7px; padding-bottom: 0 }
+  html[data-theme="campus"] #stories article { padding-top: 19px }
+  html[data-theme="campus"] #stories .profile-links { padding-top: 15px }
+  html[data-theme="campus"] #stories .profile-tags { margin-top: 13px }
+  html[data-theme="campus"] #about .container { padding-top: 39px }
+  html[data-theme="campus"] #about article { display: block; padding: 20px 0 }
+  html[data-theme="campus"] #about article:last-child { padding-bottom: 0 }
+  html[data-theme="campus"] #about article h3 { margin: 7px 0 }
+  html[data-theme="campus"] #about article :is(.profile-tags,.profile-links) { margin-top: 12px }
+  html[data-theme="campus"] #about article .profile-cover { margin-bottom: 12px }
+  html[data-theme="campus"] .profile-panel li + li::before { margin-right: 6px }
+  html[data-theme="campus"] .profile-list small { font-size: .76rem }
+  html[data-theme="campus"] .profile-tags, html[data-theme="campus"] .profile-links { margin-top: 11px }
+  html[data-theme="campus"] #contact-sheet > .container { display: block }
+  html[data-theme="campus"] #contact-sheet .profile-list { margin-top: 24px; padding-left: 8px }
+  html[data-theme="campus"] #contact-sheet .profile-summary { max-width: none }
+  html[data-theme="campus"] #contact-sheet article { padding-left: 24px }
+  html[data-theme="campus"] .journal-grid { gap: 10px }
+  html[data-theme="campus"] .journal-grid .note-card .note-body { padding: 14px }
+  html[data-theme="campus"] .journal-grid .note-card .note-body h3 { font-size: .98rem; -webkit-line-clamp: 3 }
+  html[data-theme="campus"] .journal-grid .note-card .note-body .note-excerpt { font-size: .8rem; margin: 8px 0 12px }
+  html[data-theme="campus"] .note-meta { font-size: .65rem }
+  html[data-theme="campus"] .journal-grid > .note-card:last-child:nth-child(odd) .note-open { gap: 0 }
+  html[data-theme="campus"] .journal-grid > .note-card:last-child:nth-child(odd) .note-body { padding-top: 14px }
+  html[data-theme="campus"] .journal-grid > .note-card:last-child:nth-child(odd) .note-media { flex: 0 0 auto; aspect-ratio: 1.8 }
+  html[data-theme="campus"] .note-article p { font-size: .94rem }
+  html[data-theme="campus"] .contact-top { margin-bottom: 20px }
+  html[data-theme="campus"] .contact-form-wrap { padding: 20px 16px }
+  html[data-theme="campus"] .footer-brand { display: flex }
+  html[data-theme="campus"] .footer-bottom { gap: 10px 16px }
+  html[data-theme="campus"] .footer-nav { flex-wrap: wrap; gap: 8px 14px }
+}
+
+

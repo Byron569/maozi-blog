@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 680">
+  <title>去往雪山的列车</title>
+  <view id="seal" viewBox="800 0 255 158"/>
+  <defs>
+    <g id="fir" fill="currentColor">
+      <path d="M0 0L-13 51L-7 48L-25 81L-16 78L-33 120L-18 112L-42 153L-27 149L-51 195L-7 186L-5 212H5L7 185L51 193L30 152L42 155L21 110L30 114L13 76L22 80L7 44L13 48Z"/>
+    </g>
+    <g id="woods">
+      <use xlink:href="#fir" transform="translate(0 40) scale(.66)"/>
+      <use xlink:href="#fir" transform="translate(38 0) scale(.75)"/>
+      <use xlink:href="#fir" transform="translate(61 34) scale(.83)"/>
+      <use xlink:href="#fir" transform="translate(98 19) scale(.69)"/>
+      <use xlink:href="#fir" transform="translate(122 63) scale(.56)"/>
+      <use xlink:href="#fir" transform="translate(149 41) scale(.65)"/>
+      <use xlink:href="#fir" transform="translate(181 66) scale(.51)"/>
+    </g>
+    <g id="arch">
+      <path fill="#4b6a60" d="M0 0H141V286H119V107A42 62 0 0 0 35 107V286H0Z"/>
+      <path fill="#e3b77a" d="M0 0H141V286H126V94A55 64 0 0 0 16 94V286H0Z"/>
+      <path stroke="#fbe1ac" stroke-width="6" fill="none" d="M8 106V95A62 73 0 0 1 132 95V106"/>
+      <path fill="#ae7850" d="M0 14H141V4H0M0 105H23V115H0M119 105H142V115H119"/>
+    </g>
+    <g id="wagon">
+      <path fill="#203e38" d="M0 57H154V66H0Z"/>
+      <rect width="151" height="60" rx="6" fill="#bb3320"/>
+      <path fill="#633627" d="M2 12V7Q2 0 9 0H142Q151 0 151 12Z"/>
+      <path stroke="#fff4c8" stroke-width="6" d="M0 42H151"/>
+      <path stroke="#213f39" stroke-width="22" stroke-dasharray="15 6" d="M9 27H145"/>
+      <path stroke="#ffdfa3" stroke-width="16" stroke-dasharray="9 12" d="M12 26H146"/>
+    </g>
+    <g id="hut">
+      <path fill="#fff3c9" d="M-4 30L25 4L44 31V62H-4Z"/>
+      <path fill="#b78559" d="M44 31H89V62H44Z"/>
+      <path fill="#af3b23" d="M-12 34L21 0H68L99 34H43L21 9L-3 34Z"/>
+      <path stroke="#315347" stroke-width="12" stroke-dasharray="9 8" d="M7 45H39M53 46H81"/>
+    </g>
+    <path id="waves" d="M900 62C944 26 981 82 1052 43"/>
+  </defs>
+  <svg width="760" height="680" viewBox="0 0 760 680">
+    <path fill="#91beb5" d="M0 0H760V680H0Z"/>
+    <circle cx="555" cy="140" r="81" fill="#ffcc79"/>
+    <path fill="#f9edd1" d="M0 109Q14 99 71 96Q103 68 134 91Q180 58 214 88Q294 95 304 109ZM488 176Q560 161 589 164Q606 140 636 153Q656 111 704 132Q723 106 760 100V176Z"/>
+    <path fill="#daead1" d="M0 139L199 133L139 140ZM411 58L652 48L484 59ZM522 191L760 187L649 194Z"/>
+    <!-- Rocky ridges and the shadow of the glacier. -->
+    <path fill="#6f9285" d="M0 245L145 159L232 228L491 183L565 242L702 166L760 199V495H0Z"/>
+    <path fill="#ffefc8" d="M495 300L680 188L702 166L760 199L700 184L676 218L666 209L633 240L629 231L571 271Z"/>
+    <path fill="#608077" d="M0 338L103 230L135 247L251 125L271 142L358 31L401 98L435 115L470 154L483 149L568 254L597 281L760 358V470H0Z"/>
+    <path fill="#395f56" d="M354 34L412 140L438 175L434 156L492 226L452 144L567 259L641 319L416 291L341 204L361 131Z"/>
+    <path fill="#fff3d6" d="M0 338L103 230L135 247L251 125L271 142L358 31L401 98L435 115L470 154L483 149L568 254L485 179L471 180L434 132L441 163L391 114L408 149L370 108L352 64L341 119L361 146L332 136L300 181L337 154L311 220L265 236L234 272L242 243L180 285L213 225L175 247L185 224L121 283L137 253L105 245L80 277L83 259ZM181 216L241 174L218 210L248 196L270 152L252 133Z" fill-rule="evenodd"/>
+    <path fill="#dde5cd" d="M365 190L391 223L398 259L374 231L348 240ZM153 333L268 249L247 287L294 266L269 307ZM410 190L488 272L439 238L428 243Z"/>
+    <path fill="#789469" d="M0 352Q80 224 235 293T570 296Q677 223 760 224V680H0Z"/>
+    <path fill="#aec16e" d="M0 290Q120 260 297 331Q385 383 760 306V680H0Z"/>
+    <path fill="#eece7c" d="M0 324Q130 306 260 349L403 406L126 402Z"/>
+    <use xlink:href="#woods" transform="translate(511 244) scale(.62)" color="#406955"/>
+    <use xlink:href="#woods" transform="translate(601 175) scale(.97)" color="#28594c"/>
+    <use xlink:href="#woods" transform="translate(113 275) scale(.28)" color="#385e4d"/>
+    <use xlink:href="#hut" transform="translate(185 295) scale(.68)"/>
+    <use xlink:href="#hut" transform="translate(241 316) scale(.52)"/>
+    <use xlink:href="#hut" transform="translate(133 312) scale(.62)"/>
+    <path fill="#7e9e69" d="M0 306Q192 412 369 394T760 343V680H0Z"/>
+    <path fill="#fae5a6" d="M487 401C254 428 645 460 442 510S218 549 374 680H523C188 525 689 575 508 469Q397 433 487 401Z"/>
+    <path fill="#5b978b" d="M513 460C726 565 224 517 517 680H405C171 539 647 558 513 460Z"/>
+    <path fill="#eacea3" d="M0 502L205 539L344 582L240 680H0Z"/>
+    <use xlink:href="#woods" transform="translate(213 495) scale(.55)" color="#3c6957"/>
+    <!-- A train crossing the valley. -->
+    <g transform="translate(0 446) skewY(-4)">
+      <use xlink:href="#arch"/>
+      <use xlink:href="#arch" x="140"/>
+      <use xlink:href="#arch" x="280"/>
+      <use xlink:href="#arch" x="420"/>
+      <use xlink:href="#arch" x="560"/>
+      <path stroke="#20493f" stroke-width="9" d="M0-4H760"/>
+      <path stroke="#ffe0a2" stroke-width="9" d="M0 4H760"/>
+      <use xlink:href="#wagon" transform="translate(24 -74)"/>
+      <use xlink:href="#wagon" transform="translate(179 -74)"/>
+      <use xlink:href="#wagon" transform="translate(334 -74)"/>
+      <g transform="translate(489 -74)">
+        <path fill="#1c3e35" d="M0 58H117V66H0Z"/>
+        <path fill="#c43722" d="M0 9Q0 0 8 0H83Q99 0 119 41V60H0Z"/>
+        <path fill="#6b3127" d="M0 11Q0 0 8 0H83Q92 0 99 11Z"/>
+        <path fill="#1a3c34" d="M11 15H30V37H11ZM36 15H54V37H36ZM61 15H77V37H61ZM84 15H100L111 37H84Z"/>
+        <path fill="#ffdea6" d="M14 18H27V34H14ZM39 18H51V34H39ZM64 18H74V34H64ZM0 39H119V45H0Z"/>
+        <circle cx="108" cy="52" r="5" fill="#fff6ae"/>
+        <path stroke="#4b3831" stroke-width="3" fill="none" d="M25 0L44-12L21-28M9-28H37"/>
+      </g>
+    </g>
+    <path fill="#3d7051" d="M0 519Q230 585 299 680H0ZM760 404Q662 541 561 587L486 680H760Z"/>
+    <use xlink:href="#woods" transform="translate(-83 302) scale(1.58)" color="#18483d"/>
+    <use xlink:href="#fir" transform="translate(34 182) scale(2.22)" color="#113e35"/>
+    <use xlink:href="#woods" transform="translate(542 352) scale(1.61)" color="#215340"/>
+    <use xlink:href="#fir" transform="translate(742 208) scale(2.13)" color="#143b31"/>
+    <use xlink:href="#woods" transform="translate(418 483) scale(1.84)" color="#183e36"/>
+    <use xlink:href="#woods" transform="translate(16 492) scale(1.92)" color="#163d32"/>
+    <path fill="#183e36" d="M0 535L290 680H0ZM760 470L498 680H760Z"/>
+    <path stroke="#264437" stroke-width="3" fill="none" d="M110 55Q126 54 131 64Q137 48 155 47M216 52Q224 51 228 58Q233 46 244 47M174 28Q184 29 188 36Q194 24 204 25"/>
+  </svg>
+  <g stroke="#194336" stroke-width="3" fill="none">
+    <circle cx="877" cy="80" r="73"/><circle cx="877" cy="80" r="66" stroke-dasharray="2 4"/><circle cx="877" cy="80" r="50"/>
+    <path d="M832 95L859 61L870 74L887 45L914 89M848 76L860 73L861 81L871 75M876 66L882 71L889 61L894 66L898 62M842 100H889M860 110H884"/>
+    <circle cx="860" cy="48" r="7"/>
+    <use xlink:href="#waves"/><use xlink:href="#waves" y="13"/><use xlink:href="#waves" y="26"/><use xlink:href="#waves" y="39"/>
+  </g>
+</svg>

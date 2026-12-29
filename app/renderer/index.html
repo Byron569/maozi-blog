@@ -2,10 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毛子个人博客 · 内容管理</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="collections.css">
+  <link rel="stylesheet" href="designer.css">
+  <link rel="stylesheet" href="lookbook.css">
 </head>
 <body>
   <div class="app">
@@ -21,12 +24,15 @@
         </div>
         <div class="brand-text">
           <strong>毛子个人博客</strong>
-          <span>内容管理软件</span>
+          <span>博客编辑器</span>
         </div>
       </div>
 
       <nav class="tabs" role="tablist" aria-label="编辑栏目" aria-orientation="vertical">
-        <button class="tab" type="button" role="tab" data-tab="hero" aria-selected="true" aria-controls="panel-hero" id="tab-hero" disabled>
+        <button class="tab" type="button" role="tab" data-tab="design" aria-selected="true" aria-controls="panel-design" id="tab-design" disabled>
+          <span class="tab-label">外观与布局</span>
+        </button>
+        <button class="tab" type="button" role="tab" data-tab="hero" aria-selected="false" aria-controls="panel-hero" id="tab-hero" disabled>
           <span class="tab-no">01</span><span class="tab-label">首页首屏</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="works" aria-selected="false" aria-controls="panel-works" id="tab-works" disabled>
@@ -62,7 +68,8 @@
     <div class="main">
       <header class="topbar">
         <div class="topbar-title">
-          <h1 id="tab-title">首页首屏</h1>
+          <h1 id="tab-title">外观与布局</h1>
+          <button type="button" id="start-blog" hidden>示例项目 · 快速开始 →</button>
           <p class="topbar-sub">改动自动保存在本机 · 发布后访客才能看到</p>
         </div>
         <div class="topbar-actions">
@@ -82,26 +89,61 @@
         <section id="fatal" class="fatal" hidden>
           <h2>内容文件暂时无法读取</h2>
           <p id="fatal-message" class="fatal-message"></p>
-          <p class="muted">别担心：软件在每次保存前都会自动备份上一份内容，可以尝试下面的恢复方式。</p>
+          <p class="muted">可以优先尝试上一次保存的内容，或按时间与站点名称选择其他备份和草稿。</p>
           <div class="fatal-actions">
             <button class="btn btn-primary" type="button" id="fatal-recover">恢复上一次保存的内容</button>
+            <button class="btn" type="button" id="fatal-history" aria-controls="fatal-backup-list" aria-expanded="false">从备份恢复</button>
             <button class="btn" type="button" id="fatal-reset">恢复为初始示例内容（会覆盖当前内容）</button>
             <button class="btn" type="button" id="fatal-retry">重新读取</button>
             <button class="btn" type="button" id="fatal-folder">打开数据文件夹</button>
           </div>
-          <p class="fatal-hint">如果问题仍然存在，请把「打开数据文件夹」中的 <code>backups</code> 文件夹发给技术支持。</p>
+          <p class="fatal-hint">原文件和备份仅保存在本机。恢复前会自动保留现有内容。</p>
+          <div class="history-list" id="fatal-backup-list" hidden></div>
         </section>
 
         <div id="panels" hidden>
           <div id="demo-banner" class="demo-banner" role="status" hidden></div>
+          <section class="panel" id="panel-design" data-panel="design" role="tabpanel" aria-labelledby="tab-design" hidden>
+            <div id="inspector">
+              <nav id="design-mode" aria-label="设计工具">
+                <button type="button" data-mode="theme" aria-pressed="true">模板</button>
+                <button type="button" data-mode="layout" aria-pressed="false">栏目</button>
+                <button type="button" data-mode="text" aria-pressed="false">文字</button>
+              </nav>
+              <div id="design-options"></div>
+            </div>
+            <div id="canvas">
+              <div class="canvas-bar">
+                <select id="jump" aria-label="预览栏目"></select>
+                <div class="devices">
+                  <button type="button" data-device="desktop" title="电脑视图" aria-label="电脑视图" aria-pressed="true"></button>
+                  <button type="button" data-device="mobile" title="手机视图" aria-label="手机视图" aria-pressed="false"></button>
+                </div>
+                <button type="button" id="pick" aria-pressed="true">点选编辑</button>
+              </div>
+              <div id="stage">
+                <div id="preview-box"><iframe title="博客实时预览" id="live-site"></iframe></div>
+                <p id="preview-status" role="status">正在准备预览…</p>
+              </div>
+              <div id="canvas-tip"></div>
+            </div>
+          </section>
+          <section id="panel-role" class="panel" role="tabpanel" data-panel="role" hidden></section>
           <!-- ============ 首页首屏 ============ -->
           <section class="panel" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero" hidden>
             <div class="panel-intro">
               <h2>首页首屏</h2>
-              <p>访客打开网站时第一眼看到的内容：一张全屏背景图，加上标题与一句自我介绍。更换图片时软件会自动打开裁剪框，按标注的尺寸裁剪并压缩为 WebP。</p>
+              <p>这里可以更换封面和标题。按钮、装饰小字和跳转位置可以在「外观与布局」中修改。</p>
             </div>
             <div class="card">
               <h3 class="section-title">首屏图片</h3>
+              <div id="cover-mode-field" class="field" hidden>
+                <label for="cover-mode">首屏配图方式</label>
+                <select id="cover-mode">
+                  <option value="art">模板插画</option><option value="photo">自选图片</option><option value="none">不显示配图</option>
+                </select>
+                <p class="hint">自选图片和「山间来信」共用首屏图。选择不显示时，会保留下方的信息卡文字。</p>
+              </div>
               <div id="hero-image-slot" class="slots slots--single"></div>
             </div>
             <div class="card">
@@ -110,27 +152,27 @@
                 <div class="field">
                   <label for="hero-kicker">顶部眉标</label>
                   <input id="hero-kicker" type="text" data-path="hero.kicker" maxlength="80" autocomplete="off">
-                  <p class="hint">首屏最上方的一行小字，例如「PORTFOLIO — VOL. 07 / 2026」。</p>
+                  <p class="hint">用一行小字标明主题、年份或学期。</p>
                 </div>
                 <div class="field">
                   <label for="hero-role">人物身份行</label>
                   <input id="hero-role" type="text" data-path="hero.role" maxlength="80" autocomplete="off">
-                  <p class="hint">大标题上方的小字，例如「毛子 · 摄影师 / 影像叙事者」。</p>
+                  <p class="hint">例如「平面设计师，现居杭州」或「建筑学专业 · 大三」。</p>
                 </div>
                 <div class="field">
-                  <label for="hero-title-en">英文大标题</label>
+                  <label for="hero-title-en">标题一</label>
                   <input id="hero-title-en" type="text" data-path="hero.titleEn" maxlength="80" autocomplete="off">
-                  <p class="hint">建议 1–4 个英文单词，例如「Light &amp; Dark」。<strong>最后一个词会自动显示为金色斜体。</strong></p>
+                  <p class="hint">中英文均可，两行标题至少保留一行。</p>
                 </div>
                 <div class="field">
-                  <label for="hero-title-cn">中文副标题</label>
+                  <label for="hero-title-cn">标题二</label>
                   <input id="hero-title-cn" type="text" data-path="hero.titleCn" maxlength="40" autocomplete="off">
-                  <p class="hint">首屏的中文主题，例如「在光与暗之间」。</p>
+                  <p class="hint">根据模板需要，一行或两行都可以。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="hero-lede">简介文字</label>
                   <textarea id="hero-lede" data-path="hero.lede" maxlength="400" rows="3"></textarea>
-                  <p class="hint">首屏标题下方的一段自我介绍，建议 40–110 字；会按两到三行显示。</p>
+                  <p class="hint">用两三句话介绍自己，建议 40 到 110 字。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="hero-topright">右上角分类小字（可留空）</label>
@@ -139,13 +181,14 @@
                 </div>
               </div>
             </div>
+            <div class="card" id="profile-extra" hidden></div>
           </section>
 
           <!-- ============ 作品集 ============ -->
           <section class="panel" id="panel-works" data-panel="works" role="tabpanel" aria-labelledby="tab-works" hidden>
             <div class="panel-intro">
               <h2>作品集</h2>
-              <p>每个作品包含 3 张图片和一组文字：封面出现在作品列表里，另外两张会在访客点开作品后的「选帧」区域展示。可以新增、删除和调整顺序，最多 8 个作品。</p>
+              <p>用封面和文字介绍项目，按需添加最多 8 张内页图。作品按左侧顺序展示，最多 48 个。</p>
             </div>
             <div class="split">
               <aside class="list-col" aria-label="作品列表">
@@ -153,6 +196,7 @@
                   <h3>作品列表</h3>
                   <span id="works-count" class="count"></span>
                 </div>
+                <input type="search" class="collection-search" id="works-search" placeholder="搜索作品" aria-label="搜索作品标题、分类或内容" autocomplete="off">
                 <div id="works-list-admin" class="item-list"></div>
                 <button class="btn btn-add" type="button" id="btn-add-work">＋ 新增作品</button>
               </aside>
@@ -164,7 +208,16 @@
           <section class="panel" id="panel-frames" data-panel="frames" role="tabpanel" aria-labelledby="tab-frames" hidden>
             <div class="panel-intro">
               <h2>印相墙</h2>
-              <p>首页下方「暗房印相」胶片墙共有 10 格。每一格都需要一张图片和简短文字；访客点击后会放大查看。格子位置固定为 10 个，不能增删，只能更换图片和文字。</p>
+              <p>按顺序展示照片或插画，最多 60 格。访客点开图片后，可以放大查看并左右翻页。</p>
+            </div>
+            <div class="frames-toolbar">
+              <button class="btn btn-primary btn-small" type="button" id="btn-add-frame">＋ 新增印相</button>
+              <span class="count" id="frames-count"></span>
+              <div class="frames-pager" id="frames-pager" hidden>
+                <button class="btn btn-small" type="button" id="frames-prev">上一页</button>
+                <span id="frames-page" aria-live="polite"></span>
+                <button class="btn btn-small" type="button" id="frames-next">下一页</button>
+              </div>
             </div>
             <div id="frames-admin" class="frames-grid"></div>
           </section>
@@ -173,7 +226,7 @@
           <section class="panel" id="panel-about" data-panel="about" role="tabpanel" aria-labelledby="tab-about" hidden>
             <div class="panel-intro">
               <h2>关于我</h2>
-              <p>「关于我」区域的肖像、标题和自我介绍。标题支持多行：如果分成两行，最后一行会自动变成金色斜体大字。</p>
+              <p>「关于我」区域的肖像、标题和自我介绍。标题支持多行：末行可按模板样式突出显示。</p>
             </div>
             <div class="card">
               <h3 class="section-title">肖像</h3>
@@ -185,7 +238,7 @@
                 <div class="field field--wide">
                   <label for="about-title">标题</label>
                   <textarea id="about-title" data-path="about.title" maxlength="300" rows="3"></textarea>
-                  <p class="hint">每行一段。例如第一行「镜头之外，」、第二行「我是毛子。」——最后一行会显示为金色斜体。</p>
+                  <p class="hint">每行一段。例如第一行「镜头之外，」、第二行「我是毛子。」。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="about-lead">导语</label>
@@ -215,7 +268,7 @@
           <section class="panel" id="panel-notes" data-panel="notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
             <div class="panel-intro">
               <h2>博客手记</h2>
-              <p>手记是网站上的短文栏目。每篇有一张配图、标题、摘要和正文。可以新增、删除和调整顺序，最多 6 篇。</p>
+              <p>写下随笔、心得或近况。文章按左侧顺序展示，最多 100 篇，可以搜索标题、分类或正文。</p>
             </div>
             <div class="split">
               <aside class="list-col" aria-label="手记列表">
@@ -223,6 +276,7 @@
                   <h3>手记列表</h3>
                   <span id="notes-count" class="count"></span>
                 </div>
+                <input type="search" class="collection-search" id="notes-search" placeholder="搜索手记" aria-label="搜索手记标题、分类或内容" autocomplete="off">
                 <div id="notes-list-admin" class="item-list"></div>
                 <button class="btn btn-add" type="button" id="btn-add-note">＋ 新增手记</button>
               </aside>
@@ -245,19 +299,19 @@
                   <p class="hint">显示在页眉品牌、关于我和页脚等位置，例如「毛子」。</p>
                 </div>
                 <div class="field">
-                  <label for="site-brand-en">英文品牌名</label>
+                  <label for="site-brand-en">品牌小字（可留空）</label>
                   <input id="site-brand-en" type="text" data-path="site.brandEn" maxlength="60" autocomplete="off">
-                  <p class="hint">中文名旁边的英文小字，例如「MAOZI PHOTOGRAPHY」。</p>
+                  <p class="hint">例如「LIN STUDIO」。部分版式只在页脚显示。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="site-tagline">标语</label>
                   <input id="site-tagline" type="text" data-path="site.tagline" maxlength="80" autocomplete="off">
-                  <p class="hint">显示在页脚等位置，例如「在光与暗之间」。如果首屏没有单独填写中文副标题，也会使用这句话。</p>
+                  <p class="hint">显示在页脚等位置，例如「在光与暗之间」。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="site-seo-title">浏览器标题 / 搜索标题（SEO 标题）</label>
                   <input id="site-seo-title" type="text" data-path="site.seoTitle" maxlength="120" autocomplete="off">
-                  <p class="hint">显示在浏览器标签页和搜索结果里，例如「毛子个人博客 — 摄影师 / 影像叙事者」。</p>
+                  <p class="hint">显示在浏览器标签页和搜索结果里，例如「林川的开发笔记」。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="site-seo-description">搜索描述（SEO 描述）</label>
@@ -272,7 +326,7 @@
                 <div class="field">
                   <label for="site-booking">档期 / 接单状态</label>
                   <input id="site-booking" type="text" data-path="site.booking" maxlength="120" autocomplete="off">
-                  <p class="hint">显示在联系区域，例如「2027 春季档期开放中 · BOOKING SPRING 2027」。</p>
+                  <p class="hint">显示在联系区域，例如「欢迎合作」或「正在寻找暑期实习」。</p>
                 </div>
               </div>
             </div>
@@ -282,22 +336,22 @@
                 <div class="field">
                   <label for="site-email">联系邮箱</label>
                   <input id="site-email" type="email" data-path="site.email" maxlength="120" autocomplete="off" spellcheck="false">
-                  <p class="hint">访客点击邮箱会复制地址；联系表单也会把信件发送到这个邮箱。请填写真实可用的邮箱。</p>
+                  <p class="hint">访客可复制地址或生成邮件草稿。留空会同时隐藏邮箱和表单。</p>
                 </div>
                 <div class="field">
-                  <label for="site-wechat">微信号</label>
+                  <label for="site-wechat">社交账号</label>
                   <input id="site-wechat" type="text" data-path="site.wechat" maxlength="60" autocomplete="off">
-                  <p class="hint">显示在联系区域，访客可以一键复制。</p>
+                  <p class="hint">可在「外观与布局 → 文字 → 联系方式」里把微信改成其他平台，访客可复制账号。</p>
                 </div>
                 <div class="field">
                   <label for="site-city">所在城市</label>
                   <input id="site-city" type="text" data-path="site.city" maxlength="60" autocomplete="off">
-                  <p class="hint">例如「杭州 · 上海」，显示在关于我和联系区域。</p>
+                  <p class="hint">例如「杭州 · 上海」，会显示在联系区域。</p>
                 </div>
                 <div class="field field--wide">
                   <label for="site-contact-lede">联系区简介</label>
                   <textarea id="site-contact-lede" data-path="contact.lede" maxlength="600" rows="4"></textarea>
-                  <p class="hint">联系区域标题下方的一段话，说明希望收到哪些合作或拍摄咨询。</p>
+                  <p class="hint">用一两句话说明希望收到哪些来信。</p>
                 </div>
               </div>
             </div>
@@ -458,6 +512,37 @@
   <!-- 隐藏的图片选择器 -->
   <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif" hidden>
 
+  <dialog id="start-dialog" class="modal" aria-labelledby="start-title">
+    <form class="modal-body" id="start-form">
+      <h2 id="start-title">创建自己的博客</h2>
+      <p class="card-note">先搭好首页，选一个栏目开始写。之后还可以随时调整。</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="start-name">你的名字或昵称</label>
+          <input type="text" id="start-name" maxlength="30" placeholder="例如 小林" required autofocus>
+        </div>
+        <div class="field">
+          <label for="start-kind">先开启哪个栏目</label>
+          <select id="start-kind"></select>
+        </div>
+        <div class="field field--wide">
+          <label for="start-title-text">首页标题</label>
+          <input type="text" id="start-title-text" maxlength="40" placeholder="留空时使用你的名字或昵称">
+        </div>
+        <div class="field field--wide">
+          <label for="start-bio">一句话介绍</label>
+          <textarea id="start-bio" rows="2" maxlength="260" placeholder="介绍一下自己，或说说你打算在这里分享什么。"></textarea>
+        </div>
+      </div>
+      <p class="starter-note">先自动备份，再清空示例资料、列表和文章，保留当前模板、样式和封面。其他栏目可在「外观与布局 → 栏目」中开启。</p>
+      <p id="start-error" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="start-cancel">取消</button>
+        <button type="submit" class="btn btn-primary" id="start-submit">备份并创建</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- 裁剪弹窗 -->
   <dialog id="crop-dialog" class="modal crop-modal" aria-labelledby="crop-title">
     <div class="modal-body">
@@ -503,6 +588,15 @@
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
+  <script src="../site/content.js" defer></script>
+  <script src="../site/design.js" defer></script>
+  <script src="../site/campus.js" defer></script>
+  <script src="../site/engineer.js" defer></script>
+  <script src="../site/agency.js" defer></script>
+  <script src="../site/tutor.js" defer></script>
+  <script src="../site/roles.js" defer></script>
+  <script src="lookbook.js" defer></script>
+  <script src="designer.js" defer></script>
   <script src="renderer.js" defer></script>
 </body>
 </html>

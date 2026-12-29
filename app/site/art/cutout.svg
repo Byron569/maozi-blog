@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMax meet" width="1600" height="720">
+  <defs>
+    <filter id="tear" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".024 .039" numOctaves="3" result="wrinkle" seed="129"/>
+      <feDisplacementMap in="SourceGraphic" in2="wrinkle" scale="5" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="2" seed="82"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".24"/></feComponentTransfer>
+      <feComposite in2="cut" operator="in" result="grain"/>
+      <feBlend in="grain" in2="cut" mode="multiply"/>
+    </filter>
+    <path id="star" d="M0 -85L10 -20 53 -66 28 -11 78 -23 29 6 78 31 20 24 36 78 -2 37 -16 78 -23 21 -72 56 -36 8 -88 -6 -29 -15 -53 -72 -12 -28Z"/>
+    <path id="seed" d="M0 0Q15 -28 27 -12T0 0"/>
+    <path id="leaf" d="M0 0Q3 -65 59 -83Q76 -26 0 0" />
+    <g id="dots">
+      <path d="M14 17q-3 -11 14 -13q18 6 3 21q-13 6 -17 -8m40 -3q-2 -11 15 -10q14 3 3 19q-17 8 -18 -9m41 -2q1 -16 15 -9q10 3 7 13q-9 20 -22 -4"/>
+    </g>
+  </defs>
+  <g filter="url(#tear)">
+    <!-- Left. A bird lifts off from a painted shape. -->
+    <path d="M-32 126Q229 1 312 157Q407 317 279 409Q189 486 -17 391Z" fill="#ed5535"/>
+    <path d="M-38 270C14 245 158 243 230 322S314 493 409 530L327 692L-32 599Z" fill="#266a51"/>
+    <path d="M-30 383Q74 503 139 490Q185 487 195 454L220 481Q163 568 58 509L-16 462Z" fill="#faf4df"/>
+    <path d="M-7 331Q219 349 244 521Q240 559 274 623L222 634Q186 620 189 577L188 515Q184 401 -30 387Z" fill="#f0b437"/>
+    <path d="M87 116Q132 158 178 205C195 168 200 91 142 46C216 55 278 108 260 197Q295 172 325 199L356 205L323 217C303 270 235 295 182 271L113 316L129 278L77 279L138 244Q95 198 87 116Z" fill="#fff7df"/>
+    <path d="M323 198L352 204L323 215Z" fill="#242623"/>
+    <circle cx="302" cy="202" r="5" fill="#221e1e"/>
+    <path d="M182 213Q202 188 200 136" stroke="#161f1c" stroke-width="3.5" fill="none"/>
+    <path d="M5 144Q34 117 39 66Q44 113 77 121Q33 133 41 178Q27 140 5 144Z" fill="#ffcd31"/>
+    <use href="#star" transform="translate(393 87) rotate(13) scale(.65)" fill="#20251c"/>
+    <g fill="#1e211b" transform="translate(265 362) rotate(29)">
+      <use href="#dots"/><use href="#dots" y="34" x="16"/><use href="#dots" y="66" x="4"/>
+    </g>
+    <path d="M-15 504Q76 649 147 625Q200 612 235 704Q173 735 105 743L-17 717Z" fill="#faa7ae"/>
+    <path d="M272 647l58 -93 35 16 -65 96Z" fill="#fff3df"/>
+    <path d="M331 681Q422 627 379 577Q447 609 465 691Z" fill="#e34a23"/>
+    <path d="M409 306l50 -76 26 31 -55 61Z" fill="#f795ae"/>
+    <!-- Right. Cut-paper leaves and poppy. -->
+    <path d="M1446 41L1640 126L1630 599L1525 620L1294 338Z" fill="#f4bd36"/>
+    <path d="M1333 483Q1298 366 1315 220Q1370 394 1396 381Q1486 356 1557 523L1412 693L1280 685L1163 614Z" fill="#242a24"/>
+    <path d="M1506 469Q1477 311 1609 208L1623 684L1555 719L1397 712Q1510 550 1506 469Z" fill="#ef9eaa"/>
+    <path d="M1336 731C1307 539 1248 419 1173 409Q1146 469 1221 489Q1091 465 1126 543C1160 583 1245 516 1263 575Q1153 545 1153 596T1283 634Q1236 684 1225 740Z" fill="#217355"/>
+    <path d="M1426 650L1379 642Q1501 433 1332 266L1345 254Q1526 399 1426 650Z" fill="#fff3d8"/>
+    <g fill="#fff3d8"><use href="#leaf" transform="translate(1426 408) scale(-1.9 1.25)"/><use href="#leaf" transform="translate(1432 391) scale(1.6 1.3)"/><use href="#leaf" transform="translate(1437 535) rotate(25) scale(1.8 1.12)"/></g>
+    <g fill="#ed5130" transform="translate(1340 212)">
+      <path d="M-6 7C-183 91 -234 -100 -32 -41C-127 -154 7 -226 17 -49C126 -220 237 -55 58 -20C257 4 181 144 36 35C111 205 -59 219 -16 48C-131 189 -228 44 -6 7Z"/>
+      <path d="M-37 5Q-46 -44 1 -40Q54 -31 40 9Q34 57 -5 43Q-36 41 -37 5Z" fill="#22271e"/>
+      <circle cx="4" cy="4" r="16" fill="#ffcb45"/>
+    </g>
+    <g transform="translate(1542 600) rotate(-78) scale(.95)" fill="#1e211b"><use href="#seed"/><use href="#seed" x="60"/><use href="#seed" x="120"/><use href="#seed" x="26" y="33"/><use href="#seed" x="96" y="30"/></g>
+    <use href="#star" transform="translate(1159 333) rotate(21) scale(.56)" fill="#23221d"/>
+    <path d="M1264 702Q1311 604 1431 644Q1555 684 1632 605L1622 761H1203Z" fill="#e95531"/>
+  </g>
+</svg>

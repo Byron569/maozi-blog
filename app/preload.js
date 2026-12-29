@@ -5,11 +5,12 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const api = {
   /* 内容 */
+  switchProject: (theme, initial) => ipcRenderer.invoke('content:project', theme, initial),
   loadContent: () => ipcRenderer.invoke('content:load'),
   saveContent: (content) => ipcRenderer.invoke('content:save', content),
   recoverContent: (kind) => ipcRenderer.invoke('content:recover', kind),
   resetContent: () => ipcRenderer.invoke('content:reset'),
-  listBackups: () => ipcRenderer.invoke('content:list-backups'),
+  listBackups: (includeDrafts = false) => ipcRenderer.invoke('content:list-backups', includeDrafts),
   snapshotContent: () => ipcRenderer.invoke('content:snapshot'),
   restoreBackup: (name) => ipcRenderer.invoke('content:restore-backup', name),
 
@@ -38,6 +39,7 @@ const api = {
   },
 
   /* 应用工具 */
+  designer: () => ipcRenderer.invoke('app:designer'),
   preview: () => ipcRenderer.invoke('app:preview'),
   previewMobile: () => ipcRenderer.invoke('app:preview-mobile'),
   exportZip: () => ipcRenderer.invoke('app:export-zip'),
@@ -52,7 +54,7 @@ const api = {
     };
     ipcRenderer.on('app:prepare-close', listener);
   },
-  closeReady: () => ipcRenderer.send('app:close-ready'),
+  closeReady: (reason) => ipcRenderer.send('app:close-ready', reason),
 };
 
 contextBridge.exposeInMainWorld('maozi', Object.freeze(api));
