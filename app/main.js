@@ -568,7 +568,7 @@ function copyMissingTemplateFiles() {
 function refreshManagedSiteFiles() {
   const src = templateSiteDir();
   const dest = workspaceSiteDir();
-  for (const rel of ['index.html', 'styles.css', 'main.js', 'design.js', 'paper.css', 'studio.css', 'diary.css', 'custom.css', 'role-base.css', 'editions.css', 'roles.js', 'campus.js', 'engineer.js', 'agency.js', 'tutor.js', 'campus.css', 'engineer.css', 'agency.css', 'tutor.css', 'looks-nature.css', 'looks-form.css', 'looks-print.css', 'looks-scene.css', 'looks-classic.css', 'favicon.svg']) {
+  for (const rel of ['index.html', 'styles.css', 'main.js', 'design.js', 'paper.css', 'studio.css', 'diary.css', 'custom.css', 'role-base.css', 'editions.css', 'roles.js', 'campus.js', 'engineer.js', 'agency.js', 'tutor.js', 'campus.css', 'engineer.css', 'agency.css', 'tutor.css', 'looks-nature.css', 'looks-form.css', 'looks-print.css', 'looks-scene.css', 'looks-classic.css', 'mobile-profile.css', 'mobile-classic.css', 'mobile.css', 'favicon.svg']) {
     const from = path.join(src, rel);
     const to = path.join(dest, rel);
     if (!fs.existsSync(from)) continue;

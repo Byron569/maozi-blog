@@ -2,18 +2,28 @@
 
 一款在电脑上制作个人网站的可视化编辑器。点一下预览里的标题就能改字，选一张照片就能裁成封面。你可以用它写博客、整理课程项目，或给工作室做一个案例展示页。
 
-**[下载 Mac 版](https://github.com/Byron569/maozi-blog/releases/download/v1.2.0/maozi-blog-1.2.0-macOS-arm64.zip)**　·　**[下载 Windows 版](https://github.com/Byron569/maozi-blog/releases/download/v1.2.0/maozi-blog-1.2.0-Windows-x64.zip)**　·　[看十款风格](previews/十款新版式.jpg)　·　[看手机效果](previews/十款手机版.jpg)　·　[使用指南](docs/USER_GUIDE.md)
+**[下载 Mac 版](https://github.com/Byron569/maozi-blog/releases/download/v2.0.0/maozi-blog-2.0.0-macOS-arm64.zip)**　·　**[下载 Windows 版](https://github.com/Byron569/maozi-blog/releases/download/v2.0.0/maozi-blog-2.0.0-Windows-x64.zip)**　·　[看十款风格](previews/十款新版式.jpg)　·　[看手机效果](previews/十款手机版.jpg)　·　[使用指南](docs/USER_GUIDE.md)
 
-![毛子个人博客 1.2.0 编辑器，左侧选择模板，右侧预览软件工程师的墨色远山主页](previews/编辑器.jpg)
+![毛子个人博客 2.0.0 编辑器，左侧选择模板，右侧预览软件工程师的墨色远山主页](previews/编辑器.jpg)
+
+## 2.0 的手机布局
+
+项目、案例、课程、作品、照片和文章在手机上一行排两项。遇到奇数条目，最后一篇文章或最后一个职业项目单独占一行。打开文章后，正文仍按整行阅读。印相墙使用方形缩略图，点开可看原比例照片。
+
+![手机端的大学生课程项目、设计工作室案例和图文博客手记](previews/手机双列.jpg)
+
+用相同内容在 390 像素宽度下比较 1.2 和 2.0，66 种示例组合的平均整页高度从 5623 像素降到 4433 像素，减少约 **21%**。[查看同一组工程师项目的前后对比](previews/手机改版对比.jpg)
+
+**已经有网站？** 升级后打开旧稿，点「手机预览」即可查看新版。之前导出的网站需重新导出，线上站点需重新发布才能采用新布局。
 
 ## 第一次打开
 
-| 电脑 | 如何运行 1.2.0 |
+| 电脑 | 如何运行 2.0.0 |
 | --- | --- |
 | Apple 芯片 Mac，macOS 13 及以上 | 解压 Mac 版，打开「毛子个人博客.app」。也可以把它拖到「应用程序」。 |
 | Windows x64 | 完整解压 Windows 版，进入文件夹，双击「毛子个人博客.exe」。请把旁边的文件和文件夹留在原处。 |
 
-下载桌面版就能开始编辑，无需安装编程工具或准备服务器。Mac 版已在 Apple 芯片上测试，使用本地临时签名，未经 Apple 公证。Windows 版未签名，已校验文件、版本和架构，尚未在 Windows 实机上运行。系统可能显示安全提示。[版本说明与校验文件](https://github.com/Byron569/maozi-blog/releases/tag/v1.2.0)
+下载桌面版就能开始编辑，无需安装编程工具或准备服务器。Mac 版已在 Apple 芯片上测试，使用本地临时签名，未经 Apple 公证。Windows 版未签名，已校验文件、版本和架构，尚未在 Windows 实机上运行。系统可能显示安全提示。[版本说明与校验文件](https://github.com/Byron569/maozi-blog/releases/tag/v2.0.0)
 
 ### 从示例到自己的第一篇文章
 
@@ -38,7 +48,7 @@
 
 新风格的首屏可以用内置插画、自己的图片，或只留文字。上传的照片可旋转、缩放和裁剪，支持 iPhone 的 HEIC 格式。还可以改标题字体、强调色、导航名称、按钮去向和页脚。
 
-**想先试一试？** [下载 1.2.0 完整源码](https://github.com/Byron569/maozi-blog/archive/refs/tags/v1.2.0.zip)，解压后双击根目录的 `模板预览.html`。用左右箭头换样式，切换电脑和手机宽度。预览只读示例，不会改动你的草稿。请保留完整目录，直接在 GitHub 中点击 HTML 文件只能看到源码。
+**想先试一试？** [下载 2.0.0 完整源码](https://github.com/Byron569/maozi-blog/archive/refs/tags/v2.0.0.zip)，解压后双击根目录的 `模板预览.html`。用左右箭头换样式，切换电脑和手机宽度。预览只读示例，不会改动你的草稿。请保留完整目录，直接在 GitHub 中点击 HTML 文件只能看到源码。
 
 ## 换身份时，原来的内容去了哪里？
 
@@ -107,15 +117,16 @@ npm install --no-save --package-lock=false playwright-core@1.66.1
 node tests/site.design.cjs
 node tests/profiles.cjs
 node tests/editions.cjs
+node tests/mobile-grid.cjs
 node tests/editor.cjs
 node tests/recovery.cjs
 ```
 
-1.2.0 覆盖了十款新风格、五类草稿在 1440、390 和 320 像素下的 150 组页面检查。发布与回滚在本机模拟 SSH 服务上验证。正式域名、HTTPS 和服务器权限需在实际环境中验收，详见 [Nginx 配置示例](docs/nginx-maozi.conf.example)。
+2.0.0 的手机测试覆盖 66 种组合在 320、390、430、760 像素下的常规页面，另测 320、760 像素下的长标题、长链接、图文混排和奇数条目，共 396 组。手机样式只在视口宽度不超过 760 像素时生效。发布与回滚在本机模拟 SSH 服务上验证。正式域名、HTTPS 和服务器权限需在实际环境中验收，详见 [Nginx 配置示例](docs/nginx-maozi.conf.example)。
 
 ### 构建桌面版
 
-下面的命令在 macOS 上执行，分别生成 Apple 芯片 Mac 和 Windows x64 版本，输出到 `dist/1.2.0/`。如已准备好匹配版本的 Electron ZIP，可设置 `MAOZI_ELECTRON_ZIP_DIR` 指向所在目录。
+下面的命令在 macOS 上执行，分别生成 Apple 芯片 Mac 和 Windows x64 版本，输出到 `dist/2.0.0/`。如已准备好匹配版本的 Electron ZIP，可设置 `MAOZI_ELECTRON_ZIP_DIR` 指向所在目录。
 
 ```sh
 cd app

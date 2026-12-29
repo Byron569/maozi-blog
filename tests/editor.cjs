@@ -152,6 +152,10 @@ async function main() {
     assert.ok(result.zipBytes > 0, result.error);
     const site = new AdmZip(zip);
     assert.ok(site.getEntry('index.html'));
+    for (const file of ['mobile.css','mobile-classic.css','mobile-profile.css']) {
+      assert.ok(site.getEntry(file)?.header.size > 0, '导出网站缺少手机样式 ' + file);
+      assert.ok(site.readAsText('index.html').includes('href="' + file + '"'));
+    }
     assert.ok(site.getEntry('assets/images/s4-b.webp'));
     assert.ok(!site.getEntry('engineer.js'));
     assert.match(site.readAsText('content.js'),/非示例项目/);
@@ -188,10 +192,32 @@ async function main() {
     await mobile.locator('html[data-role=engineer][data-theme=lunar] .profile-photo').waitFor();
     assert.equal(new URL(mobile.url()).hostname,'127.0.0.1');
     assert.equal(await mobile.evaluate(() => innerWidth),390);
+    // 直接验证编辑器生成的本机站点和实际导出的网站，避免仅源码目录能显示双列。
+    const checkColumns = () => mobile.evaluate(async () => {
+      await document.fonts.ready;
+      for (const list of document.querySelectorAll('.profile-list, #notes-grid')) {
+        const [left,right] = list.children;
+        if (!right) throw new Error('示例未正常加载');
+        const a = left.getBoundingClientRect(), b = right.getBoundingClientRect();
+        if (!a.width || Math.abs(a.top - b.top) > 2 || a.right > b.left) throw new Error('未显示双列 ' + list.parentElement.innerText.slice(0,24));
+      }
+    });
+    await checkColumns();
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await mobile.locator('#stories h3').nth(1).innerText(),'非示例项目');
     assert.ok((await p.evaluate(() => window.maozi.previewMobile())).reused);
+    await mobile.waitForLoadState('load');
     await mobile.close();
+    const offlineColumns = await app.evaluate(async ({BrowserWindow}, file) => {
+      const view = new BrowserWindow({show:false, useContentSize:true, width:390, height:844,
+        webPreferences:{sandbox:true, nodeIntegration:false, contextIsolation:true}});
+      try {
+        await view.loadFile(file);
+        return await view.webContents.executeJavaScript(`[...document.querySelectorAll('.profile-list, #notes-grid')].map(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)`);
+      } finally { view.destroy(); }
+    },path.join(offline, 'index.html'));
+    assert.deepEqual(offlineColumns,[2,2,2,2]);
+    console.log('✓ 手机预览与实际导出 ZIP 的项目、技术栈、经历、文章均为双列');
     console.log('✓ 独立手机预览窗口宽度、内容和刷新');
     await tab('site');
     await p.fill('#site-email','invalid-mail');
