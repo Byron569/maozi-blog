@@ -25,6 +25,13 @@ const api = {
   clearSecrets: () => ipcRenderer.invoke('config:clear-secrets'),
   chooseKeyFile: () => ipcRenderer.invoke('dialog:choose-key'),
 
+  /* 模板推荐 */
+  aiConfig: () => ipcRenderer.invoke('ai:config'),
+  aiSave: settings => ipcRenderer.invoke('ai:save', settings),
+  aiClear: () => ipcRenderer.invoke('ai:clear'),
+  aiRecommend: preferences => ipcRenderer.invoke('ai:recommend', preferences),
+  aiCancel: () => ipcRenderer.invoke('ai:cancel'),
+
   /* SSH 发布 */
   testConnection: (cfg) => ipcRenderer.invoke('ssh:test', cfg),
   deploy: (cfg) => ipcRenderer.invoke('ssh:deploy', cfg),

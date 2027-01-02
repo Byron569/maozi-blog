@@ -2,6 +2,8 @@
 
 在自己的电脑上做一本网上杂志。挑一款模板，写下名字和第一篇文章。想换个位置就直接拖动，想看手机效果就切换画布。离线也能写，不用安装编程工具。
 
+**当前源码为 2.1 RC4，增加了 AI 帮选和 10 款模板。** 下方的 RC3 下载包不含这两项更新。[查看新版用法](docs/USER_GUIDE.md#ai) · [RC4 试用说明与验证范围](docs/RC4.md)
+
 **[下载 Mac 版 · Apple 芯片](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-macOS-arm64.zip)**　·　**[下载 Windows 版 · x64](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-Windows-x64.zip)**　·　[看 29 秒操作演示](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-tour.mp4)　·　[图文指南](docs/USER_GUIDE.md)
 
 ![页屿的博客工作室，中央是林夏的示例博客《海边散步的人》，右侧可以调整字体、强调色和版式](previews/页屿工作室.jpg)
@@ -14,11 +16,19 @@
 
 Apple 芯片 Mac（macOS 13 及以上）解压后打开「页屿.app」。Windows x64 完整解压后双击「页屿.exe」，请保留同目录的其他文件。
 
-第一次打开有 14 款图文博客可试。选「写日常」「晒照片」或「秀作品」缩小范围，点图片看整页，用爱心收藏。你可以在右侧切换电脑和手机，放大看细节，也可以用方向键换款。
+RC4 第一次打开有 24 款图文博客可试。选「写日常」「晒照片」或「秀作品」缩小范围，点图片看整页，用爱心收藏。你可以在右侧切换电脑和手机，放大看细节，也可以用方向键换款。
 
 ![在模板库选中海岸假日，预览完整的示例博客](previews/页屿模板库.jpg)
 
 点「选这款，下一步」，输入昵称。选择「写文章 · 记录日常」，就能顺便写下第一篇。点「备份并创建」后，可以在「外观与布局 → 模板 → 试换博客风格」用自己的照片和文字试不同的样式。
+
+## 一句话选模板
+
+在桌面版模板库里点「AI 帮我挑」，选 OpenAI、Anthropic 或 DeepSeek，填入自己的 API Key。试着写「喜欢森林绿，想记录露营的见闻，以照片为主」，点「推荐模板」。右侧会打开首选的实景，左侧还有两款可对比。点「换成这款」或「选这款，下一步」才会确认。
+
+![AI 选款实景，使用模拟回复演示林间营地与另外两款的比较](previews/页屿AI选款.jpg)
+
+AI 只帮选款。每次主动推荐会把你的描述和候选模板说明发给所选服务商，服务商可能收费。草稿和图片留在本机。离线时仍可浏览、收藏和手动换款。[密钥设置、兼容接口和常见问题](docs/USER_GUIDE.md#ai)
 
 ## 写文章，随时可以停笔
 
@@ -36,11 +46,11 @@ Apple 芯片 Mac（macOS 13 及以上）解压后打开「页屿.app」。Window
 
 电脑和手机分别保存位置。左上角可以收起导航，画布右上角可以放大。按 Esc 退出放大。[看 15 秒拖动演示](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-position.mp4)　·　[查看操作和边界](docs/USER_GUIDE.md#position)　·　[手机画布](previews/页屿手机.jpg)
 
-## 同一份内容，十种风格
+## 同一份内容，20 种通用风格
 
-想看看同一篇介绍放进山水画、唱片封套或独立报刊会是什么样？在「外观与布局 → 模板 → 十款对照」点缩略图即可切换。**文字、图片、栏目顺序和显隐设置都会保留**，强调色会跟随新风格。
+想看看同一篇介绍放进山水画、唱片封套或独立报刊会是什么样？在「外观与布局 → 模板 → 风格对照」点缩略图即可切换。**文字、图片、栏目顺序和显隐设置都会保留**，强调色会跟随新风格。
 
-[十款风格对照](previews/十款新版式.jpg)
+[首批 10 款](previews/十款新版式.jpg) · [新增 10 款](previews/页屿新增模板.jpg) · [新增模板手机实景](previews/页屿新增模板手机.jpg)
 
 | 喜欢的视觉元素 | 可以从这些风格开始 |
 | --- | --- |
@@ -48,10 +58,14 @@ Apple 芯片 Mac（macOS 13 及以上）解压后打开「页屿.app」。Window
 | 唱片、黑白印刷 | 黑胶唱片 · 独立报刊 |
 | 建筑光影、月夜 | 静物展厅 · 月下剧场 |
 | 花卉、剪纸、手绘植物 | 花样年华 · 剪纸游园 · 柑橘果园 |
+| 建筑与城市 | 城市蓝图 · 地铁漫步 |
+| 山野、航海和星空 | 林间营地 · 风帆日记 · 极光之夜 · 行星漫游 |
+| 咖啡和茶 | 午后咖啡 · 青瓷茶室 |
+| 游戏和古典音乐 | 像素乐园 · 琴键序曲 |
 
 新风格的首屏可以用内置插画、自己的图片，或只留文字。上传的照片可旋转、缩放和裁剪，支持 iPhone 的 HEIC 格式。还可以改标题字体、强调色、导航名称、按钮去向和页脚。
 
-**想先试一试？** [下载 2.1 RC3 完整源码](https://github.com/Byron569/yeyu-blog/archive/refs/tags/v2.1.0-rc.3.zip)，解压后双击根目录的 `模板预览.html`。用左右箭头换样式，切换电脑和手机宽度。预览只读示例，不会改动你的草稿。请保留完整目录，直接在 GitHub 中点击 HTML 文件只能看到源码。
+**想先试一试？** 在当前版本的完整源码目录里双击根目录的 `模板预览.html`。用左右箭头换样式，切换电脑和手机宽度。预览只读示例，不会改动你的草稿。请保留完整目录，直接在 GitHub 中点击 HTML 文件只能看到源码。
 
 ## 换身份时，原来的内容去了哪里？
 
@@ -65,7 +79,7 @@ Apple 芯片 Mac（macOS 13 及以上）解压后打开「页屿.app」。Window
 | 教师与讲师 | 课程、资料库、常见问题 |
 | 摄影与图文博客 | 作品集、印相墙、关于我、博客手记 |
 
-前四类各有专属版式，也可以切换「留白专栏」和「山间来信」。图文博客的「暗房电影」「纸上来信」「大幅海报」「微光手帐」共用第五份草稿。十款风格对五类草稿全部开放。
+前四类各有专属版式，也可以切换「留白专栏」和「山间来信」。图文博客的「暗房电影」「纸上来信」「大幅海报」「微光手帐」共用第五份草稿。20 款通用风格对五类草稿全部开放。
 
 [四种身份主页对照](previews/身份模板.jpg)　·　[同一份工程师简历的三种排版](previews/工程师三种版式.jpg)　·　[手机预览](previews/手机预览.jpg)
 
@@ -106,6 +120,8 @@ npm start
 | [app/renderer](app/renderer) | 桌面编辑器、模板选择、点选编辑和图片裁剪 |
 | [app/site](app/site) | 静态网站、模板定义、插画和本地字体 |
 | [app/main.js](app/main.js) | 本机工作区、草稿保存、恢复、预览和导出 |
+| [app/ai-graph.js](app/ai-graph.js) | 本机 [LangGraph 状态图](https://docs.langchain.com/oss/javascript/langgraph/graph-api)，按当前身份取候选、请求排序、校验三个不同的模板 ID 和理由 |
+| [app/ai-client.js](app/ai-client.js) | 提供商预设、两种请求协议、密钥保存与移除 |
 | [app/workspace.js](app/workspace.js) | 整项目备份、校验与恢复 |
 | [app/public-site.js](app/public-site.js) | ZIP 导出与服务器发布共用的公开内容筛选 |
 | [app/deploy.js](app/deploy.js) | SSH 连接、版本发布和回滚 |
@@ -127,7 +143,9 @@ MAOZI_PYTHON=/tmp/yeyu-test-env/bin/python3 npm --prefix app run test:deploy
 
 `tests/placement-matrix.cjs` 单独检查所有身份与模板组合的首屏命中、位移与复原。
 
-2.1 候选版的手机测试覆盖 66 种组合在 320、390、430、760 像素下的常规页面，另测 320、760 像素下的长标题、长链接、图文混排和奇数条目，共 396 组。手机样式只在视口宽度不超过 760 像素时生效。发布与回滚在本机模拟 SSH 服务上验证。正式域名、HTTPS 和服务器权限需在实际环境中验收，详见 [Nginx 配置示例](docs/nginx-yeyu.conf.example)。
+AI 测试用模拟响应和隔离的密钥存储，运行时无需真实 Key。图只在主进程首次推荐时加载，使用本地清单和一次模型调用，不保存对话或检查点，关闭 LangSmith 追踪。[客户端测试](tests/ai-client.cjs)覆盖协议和凭据，[图测试](tests/ai-graph.cjs)覆盖输入与结果校验，[桌面测试](tests/ai-picker.cjs)验证换款与导出隔离。
+
+RC4 的手机测试覆盖 116 种组合在 320、390、430、760 像素下的常规页面，另测 320、760 像素下的长标题、长链接、图文混排和奇数条目，共 696 组。手机样式只在视口宽度不超过 760 像素时生效。发布与回滚在本机模拟 SSH 服务上验证。正式域名、HTTPS 和服务器权限需在实际环境中验收，详见 [Nginx 配置示例](docs/nginx-yeyu.conf.example)。
 
 `tests/studio.cjs` 在真实 Electron 窗口验证创建、收起导航、放大、Esc、窄屏和服务器设置。设置 `YEYU_SHOTS` 为本机输出目录可以保存操作截图。
 
@@ -135,7 +153,7 @@ MAOZI_PYTHON=/tmp/yeyu-test-env/bin/python3 npm --prefix app run test:deploy
 
 仓库已包含图标。如修改了 [纸帆标志](app/renderer/mark.svg)，先在安装好 Chrome 和测试依赖的 Mac 上执行 `node scripts/brand-icons.cjs`，重新生成 PNG、ICNS 和 ICO。
 
-下面的命令在 macOS 上执行，分别生成 Apple 芯片 Mac 和 Windows x64 版本，输出到 `dist/2.1.0-rc.3/`。如已准备好匹配版本的 Electron ZIP，可设置 `MAOZI_ELECTRON_ZIP_DIR` 指向所在目录。
+下面的命令在 macOS 上执行，分别生成 Apple 芯片 Mac 和 Windows x64 版本，输出到 `dist/2.1.0-rc.4/`。如已准备好匹配版本的 Electron ZIP，可设置 `MAOZI_ELECTRON_ZIP_DIR` 指向所在目录。
 
 ```sh
 cd app

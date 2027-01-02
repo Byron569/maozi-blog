@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 668" width="740" height="668">
+<defs>
+<pattern id="grid" patternUnits="userSpaceOnUse" width="46" height="46"><path d="M46 0H0V46" stroke="#d2d0c8" stroke-width="1.7" fill="none"/></pattern>
+<g id="stop" fill="white" stroke="#20232c" stroke-width="7"><circle r="13"/></g>
+<pattern id="windows" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#292838"/><rect width="11" height="10" x="6" y="5" fill="#e3dfcd"/></pattern></defs>
+
+<rect width="740" height="668" fill="url(#grid)"/>
+<path d="M380 -22L331 135Q328 154 315 158L93 268Q63 278 78 313L239 635" fill="none" stroke="#a0d4d9" stroke-width="48"/>
+<circle cx="559" cy="156" r="108" fill="#ff5939"/>
+<path fill="url(#windows)" d="M100 386V221H181V140H238V386ZM474 308V212H554V118H623V187H658V308Z"/>
+<path fill="#292838" d="M555 121L590 71L623 121ZM587 36H593V117H587ZM188 141V104H231V141Z"/>
+<g fill="none" stroke-width="21" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#ff5836" d="M0 149H92L160 83H339V319L462 441H740"/>
+<path stroke="#2166c9" d="M30 572H101L259 414V302L340 223H427L528 333H750"/>
+<path stroke="#209570" d="M5 460H261L403 603H578L700 484V77"/>
+<path stroke="#f8b012" d="M198 680V555L370 384H460L638 560V605"/>
+</g>
+<use href="#stop" x="92" y="149"/><use href="#stop" x="160" y="83"/><use href="#stop" x="339" y="83"/><use href="#stop" x="339" y="223"/><use href="#stop" x="339" y="319"/><use href="#stop" x="462" y="441"/><use href="#stop" x="700" y="441"/><use href="#stop" x="102" y="572"/><use href="#stop" x="259" y="414"/><use href="#stop" x="259" y="302"/><use href="#stop" x="427" y="223"/><use href="#stop" x="700" y="333"/><use href="#stop" x="700" y="181"/><use href="#stop" x="133" y="460"/><use href="#stop" x="261" y="460"/><use href="#stop" x="403" y="603"/><use href="#stop" x="578" y="603"/><use href="#stop" x="198" y="555"/><use href="#stop" x="638" y="560"/><use href="#stop" x="638" y="605"/>
+<g transform="translate(329 213) rotate(7)"><rect width="212" height="244" rx="33" fill="#fdfaf1" stroke="#24242e" stroke-width="11"/>
+<rect x="17" y="45" width="178" height="99" rx="15" fill="#25232d"/>
+<path fill="none" stroke="#ff5939" stroke-width="29" d="M7 170H205"/>
+<path stroke="#25232d" stroke-width="16" d="M37 241L-8 300M175 241L220 300M4 282H202M105 40V150M66 22H146"/>
+<path fill="#88889c" d="M49 55H75L28 117V83ZM154 55H180L129 129H117V104Z"/>
+<circle cx="44" cy="210" r="15" fill="#24242e"/><circle cx="168" cy="210" r="15" fill="#24242e"/></g>
+
+</svg>

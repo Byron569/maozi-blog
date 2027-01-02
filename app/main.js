@@ -37,6 +37,7 @@ let allowClose = false;
 let closeRequested = false;
 let closeTimer = null;
 let deploying = false;
+let aiRequest;
 
 const userDataDir = () => app.getPath('userData');
 const workspaceDir = () => path.join(userDataDir(), 'workspace');
@@ -849,6 +850,7 @@ function createWindow() {
   });
 
   mainWindow.on('closed', () => {
+    aiRequest?.abort();
     if (mobilePreviewWindow && !mobilePreviewWindow.isDestroyed()) {
       try { mobilePreviewWindow.destroy(); } catch (_) { /* noop */ }
     }
@@ -942,6 +944,37 @@ function registerIpc() {
   });
 
   handle('app:designer', async () => ({ url: await startPreviewServer(true) + '__designer.html' }));
+
+  // 桥只开放选款。服务地址和模型从专用配置读取，页面不能随推荐请求覆盖它们。
+  const ai = require('./ai-client').createAIClient({
+    filename:path.join(userDataDir(),'ai-settings.json'), atomicWrite, safeStorage,
+  });
+  let recommend;
+  const aiHandle = (name, fn) => handle('ai:' + name, async input => {
+    try { return await fn(input); }
+    catch (err) { return {ok:false,error:err?.userMessage || '暂时无法完成选款，请重试或手动选择。'}; }
+  });
+  for (const action of ['config','save','clear']) aiHandle(action, async input => {
+    if (action !== 'config') aiRequest?.abort();
+    return {ok:true,config:await ai[action](input)};
+  });
+  aiHandle('cancel', () => { aiRequest?.abort(); return {ok:true}; });
+  aiHandle('recommend', async input => {
+    if (aiRequest && !aiRequest.signal.aborted) return {ok:false,error:'正在推荐，请稍候。'};
+    const controller = new AbortController();
+    aiRequest = controller;
+    try {
+      recommend ??= require('./ai-graph').createRecommender(ai);
+      const result = await recommend(input,controller.signal);
+      controller.signal.throwIfAborted();
+      return result;
+    } catch (err) {
+      if (controller.signal.aborted) return {ok:false,error:'已取消推荐。'};
+      throw err;
+    } finally {
+      if (aiRequest === controller) aiRequest = null;
+    }
+  });
 
   handle('app:check-site', async () => {
     const {data, images} = visitorSite();

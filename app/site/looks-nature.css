@@ -1,5 +1,7 @@
-/* 三幅画均为本站本地矢量图。信息卡、首屏照片和标题可独立隐藏。 */
-html:is([data-theme="ink"],[data-theme="coast"],[data-theme="citrus"]) {
+/* 共享图文布局。信息卡、首屏照片和标题可独立隐藏。 */
+html:is([data-theme="ink"],[data-theme="coast"],[data-theme="citrus"],
+    [data-theme="blueprint"],[data-theme="regatta"],[data-theme="espresso"],[data-theme="aurora"],[data-theme="alpine"],
+    [data-theme="metro"],[data-theme="matcha"],[data-theme="pixel"],[data-theme="sonata"],[data-theme="cosmos"]) {
   --gold-bright: var(--gold); --gold-deep: var(--gold);
   --cream-muted:var(--muted);
   --line:color-mix(in srgb,var(--cream) 16%,transparent);

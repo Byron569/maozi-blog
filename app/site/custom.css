@@ -58,10 +58,10 @@ html[data-font]:not([data-font="auto"]) .profile-intro h1 { letter-spacing:norma
     --safe-light: oklch(from var(--gold) min(l,.53) c h);
     --safe-dark: oklch(from var(--gold) max(l,.73) c h);
   }
-  html[style]:not([data-theme="studio"],[data-theme="dark"],[data-theme="lunar"]) body {
+  html[style]:not([data-theme="studio"],[data-theme="dark"],[data-theme="lunar"],[data-theme="blueprint"],[data-theme="aurora"],[data-theme="alpine"],[data-theme="cosmos"]) body {
     --gold:var(--safe-light); --gold-bright:var(--safe-light); --gold-deep:var(--safe-light); --accent-text:#fff;
   }
-  html[style]:is([data-theme="dark"],[data-theme="lunar"]) body {
+  html[style]:is([data-theme="dark"],[data-theme="lunar"],[data-theme="blueprint"],[data-theme="aurora"],[data-theme="alpine"],[data-theme="cosmos"]) body {
     --gold:var(--safe-dark); --gold-bright:var(--safe-dark); --accent-text:#15120f;
   }
 }

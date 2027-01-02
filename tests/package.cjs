@@ -43,7 +43,7 @@ function filesIn(dir) {
 }
 
 const site = filesIn('site');
-const sources = new Set(['main.js', 'deploy.js', 'public-site.js', 'preload.js', 'workspace.js',
+const sources = new Set(['main.js', 'ai-client.js', 'ai-graph.js', 'deploy.js', 'public-site.js', 'preload.js', 'workspace.js',
   ...filesIn('renderer'), ...filesIn('assets'), ...site.filter(rel => rel.endsWith('.js'))]);
 const { editions } = local('./site/design.js');
 for (const key of Object.keys(editions)) {
@@ -56,7 +56,7 @@ function checkPath(rel) {
   assert.ok(rel && !rel.startsWith('/') && !rel.includes('\\') &&
     !/(^|\/)\.\.?($|\/)|[\0:\uFFFD]/.test(rel), '无效的包内路径 ' + rel);
   // 工作区、登录配置、自动备份、图片归档和开发机常见本地文件。
-  assert.doesNotMatch(rel, /(^|\/)(?:workspace|projects|backups|image-archive|userData|\.ssh|\.git|Local Storage|Session Storage|IndexedDB|Cookies|Login Data|Local State|Preferences|config\.json|\.env(?:\..*)?|content\.previous\.js|content-(?:before-.+|\d{8})\.js|manual-\d+-.+\.js)(?:\/|$)/i);
+  assert.doesNotMatch(rel, /(^|\/)(?:workspace|projects|backups|image-archive|userData|\.ssh|\.git|Local Storage|Session Storage|IndexedDB|Cookies|Login Data|Local State|Preferences|config\.json|ai-settings\.json|\.env(?:\..*)?|content\.previous\.js|content-(?:before-.+|\d{8})\.js|manual-\d+-.+\.js)(?:\/|$)/i);
   if (!rel.startsWith('node_modules/')) {
     assert.doesNotMatch(rel, /(?:\.(?:pem|pfx|p12|ppk|key|sqlite|log|yeyu|maozi)|\/id_(?:rsa|ed25519|ecdsa)|-[a-z0-9]{12,}\.webp)$/i);
   }

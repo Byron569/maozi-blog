@@ -76,6 +76,9 @@ async function main() {
       /^\/scripts($|\/)/, /^\/\.DS_Store$/, /^\/previews($|\/)/,
       /^\/site\/(?:art|assets|fonts)(?:\/|$)/, /^\/site\/[^/]+\.(?:html|css|svg)$/,
       /^\/node_modules\/ssh2\/test(?:\/|$)/,
+      // ssh2 可选的本机编译工具和处理器探测扩展不能跨平台复用。
+      /^\/node_modules\/(?:cpu-features|nan|buildcheck)(?:\/|$)/,
+      /^\/node_modules\/.*(?:\.map|\.d\.[cm]?ts)$/,
     ],
     win32metadata: {
       CompanyName: pkg.author,

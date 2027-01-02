@@ -173,7 +173,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       .filter(([id]) => d.profile || id === 'auto' || Object.hasOwn(editions,id))
       .map(([id,[title]]) => [id, !d.profile && id === 'auto' ? classic[d.theme][0] : title]));
     return `<div class="style-shelf">
-      <div class="line-head"><h2>当前样式</h2><button type="button" class="subtle" data-lookbook aria-haspopup="dialog">十款对照 ↗</button></div>
+      <div class="line-head"><h2>当前样式</h2><button type="button" class="subtle" data-lookbook aria-haspopup="dialog">风格对照 ↗</button></div>
       <label class="font-choice" for="design-look">页面版式${select('look',labels)}</label>
       <p class="design-help">换版式会保留你的文字和图片。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
       ${d.look !== 'folio' ? `<button type="button" class="subtle" data-editor="hero">${supportsArt(d) ? '设置首屏插画或图片' : '更换首屏图片'}　→</button>` : ''}
@@ -260,7 +260,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     updatePick();
     if (options.hidden) return position.open();
     const d = state.design;
-    $('btn-choose-blog').querySelector('small').textContent = (d.profile ? '13' : '14') + ' 款样式 · 支持收藏';
+    $('btn-choose-blog').querySelector('small').textContent = window.TemplateCatalog.keys(d.theme,!!d.profile).length + ' 款样式 · AI 帮我挑';
     options.innerHTML = mode === 'theme' ? themePane(state.design) : mode === 'layout' ? layoutPane(state.design) : textPane(state);
     options.scrollTop = offset;
   }

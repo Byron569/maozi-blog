@@ -15,6 +15,7 @@ const errors = [];
 const executable = process.env.MAOZI_TEST_EXECUTABLE;
 if (executable) assert.ok(path.isAbsolute(executable));
 const version = require('../app/package.json').version;
+const editions = Object.keys(require('../app/site/design').editions);
 
 async function run(check) {
   const app = await _electron.launch({
@@ -61,7 +62,7 @@ async function main() {
     const choose = async key => {
       await p.click('[data-lookbook]');
       await p.locator('.book-grid img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
-      assert.equal(await p.locator('.book-grid [data-edition]').count(), 10);
+      assert.equal(await p.locator('.book-grid [data-edition]').count(), editions.length);
       await p.click('[data-edition=' + key + ']');
       await f.locator('html[data-theme=' + key + ']').waitFor();
       assert.equal(await p.inputValue('#design-look'),key);
@@ -86,7 +87,7 @@ async function main() {
       await f.locator('html').evaluate(async () => {await document.fonts.ready;});
       await p.screenshot({path:process.env.EDITOR_SHOT,scale:'css',type:'jpeg',quality:94});
     }
-    for (const key of Object.keys(require('../app/site/design').editions)) {
+    for (const key of editions) {
       await choose(key);
       await f.locator('.edition-art').evaluate(async el => {
         const links = [null,'::before','::after'].map(pseudo => getComputedStyle(el,pseudo).backgroundImage).join(' ');
@@ -101,10 +102,10 @@ async function main() {
     const exported = await p.evaluate(() => window.maozi.exportZip());
     assert.ok(exported.zipBytes > 0, exported.error);
     const bookZip = new AdmZip(zip);
-    assert.ok(bookZip.getEntry('art/citrus.svg'));
-    assert.ok(!bookZip.getEntry('art/lunar.svg'));
+    const artwork = bookZip.getEntries().map(entry => entry.entryName).filter(name => name.startsWith('art/'));
+    assert.deepEqual(artwork, ['art/' + editions.at(-1) + '.svg']);
     assert.ok(!bookZip.getEntry('assets/images/s4-b.webp'));
-    console.log('✓ 编辑器十款新风格、插画与独立网站资源');
+    console.log('✓ 编辑器共用版式、插画与独立网站资源');
     await f.locator('.edition-art').evaluate(el => el.click());
     await p.selectOption('#cover-mode','photo');
     await tab('design');

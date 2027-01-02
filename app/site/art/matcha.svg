@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 630" width="780" height="630">
+<defs>
+<linearGradient id="ceramic" x2="1" y2="0"><stop offset="0.00" stop-color="#294939"/><stop offset="0.25" stop-color="#57735b"/><stop offset="0.50" stop-color="#96aa86"/><stop offset="0.75" stop-color="#6e8d70"/><stop offset="1.00" stop-color="#314f42"/></linearGradient>
+<linearGradient id="tea" x2="0" y2="1"><stop offset="0.00" stop-color="#8b9e44"/><stop offset="1.00" stop-color="#525f2c"/></linearGradient>
+<linearGradient id="bowl" x2="1" y2="0"><stop offset="0.00" stop-color="#637d6d"/><stop offset="0.33" stop-color="#91a57a"/><stop offset="0.67" stop-color="#e3d9ab"/><stop offset="1.00" stop-color="#c2b787"/></linearGradient>
+<path id="leaf" d="M0 0Q62 -21 184 -3Q83 15 0 0"/>
+<g id="sprig">
+<path d="M0 0Q128 -66 283 -86" fill="none" stroke="currentColor" stroke-width="4"/>
+<use href="#leaf" transform="translate(75 -33) rotate(-59) scale(.8)"/>
+<use href="#leaf" transform="translate(100 -44) rotate(-45) scale(.68)"/>
+<use href="#leaf" transform="translate(100 -44) rotate(18) scale(.84)"/>
+<use href="#leaf" transform="translate(144 -57) rotate(-52) scale(.86)"/>
+<use href="#leaf" transform="translate(167 -61) rotate(28) scale(.97)"/>
+<use href="#leaf" transform="translate(202 -73) rotate(-33) scale(.6)"/>
+<use href="#leaf" transform="translate(235 -76) rotate(22) scale(.9)"/>
+<use href="#leaf" transform="translate(266 -82) rotate(-16) scale(.85)"/>
+</g></defs>
+
+<circle cx="384" cy="315" r="278" fill="#e0e6d4"/>
+<circle cx="253" cy="201" r="84" fill="#c8724d"/>
+<g fill="#708c71" color="#708c71"><use href="#sprig" transform="translate(770 247) rotate(211) scale(.88)"/><use href="#sprig" transform="translate(134 495) rotate(-98) scale(.58)"/></g>
+<g fill="#33644b" color="#33644b"><use href="#sprig" transform="translate(760 178) rotate(172) scale(1.14)"/><use href="#sprig" transform="translate(610 197) rotate(131) scale(.65)"/><use href="#sprig" transform="translate(63 542) rotate(-60) scale(.75)"/></g>
+<ellipse cx="416" cy="526" rx="331" ry="44" fill="#596039" opacity=".3"/>
+<path fill="#635135" d="M54 464L621 444L738 523L169 551Z"/><path fill="#987b52" d="M54 464L621 444L738 507L169 536Z"/>
+<path fill="none" stroke="#5e3b24" stroke-width="20" d="M331 389C258 70 626 107 579 390"/>
+<path fill="none" stroke="#be9955" stroke-width="23" stroke-dasharray="4 2" d="M331 389C258 70 626 107 579 390"/>
+<path fill="url(#ceramic)" d="M295 389Q227 321 206 283L173 291Q235 397 283 438Q314 512 470 505Q645 507 623 395Q607 293 459 292Q337 294 295 389Z"/>
+<ellipse fill="#2e493b" cx="453" cy="323" rx="103" ry="26"/><ellipse fill="url(#ceramic)" cx="453" cy="317" rx="103" ry="26"/>
+<ellipse fill="#465d48" cx="454" cy="291" rx="22" ry="15"/><ellipse fill="#a6b089" cx="453" cy="284" rx="18" ry="9"/>
+<path fill="url(#bowl)" d="M143 401Q126 518 271 521Q386 523 393 401Z"/><ellipse fill="#efe7c9" cx="268" cy="400" rx="125" ry="45"/><ellipse fill="url(#tea)" cx="268" cy="407" rx="116" ry="34"/>
+<path d="M165 470Q266 534 377 469M164 476Q266 541 375 476" fill="none" stroke="#335340" stroke-width="2"/>
+<path d="M238 389C151 346 327 301 252 232C356 302 195 323 238 389M273 380C231 345 332 337 294 289C351 335 263 351 273 380" fill="white" opacity=".67"/>
+
+</svg>

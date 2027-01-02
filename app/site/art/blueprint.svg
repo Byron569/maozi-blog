@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 630" width="760" height="630">
+<defs>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke="#fff" opacity=".65"/></pattern>
+<pattern id="glass" width="16" height="50" patternUnits="userSpaceOnUse"><path d="M0 50V0H16" stroke="#afdbff" fill="none" stroke-width="2"/></pattern>
+<g id="floor" fill="#164f88"><path d="M0 0L206 -90L418 3L212 94Z" fill="#528cbd"/><path d="M0 0V14L212 108L418 17V3L212 94Z" fill="#d1ecff"/><path d="M0 0V14L212 108V94Z" fill="#83b4e1"/>
+<g transform="translate(22 24) skewY(24)"><path d="M0 0H190V50H0Z"/><path d="M0 0H190V50H0Z" fill="url(#glass)"/></g>
+<g transform="translate(212 108) skewY(-24)"><path d="M0 0H184V50H0Z"/><path d="M0 0H184V50H0Z" fill="url(#glass)"/></g></g>
+<g id="plus"><path d="M-8 0H8M0 -8V8"/></g>
+<g id="tree"><path d="M0 0V-71M0 -35L-17 -56M0 -50L11 -64M0 -24L18 -48"/><ellipse cy="-60" rx="24" ry="41" fill="url(#hatch)"/></g></defs>
+
+<g stroke="#a9d4f7" fill="none">
+<path d="M42 430L417 597L730 458L354 291ZM78 431L416 582L698 458L360 309ZM42 430V440L417 607L730 468V458M417 597V607" fill="#265f96" stroke-width="2"/>
+<path d="M0 411L465 619M307 619L754 420M42 465L590 223M115 322L615 544M217 573L725 348M42 143L708 439M206 299L686 84M108 164L425 23L717 154M40 107H727M48 492H732" opacity=".6"/>
+<path d="M172 10V535M289 26V565M382 0V594M558 60V560M591 63V514M653 10V560M32 228H722M150 35H720M28 404H716M63 573H689M73 42V530" stroke-dasharray="8 6"/>
+<g stroke="#e8f8ff" stroke-width="1.5">
+<use href="#floor" x="172" y="398"/><use href="#floor" x="172" y="333"/><use href="#floor" x="206" y="268"/><use href="#floor" x="206" y="203"/><use href="#floor" x="172" y="138"/>
+<path d="M194 138L378 58L566 141L384 221Z" fill="url(#hatch)"/>
+<path d="M286 119L382 77L476 119V154L381 196L286 154Z" fill="#174879"/><path d="M286 119L381 161L476 119L382 77Z" fill="#a3cceb"/><path d="M381 161V196"/>
+<use href="#tree" x="119" y="429"/><use href="#tree" x="155" y="461"/><use href="#tree" x="559" y="492"/><use href="#tree" x="623" y="451"/>
+<path d="M653 35V492M73 138H172M73 138V404M65 146L81 130M65 412L81 396M645 43L661 27M645 500L661 484"/>
+<use href="#plus" x="653" y="35"/><use href="#plus" x="653" y="228"/><use href="#plus" x="653" y="404"/><use href="#plus" x="653" y="492"/>
+<circle cx="560" cy="251" r="83" stroke-dasharray="10 5" stroke="#eece6a"/><path d="M560 251L705 192V78H682M156 138L96 70H8" stroke="#eece6a"/>
+</g></g>
+</svg>

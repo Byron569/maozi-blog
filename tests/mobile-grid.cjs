@@ -202,7 +202,7 @@ async function interact(page, data, classic) {
 }
 
 async function run() {
-  assert.ok(samples.length >= 66 && editions.length >= 10);
+  assert.ok(samples.length >= 116 && editions.length >= 20);
   const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chrome'});
   try {
     const p = await browser.newPage({offline:true, isMobile:true, hasTouch:true, reducedMotion:'reduce'});

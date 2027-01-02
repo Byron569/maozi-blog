@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(),'maozi-chooser-'));
 const root = path.resolve(__dirname,'../app');
+const shared = Object.keys(require('../app/site/design').editions).length;
+const blogCount = shared + 4, roleCount = shared + 3;
 const exe = process.env.MAOZI_TEST_EXECUTABLE;
 
 async function run() {
@@ -53,7 +55,7 @@ async function run() {
     await p.waitForSelector('#blog-chooser[open]');
     const frame = await preview();
     await fit();
-    assert.equal(await count(),14);
+    assert.equal(await count(),blogCount);
     await expectKey(frame,'paper');
     await p.waitForFunction(() => document.querySelector('.choose-brand img')?.naturalWidth > 0);
     await shoot('desktop');
@@ -65,13 +67,13 @@ async function run() {
     assert.equal(await p.getAttribute('[data-save=coast]','aria-pressed'),'true');
     await shoot('chooser',true);
     const keys = await p.locator('[data-choice]').evaluateAll(buttons => buttons.map(b => b.querySelector('img').naturalWidth ? b.dataset.choice : null));
-    assert.equal(new Set(keys).size,14);
+    assert.equal(new Set(keys).size,blogCount);
     for (const k of keys) {
       await click(`[data-choice="${k}"]`);
       await expectKey(frame,k);
     }
     await click('.choose-filters [data-filter=write]');
-    assert(await count() > 1 && await count() < 14);
+    assert(await count() > 1 && await count() < blogCount);
     await click('[data-filter=saved]');
     assert.equal(await count(),1);
     await expectKey(frame,'coast');
@@ -109,14 +111,14 @@ async function run() {
     await click('#start-cancel');
     assert.deepEqual(await read(),before);
 
-    // 角色草稿的原版式和 12 种外观，确认返回值与预览一致，保留临时输入。
+    // 角色草稿的原版式和 通用外观，确认返回值与预览一致，保留临时输入。
     await p.evaluate(async () => {
       const content = window.BlogProfiles.create('engineer');
       content.hero.titleCn = '临时姓名';
       window.chosen = window.chooseBlog({current:content.design,content,previewUrl:(await window.maozi.designer()).url});
     });
     const job = await preview();
-    assert.equal(await count(),13);
+    assert.equal(await count(),roleCount);
     for (const key of ['engineer','folio','landscape','stamp']) {
       await click(`[data-choice="${key}"]`);
       await expectKey(job,key);
@@ -129,7 +131,7 @@ async function run() {
     await p.frameLocator('#live-site').locator('html[data-theme=engineer]').waitFor();
     await click('#btn-choose-blog');
     const firstJob = await preview();
-    assert.equal(await count(),13);
+    assert.equal(await count(),roleCount);
     await expectKey(firstJob,'engineer');
     await click('[data-choice=landscape]');
     await expectKey(firstJob,'landscape');
@@ -139,7 +141,7 @@ async function run() {
     assert.match(await p.textContent('#start-title'),/软件工程师/);
     await click('#start-cancel');
     assert.deepEqual(errors,[]);
-    console.log('选款通过：14 款图文、职业 13 款、筛选与本机收藏、电脑/手机、最小窗口、取消不写草稿。');
+    console.log('选款通过：图文和职业模板、筛选与本机收藏、电脑/手机、最小窗口、取消不写草稿。');
   } finally { await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().forEach(win => win.destroy())).catch(() => {}); await app.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; })

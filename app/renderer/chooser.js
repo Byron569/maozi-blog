@@ -1,27 +1,10 @@
 /* 模板库只预览，确认后由编辑器决定如何创建或更新草稿。 */
 (() => {
   'use strict';
-  const { themes, editions, looks, create } = window.BlogDesign;
+  const { themes, looks, create } = window.BlogDesign;
   const storeKey = 'maozi.favoriteLooks.v1';
   const filters = {all:'全部', write:'写日常', photo:'晒照片', work:'秀作品', saved:'收藏'};
-  const uses = {
-    paper:['日常随笔、读书笔记','write photo'], coast:['海边旅行、度假游记','photo write'],
-    dark:['人像大片、风光摄影','photo work'], diary:['成长日记、校园生活','write photo'],
-    ink:['山水游记、诗词散文','write photo'], bloom:['花艺、穿搭与生活美学','photo write'],
-    studio:['设计案例、视觉作品','work photo'], stamp:['城市漫游、旅行手记','photo write'],
-    orbit:['乐评、复古影像','work write'], citrus:['美食日记、周末小记','write photo'],
-    plinth:['艺术作品、产品展示','work photo'], cutout:['插画、手工与创意','work'],
-    lunar:['夜景、演出与影评','photo work'], gridpress:['个人专栏、深度长文','write work'],
-    folio:['个人简历、长文阅读','write work'], landscape:['风景摄影、户外经历','photo work'],
-  };
-  // 两种底色和一枚主题强调色组成页脚色样。
-  const swatches = {
-    paper:'213c32 eee8d9', coast:'124f6b a1d5db', dark:'181513 efe4d2', diary:'302335 f6dfba',
-    ink:'182e29 d2ded6', bloom:'611b30 f7cacc', studio:'131822 e5e6e9', stamp:'193f36 e3e4cc',
-    orbit:'301f19 f4e7ca', citrus:'23442b f1d058', plinth:'362d25 e8d8c3', cutout:'20251d ffca53',
-    lunar:'171815 f5ead6', gridpress:'67645c edebe4', folio:'262724 f3f1ed', landscape:'25332b e8ede4',
-    agency:'171715 f0efe9', campus:'1c382f cce7da', engineer:'1a1917 eeece4', tutor:'173d32 f5f2e8',
-  };
+  const { uses, swatches } = window.TemplateCatalog;
   const icons = {
     saved:'M12 21S2 14.8 2 8.5A5.5 5.5 0 0 1 12 5.34 5.5 5.5 0 0 1 22 8.5C22 14.8 12 21 12 21Z',
     desktop:'M4 3.5h16A2 2 0 0 1 22 5.5v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM12 17v3m-4 .5h8',
@@ -31,6 +14,7 @@
     close:'M5 5l14 14M19 5 5 19', prev:'m15 5-7 7 7 7', next:'m9 5 7 7-7 7',
     import:'M12 15V3m-5 5 5-5 5 5M3 14v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4',
     arrow:'M3 12h17m-7-7 7 7-7 7', check:'m5 12 4.5 4.5L19 7',
+    sparkle:'M10 4c1.2 6.5 2.5 8 9 9-6.5 1-7.8 2.5-9 9-1.2-6.5-2.5-8-9-9 6.5-1 7.8-2.5 9-9Zm9-3v6m-3-3h6',
     scroll:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 7v3',
   };
   const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[id]}"/></svg>`;
@@ -42,8 +26,7 @@
   window.chooseBlog = async ({ current = create(), first = false, previewUrl, content } = {}) => {
     const role = current.profile && window.BlogRoles[current.theme];
     const base = (role || Object.hasOwn(themes,current.theme)) ? current.theme : 'dark';
-    const keys = role ? [base,'folio','landscape',...Object.keys(editions)] :
-      Object.keys(uses).filter(k => Object.hasOwn(themes,k) || Object.hasOwn(editions,k));
+    const keys = window.TemplateCatalog.keys(base,!!role);
     const active = current.look === 'auto' ? current.theme : current.look;
     const sample = !first && content ? structuredClone(content) : (role ? window.BlogProfiles.create(base) : structuredClone(window.MAOZI_CONTENT));
     const design = create(first ? sample.design : current);
@@ -68,6 +51,7 @@
             ${first ? `<button id="choose-import">${icon('import')}导入备份</button>` : ''}
           </div>
           <p id="choose-intro">${first ? '点图片看示例，选好再填名字。以后也可以换。' : '点图片预览新样子，换模板会保留你的内容。'}</p>
+          <button id="choose-ai" aria-controls="ai-panel" aria-expanded="false">${icon('sparkle')}AI 帮我挑<small>按你的喜好推荐 3 款</small>${icon('next')}</button>
           <div class="choose-filters" role="group" aria-label="我想用来">
             ${Object.entries(filters).map(([id,label]) => `<button data-filter="${id}">${id === 'saved' ? icon(id) : ''}${label}${id === 'all' ? `<small>${keys.length}</small>` : ''}</button>`).join('')}
           </div>
@@ -155,9 +139,12 @@
         btn.title = label;
       }
     }
+    const currentButton = k => $(group === 'ai' ? `[data-ai-choice="${k}"]` : `[data-choice="${k}"]`);
     function select(k) {
       key = k;
-      for (const btn of dialog.querySelectorAll('[data-choice]')) btn.setAttribute('aria-pressed',btn.dataset.choice === k);
+      for (const btn of dialog.querySelectorAll('[data-choice],[data-ai-choice]')) {
+        btn.setAttribute('aria-pressed',(btn.dataset.choice || btn.dataset.aiChoice) === k);
+      }
       $('.choose-demo h3 span').textContent = title(k);
       $('.choose-demo footer p').textContent = purpose(k);
       const [ink,paper] = (swatches[k] || swatches.paper).split(' ');
@@ -167,7 +154,7 @@
       $('.choose-page').textContent = visible.length ? `${visible.indexOf(k)+1} / ${visible.length}` : '暂无收藏';
       for (const btn of dialog.querySelectorAll('[data-move]')) btn.disabled = visible.length < 2;
       $('#choose-confirm').disabled = !visible.length;
-      $(`[data-choice="${k}"]`).scrollIntoView({block:'nearest'});
+      currentButton(k).scrollIntoView({block:'nearest'});
       if (ready) render();
       else $('.choose-stage img').src = `themes/${k}.jpg`;
     }
@@ -180,10 +167,19 @@
       $('.choose-cards').scrollTop = 0;
       select(visible.includes(key) ? key : visible[0] || key);
     }
+    const disposeAI = window.createAIPicker({
+      dialog, keys, theme:base, profile:!!role, icon, title,
+      show(ids) {
+        if (!ids) return filter('all');
+        group = 'ai';
+        visible = ids;
+        select(ids[0]);
+      },
+    });
     dialog.onclick = event => {
       const btn = event.target.closest('button');
       if (!btn) return;
-      const { choice, save = btn === heart ? key : null, filter:id, device:screen, move } = btn.dataset;
+      const { choice = btn.dataset.aiChoice, save = btn === heart ? key : null, filter:id, device:screen, move } = btn.dataset;
       if (choice) select(choice);
       if (id) filter(id);
       if (move) select(visible[(visible.indexOf(key) + Number(move) + visible.length) % visible.length]);
@@ -208,7 +204,7 @@
         zoom.innerHTML = bigger ? icon('back')+'返回' : icon('zoom')+'放大';
         zoom.setAttribute('aria-expanded',bigger);
         zoom.title = zoom.ariaLabel = bigger ? '返回选款' : '放大预览';
-        if (!bigger) $(`[data-choice="${key}"]`).scrollIntoView({block:'nearest'});
+        if (!bigger) currentButton(key).scrollIntoView({block:'nearest'});
       }
       if (btn.id === 'choose-confirm') dialog.close('ok');
       if (btn.id === 'choose-import') dialog.close('import');
@@ -216,11 +212,13 @@
     };
     dialog.onkeydown = e => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-2, ArrowDown:2}[e.key];
-      if (!step || !e.target.dataset.choice) return;
+      const { choice, aiChoice } = e.target.dataset;
+      const rows = aiChoice ? 1 : 2;
+      const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-rows, ArrowDown:rows}[e.key];
+      if (!step || !(choice || aiChoice)) return;
       e.preventDefault();
-      const next = visible[visible.indexOf(e.target.dataset.choice) + step];
-      if (next) { select(next); $(`[data-choice="${next}"]`).focus(); }
+      const next = visible[visible.indexOf(choice || aiChoice) + step];
+      if (next) { select(next); currentButton(next).focus(); }
     };
     document.body.append(dialog);
     dialog.showModal();
@@ -235,6 +233,7 @@
     },url ? 6000 : 0);
     return new Promise(resolve => {
       dialog.onclose = () => {
+        disposeAI();
         clearTimeout(timer);
         observer.disconnect();
         window.removeEventListener('message',message);

@@ -8,7 +8,7 @@
     dialog.className = 'lookbook';
     dialog.setAttribute('aria-labelledby','lookbook-title');
     dialog.innerHTML = `<div class="book-top">
-      <div><h2 id="lookbook-title">十款新风格</h2>
+      <div><h2 id="lookbook-title">${Object.keys(editions).length} 款通用风格</h2>
       <p>统一使用工程师示例对比。${editing ? '选中后套用到当前草稿，保留你的内容。' : '点选样式，查看当前身份的完整页面。'}</p></div>
       <button class="book-close" aria-label="关闭风格选择" type="button" autofocus>×</button>
     </div><div class="book-grid">${Object.entries(editions).map(([key,[title,,tag]]) =>
