@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="670" viewBox="0 0 760 670">
+<title>午后的陶罐、柠檬和野罂粟</title>
+<defs>
+<path id="leaf" d="M0 0Q-11-48 13-88Q32-45 0 0" fill="currentColor"/>
+<g id="poppy"><path fill="currentColor" d="M-8-7C-59-18-59-61-30-70L6-64Q23-91 49-62C79-22 57-30 37-6Q75 23 14 55Q-4 74-25 36C-76 33-75-16-57-23Z"/>
+<path fill="#ffd384" opacity=".44" d="M0 6L-30-70L7-63ZM3 10L55-30L39-7ZM-9 15L-28 32L5 57Z"/>
+<path fill="#222e37" d="M-20-4l11-14 21 1 7 20-11 16-23-3z"/><path stroke="#c1bc68" stroke-width="4" d="M-10 1l5-8m4 19 10-17m1 18 5-7"/></g>
+<g id="lemon"><path fill="#d68a28" d="M-67 8l14-13Q-19-70 40-37l29-6-6 18Q71 17 8 41q-52 12-66-17z"/>
+<path fill="#f6c73b" d="M-64 6Q-25-60 45-32l20-8-10 17Q41 30-56 19Z"/><path fill="#fbefaa" d="M-39-8Q3-42 36-24Z"/></g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".53" numOctaves="2" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="#efb992" d="M19 10L750 0L741 657L12 664Z"/>
+<path fill="#cadaaf" d="M23 14L340 8L396 544L2 515Z"/>
+<path fill="#7ea4a5" d="M42 46H308L293 441L33 470Z"/>
+<path fill="#f6e6b4" d="M56 267L126 164L164 201L311 144L301 388H33Z"/>
+<path fill="#426674" d="M26 294L150 229L230 257L310 217V426L24 478Z"/>
+<path stroke="#faf0ce" stroke-width="17" d="M158 19l9 396M14 170L331 166"/>
+<path fill="#ed844a" d="M535 234L749 172L743 537H397Z"/>
+<path fill="#283d4e" d="M10 472L751 408L759 656L18 662Z"/>
+<path fill="#eee7cd" d="M1 501L354 438L534 667L34 652Z"/>
+<path fill="#afaabb" d="M12 541L198 502L102 569L346 533L13 644ZM364 546L448 473L634 550L415 605Z"/>
+<path stroke="#2e5146" stroke-width="7" fill="none" d="M399 358Q362 158 282 128M393 328Q474 238 590 185M416 356Q432 99 519 104M398 334L410 99M395 330Q267 224 198 267M415 325L548 261"/>
+<g color="#295148"><use href="#leaf" transform="translate(355 218) rotate(-49) scale(1.7)"/><use href="#leaf" transform="translate(370 199) rotate(-7) scale(1.8)"/><use href="#leaf" transform="translate(451 242) rotate(14) scale(1.4)"/><use href="#leaf" transform="translate(456 295) rotate(80) scale(1.8)"/><use href="#leaf" transform="translate(305 267) rotate(-116) scale(1.5)"/></g>
+<g color="#a1a745"><use href="#leaf" transform="translate(532 214) rotate(50) scale(1.9)"/><use href="#leaf" transform="translate(403 290) rotate(-29) scale(2)"/><use href="#leaf" transform="translate(281 245) rotate(-75) scale(1.7)"/></g>
+<g color="#c63b23"><use href="#poppy" transform="translate(289 144) rotate(-20) scale(1.2)"/><use href="#poppy" transform="translate(508 94) rotate(20)"/><use href="#poppy" transform="translate(538 253) rotate(85) scale(.8)"/></g>
+<use href="#poppy" color="#ec7c32" transform="translate(420 188) rotate(34)"/><use href="#poppy" color="#fef3c8" transform="translate(186 241) scale(.8)"/>
+<path fill="#28456a" d="M344 318l111-9-3 49Q599 458 467 551L337 545Q207 450 354 367Z"/>
+<path fill="#447f99" d="M348 322l66-5-35 58Q306 463 357 528L302 488Q252 419 363 373Z"/>
+<path fill="#142c4a" d="M469 371Q589 453 459 547l-70-4Q481 471 469 371"/>
+<path fill="none" stroke="#efddaa" stroke-width="6" d="M291 452Q384 498 507 441M296 473Q416 513 502 458M343 333l107-8"/>
+<use href="#lemon" x="210" y="522"/><use href="#lemon" transform="translate(238 573) rotate(22)"/>
+<path fill="#f7d4a2" d="M565 457l103-6-6 111-83 9z"/><path fill="#6e3425" d="M572 459q36-17 88-4l-1 9-86 4z"/>
+<path stroke="#f7d4a2" fill="none" stroke-width="12" d="M666 470q85-18-7 69"/>
+<path stroke="#e4904a" stroke-width="10" d="M582 501l84-13m-80 44 66-8"/>
+<path stroke="#f5e4bd" fill="none" stroke-width="6" d="M591 61l139-8m-117 14 105 4M34 616l95-43M469 619l-67-52"/>
+<rect width="100%" height="100%" filter="url(#grain)" opacity="0.53" style="mix-blend-mode:overlay"/>
+</svg>

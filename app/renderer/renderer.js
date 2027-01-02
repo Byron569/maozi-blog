@@ -281,11 +281,11 @@
     return sampleText(state) === originals.get(role);
   }
   let startStyle;
-  async function chooseStyle() {
+  async function chooseStyle(library = false) {
     const first = isSample(), d = state.design;
     const {url, error} = await request('designer');
     if (!url) return showToast(error || '暂时无法打开样板，请重试。','error');
-    const choice = await window.chooseBlog({first, current:d, content:state, previewUrl:url});
+    const choice = await window.chooseBlog({first, library, current:d, content:state, previewUrl:url});
     if (choice === 'import') return transferProject('importProject');
     if (!choice || state.design !== d) return;
     if (first) return setupStartDialog(choice);
@@ -399,7 +399,6 @@
     $('#draft-name').textContent = BlogRoles[state.design.theme]?.title || '图文博客';
     $('#start-blog').hidden = !first;
     $('#blog-write span').textContent = first || !state.notes.length ? '写第一篇文章' : '编辑文章';
-    $('#btn-choose-blog b').textContent = first ? '挑选喜欢的博客 →' : '试换博客风格 →';
     banner.hidden = !risks.length;
     banner.replaceChildren();
     if (!risks.length) return;
@@ -2055,7 +2054,7 @@
   }
 
   function bindStaticEvents() {
-    $('#btn-choose-blog').onclick = chooseStyle;
+    $('#btn-choose-blog').onclick = () => chooseStyle(true);
     $('#start-repick').onclick = () => { $('#start-dialog').close(); chooseStyle(); };
     $('#start-kind').onchange = e => { $('#first-note').hidden = e.target.value !== 'journal'; };
     $('#blog-write').onclick = async () => {

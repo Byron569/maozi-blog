@@ -25,8 +25,8 @@ html .journal-grid .no-image .note-body h3 { font-size:clamp(1.05rem,1.9vw,1.8re
 html[data-font]:not([data-font="auto"]) .profile-intro h1 > * { font-family:var(--chosen-font) !important } html[data-font]:not([data-font="auto"]) .profile-intro h1 { letter-spacing:normal }
 @supports (color: oklch(from white l c h)) {
   html[style]:not([data-theme="studio"]) { --safe-light:oklch(from var(--gold) min(l,.53) c h); --safe-dark:oklch(from var(--gold) max(l,.73) c h) }
-  html[style]:not([data-theme="studio"],[data-theme="dark"],[data-theme="lunar"],[data-theme="blueprint"],[data-theme="aurora"],[data-theme="alpine"],[data-theme="cosmos"]) body { --gold:var(--safe-light); --gold-bright:var(--safe-light); --gold-deep:var(--safe-light); --accent-text:#fff }
-  html[style]:is([data-theme="dark"],[data-theme="lunar"],[data-theme="blueprint"],[data-theme="aurora"],[data-theme="alpine"],[data-theme="cosmos"]) body { --gold:var(--safe-dark); --gold-bright:var(--safe-dark); --accent-text:#15120f }
+  html[style]:not([data-theme="studio"],[data-theme="dark"],[data-theme="lunar"],.night-theme) body { --gold:var(--safe-light); --gold-bright:var(--safe-light); --gold-deep:var(--safe-light); --accent-text:#fff }
+  html[style]:is([data-theme="dark"],[data-theme="lunar"],.night-theme) body { --gold:var(--safe-dark); --gold-bright:var(--safe-dark); --accent-text:#15120f }
 }
 /* 专属插画可以替换为自己的图片，保留信息卡的文字。 */
 html[data-role] .profile-panel .profile-photo { display:block; flex:0 0 100%; width:100%; aspect-ratio:16/10; height:auto; object-fit:cover }

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720">
+<title>雨后阁楼里的书、猫与黄铜台灯</title>
+<defs>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#76a7a9"/><stop offset=".52" stop-color="#ffd8a1"/><stop offset="1" stop-color="#d17a46"/></linearGradient>
+<radialGradient id="lamp"><stop stop-color="#ffe3a7"/><stop offset="1" stop-color="#ffca70" stop-opacity="0"/></radialGradient>
+<clipPath id="window"><circle cx="364" cy="221" r="148"/></clipPath>
+<g id="books" stroke="#311e19" stroke-width="2">
+<path fill="#39605a" d="M0 0v-94h22V0z"/><path fill="#9f4525" d="M22 0v-109h30V0z"/>
+<path fill="#e7b76f" d="M52 0v-84h14V0zM66 0v-87h13V0z"/><path fill="#775543" d="M80 0v-105h29V0z"/>
+<path fill="#a95339" d="M109 0v-82h17V0z"/><path fill="#284849" d="M143 0l-16-100 26-4 17 99z"/>
+<path stroke="#e8b66b" fill="none" stroke-width="3" d="M3-83h16m-16 69h16m6-78h24m-24 6h24M25-10h24m36-81h20m-20 67h20m7-45h12m10-20 19-3m-10 75 19-3"/>
+<path stroke="#523021" d="M56-67h7m-7 49h7m6 0h7m-7-49h7"/><path fill="#dbbc86" d="M31-73h12v24H31zM89-80h10v47H89z"/></g>
+<g id="shelf"><path fill="#2f1c18" d="M0 0h180v680H0z"/><use href="#books" x="3" y="134"/><use href="#books" transform="translate(178 271) scale(-1 1.1)"/>
+<use href="#books" x="6" y="402"/><use href="#books" transform="translate(180 538) scale(-1 1)"/>
+<path stroke="#76412a" stroke-width="14" d="M0 141h180M0 278h180M0 409h180M0 545h180M173 0v680"/>
+<path stroke="#c4874a" stroke-width="3" d="M0 135h180M0 272h180M0 403h180M0 539h180M177 0v680"/></g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".53" numOctaves="2" stitchTiles="stitch"/></filter>
+</defs>
+<rect width="720" height="720" fill="#573223"/>
+<circle cx="364" cy="221" r="164" stroke="#a76936" stroke-width="4" fill="#36211a"/>
+<g clip-path="url(#window)"><path fill="url(#sun)" d="M200 60h330v320H200z"/><circle cx="424" cy="242" r="53" fill="#fff2c8"/>
+<path fill="#c78456" d="M195 316v-40l88-71 86 99 130-42 48 57v58H183z"/>
+<path fill="#67514b" d="M204 362v-45l26-34 16 8v-47h15v54l34 17 42-11 46-43 41 53 44-10 58-58v133H204z"/>
+<path fill="#352821" d="M350 370v-62h13v-31l7-41 8 41v31h9v62zM229 370v-62l51-27 53 37v52z"/>
+<path stroke="#ffcc7c" stroke-width="7" d="M286 316v14m15-14v14m-45-13v15m102-15v16m13-16v16"/>
+<path stroke="#40251c" stroke-width="9" d="M364 54v342M200 215h340M268 84v254M455 84v254"/>
+<path stroke="#fff7d0" opacity=".45" d="M308 128l-24 43m39-31-42 76m147-116-34 63m48-49-24 41"/></g>
+<use href="#shelf"/><use href="#shelf" transform="translate(720) scale(-1 1)"/>
+<path fill="#291c18" d="M0 561h720v159H0z"/><path fill="#9c522e" d="M0 574h720v146H0z"/>
+<path fill="#183c37" stroke="#142825" stroke-width="7" d="M198 479q-18-117 101-103l140 9q58 1 72 116l-18 73H207Z"/>
+<path stroke="#62735a" fill="none" stroke-width="4" d="M207 545q-6-119 66-140t186 8l25 108"/>
+<circle cx="178" cy="459" r="181" fill="url(#lamp)" opacity=".52"/>
+<path stroke="#351e18" stroke-width="16" d="M162 423v163"/><path stroke="#d39951" stroke-width="7" d="M160 424v163"/>
+<ellipse cx="161" cy="590" rx="62" ry="9" fill="#402619"/><path fill="#b17f36" d="M109 587q53-10 51-37 7 25 56 37z"/>
+<ellipse cx="160" cy="449" rx="98" ry="12" fill="#ffe894"/><path fill="#edaf55" stroke="#97502d" stroke-width="3" d="M102 351q58-13 116 0l40 98H62z"/>
+<path fill="#ffda81" d="M119 348h23l-8 101H89zM156 346h26l15 103h-37zM201 348l38 101h-22z"/>
+<path stroke="#edcb7b" d="M230 450v62"/><circle fill="#efbd68" cx="230" cy="514" r="4"/>
+<g fill="#231d19"><path d="M383 572c36-115 149-88 164-142l2-24 25 18 35-21-6 56q-19 19-15 50l20 67z"/>
+<path d="M449 534q-85 34-100 1c-19-33-64-14-49 14 15 19 51 10 36 2-42-11-7-27 3-2 23 38 80 32 127 19z"/></g>
+<path stroke="#ffb75c" fill="none" stroke-width="3" d="M403 537q23-39 78-51t62-38l5-36M555 441q8 7 14-1m8-1q6 6 13-4"/>
+<path fill="#46231a" d="M226 661l56-78 114 11 128-14 59 80-177 29z"/>
+<path fill="#e8c586" d="M231 653l46-74 119 8 125-13 47 78-162 30z"/>
+<path fill="#fbe3ad" d="M244 640l41-73q83-15 111 17 43-33 117-17l41 71q-79-7-149 31-59-30-161-29"/>
+<path fill="#c49968" d="M390 579l15 90 6-93-14 8z"/>
+<path fill="none" stroke="#ad8557" stroke-width="2" d="M301 580q51 0 65 8m-73-1q54-1 77 10m-82-3q62 1 84 10m-89-4q61 0 93 11m-97-4q55 1 98 13m-101-4q60 2 95 11m55-35 65-10m-64 19 69-12m-68 20 72-14m-71 22 74-15m-71 23 73-15m-70 24 55-12"/>
+<path fill="#973225" d="M446 655l13-4 15 35-11-5-8 10z"/>
+<rect width="100%" height="100%" filter="url(#grain)" opacity="0.34" style="mix-blend-mode:overlay"/>
+</svg>

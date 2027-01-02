@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101332"/><stop offset=".36" stop-color="#452e75"/><stop offset=".61" stop-color="#91589a"/><stop offset=".77" stop-color="#f89795"/><stop offset="1" stop-color="#3b3067"/></linearGradient>
+  <linearGradient id="orb" x1=".1" x2=".8" y2=".9"><stop stop-color="#fff5b7"/><stop offset=".2" stop-color="#ffae9e"/><stop offset=".65" stop-color="#b16095"/><stop offset="1" stop-color="#643b7f"/></linearGradient>
+  <linearGradient id="ship" x2="0" y2="1"><stop stop-color="#fff2d0"/><stop offset=".4" stop-color="#d3b0e9"/><stop offset=".44" stop-color="#695696"/><stop offset="1" stop-color="#433469"/></linearGradient>
+  <pattern id="stars" width="198" height="138" patternUnits="userSpaceOnUse" fill="#fff7e3"><circle cx="33" cy="21" r="1.5"/><circle cx="93" cy="101" r="1"/><circle cx="16" cy="81" r=".94"/><circle cx="136" cy="27" r="2"/><circle cx="82" cy="49" r="1.15"/><circle cx="170" cy="81" r="1.3"/></pattern>
+  <pattern id="lights" width="31" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H13V5H0M15 13H28V18H15" fill="#ffc589"/></pattern>
+  <g id="tower" fill="#29234e">
+    <path d="M-11 -205H12L19 -114L26 -97L39 0H-39L-32 -109L-14 -129Z"/>
+    <path d="M-2 -311H2V-193H-2ZM-13 -236H-8V-198H-13Z"/>
+    <path d="M-24 -199H23L11 -156H-9Z" fill="url(#ship)"/><path fill="url(#lights)" d="M-16 -115H9V-7H-16Z"/>
+    <circle cy="-312" r="4" fill="#fff1b3"/>
+  </g>
+  <g id="star" fill="#fffadf"><path d="M0 -17L2 -3L16 0L2 3L0 17L-2 3L-16 0L-2 -3Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1600V900H0Z"/><path fill="url(#stars)" d="M0 0H1600V542H0Z"/>
+<path d="M605 63L866 212L661 83M1500 31L1362 122L1490 44" fill="#e6d5ee" opacity=".8"/>
+<use href="#star" x="866" y="211"/><use href="#star" x="1362" y="122"/><use href="#star" x="1495" y="368"/>
+<g transform="translate(1175 295) rotate(-23)">
+  <g fill="none" stroke="#f8c3bf"><ellipse rx="367" ry="48" stroke-width="14"/><ellipse rx="402" ry="56" stroke-width="2"/></g>
+  <circle r="172" fill="url(#orb)" stroke="#ffe4bc" stroke-width="2"/>
+  <path d="M-167 44Q-23 76 166 40Q105 147 28 111Z" fill="#813e83" opacity=".32"/>
+  <path d="M-136 -105Q-20 -41 144 -92Q43 -19 -160 -66Z" fill="#ffb29e" opacity=".5"/>
+  <path d="M-363 6C-338 64 338 64 363 6" fill="none" stroke="#ffe0b2" stroke-width="14"/>
+  <path d="M-400 6C-354 74 354 74 400 6" fill="none" stroke="#f9d3d3" stroke-width="2"/>
+</g>
+<circle cx="1468" cy="184" r="32" fill="url(#orb)"/>
+<path d="M0 601L496 550L853 643L974 567L1151 618L1410 528L1600 564V759H0Z" fill="#7c4e88"/>
+<path d="M0 704L879 629L987 671L1257 624L1438 655L1600 565V900H0Z" fill="#4b3973"/>
+<path d="M0 852L1600 686V900H0Z" fill="#232147"/>
+<use href="#tower" transform="translate(889 726) scale(.59)"/><use href="#tower" transform="translate(956 693) scale(.45)"/>
+<use href="#tower" transform="translate(1421 716) scale(1.16)"/><use href="#tower" transform="translate(1503 700) scale(.8)"/>
+<g transform="translate(1225 595)">
+  <path d="M-93 15H94L185 185H137L71 65H-67L-133 185H-185Z" fill="#1e1a40"/>
+  <path d="M-303 -30C-162 -119 148 -118 301 -30L266 4L115 47H-133L-280 2Z" fill="url(#ship)"/>
+  <ellipse cy="-28" rx="307" ry="53" fill="#dbb5e6"/><ellipse cy="-29" rx="295" ry="48" fill="#282453"/>
+  <path d="M-296 -22Q0 66 296 -22" fill="none" stroke="#ffbe8d" stroke-width="6" stroke-dasharray="15 6"/>
+  <use href="#tower" transform="translate(0 -31) scale(1.05)"/>
+  <path d="M-173 -25L-78 -51L0 -116L85 -48L177 -26L107 -11H-123Z" fill="url(#ship)"/>
+  <path d="M-132 -16H131L94 -1H-91Z" fill="url(#lights)"/>
+</g>
+<path d="M74 900L1192 664L909 900M1204 900L1243 666L1517 900" fill="#665185"/>
+<path d="M190 900L1192 664M870 900L1192 664M1238 900L1243 666M1468 900L1243 666" fill="none" stroke="#feb994" stroke-width="5" stroke-dasharray="15 9"/>
+</svg>

@@ -23,6 +23,7 @@ async function run() {
     const frame = p.frameLocator('iframe');
     await frame.locator('html[data-role=engineer]').waitFor();
     await p.click('#shelf');
+    assert.equal(await p.locator('[data-edition]').count(),50);
     await p.click('[data-edition=coast]');
     await frame.locator('html[data-theme=coast]').waitFor();
     await p.click('[data-step="1"]');
@@ -47,7 +48,7 @@ async function run() {
     console.log('✓ 离线预览页切换身份、版式、宽度和图文博客');
 
     for (const key of design.jobs) {
-      for (const look of ['auto', 'folio', 'landscape']) {
+      for (const look of ['auto', 'folio', 'landscape', 'chronicle']) {
         await p.goto(home + '?sample=' + key + '&look=' + look);
         assert.equal(await p.locator('html').getAttribute('data-role'), key);
         assert.equal(await p.locator('html').getAttribute('data-theme'), look === 'auto' ? key : look);

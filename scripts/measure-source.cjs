@@ -1,4 +1,4 @@
-// 以 Git 树中的旧版本与本地 app 比较，计入新文件。无 Git 历史时可传入旧项目根目录。
+// 用法：node scripts/measure-source.cjs <基线> [待测版本]。可以传 Git 版本或项目根目录；省略待测版本时计入本地新增文件。
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -28,9 +28,10 @@ function total(files, read) {
   return stats;
 }
 const disk = dir => total(walk(path.join(dir, 'app')), file => fs.readFileSync(file,'utf8'));
-const before = fs.existsSync(path.join(base, 'app')) ? disk(base)
-  : total(git('ls-tree','-r','--name-only',base,'--','app').split('\n'), f => git('show',base + ':' + f));
-const after = disk(root);
+const measure = ref => fs.existsSync(path.join(ref, 'app')) ? disk(ref)
+  : total(git('ls-tree','-r','--name-only',ref,'--','app').split('\n'), f => git('show',ref + ':' + f));
+const before = measure(base);
+const after = measure(process.argv[3] || root);
 const delta = (a,b) => ((b/a-1)*100).toFixed(2) + '%';
 console.log('类别\t原行数\t现行数\t行数变化\t原字节\t现字节\t字节变化');
 for (const [key, [lines,bytes]] of Object.entries(before)) {

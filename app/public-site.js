@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { create, layoutKey, fields, groups, lists, validLink, jobs, editions, usesPhoto } = require('./site/design');
+const { create, layoutKey, fields, groups, lists, validLink, jobs, editions, gallery, usesPhoto } = require('./site/design');
 
 function imagePaths(data) {
   return [
@@ -107,18 +107,15 @@ function publicHtml(html, { site, hero }) {
 function publishedStyles({theme = 'dark', look = 'auto', profile} = {}) {
   const active = look === 'auto' ? theme : look;
   const edition = Object.hasOwn(editions,active);
-  const group = {
-    print:['bloom','stamp'], scene:['cutout','lunar'], form:['orbit','plinth','gridpress'],
-    nature:['ink','coast','citrus'],
-  };
-  const family = Object.keys(group).find(k => group[k].includes(active));
   const styles = new Set(['styles','custom','mobile','mobile-classic','mobile-profile','fonts/fonts',active]);
   if (profile || edition) styles.add('role-base');
-  if (edition || ['folio','landscape','tutor'].includes(active)) styles.add('editions');
+  if (edition || ['folio','landscape','chronicle','tutor'].includes(active)) styles.add('editions');
   if (edition) {
     if (!profile) styles.add('looks-classic');
-    styles.add('looks-' + (family || 'nature'));
-    if (!family) styles.add('looks-gallery');
+    const family = editions[active][3];
+    styles.add('looks-' + family);
+    if (family === 'nature' || gallery(active)) styles.add('looks-base');
+    if (gallery(active)) styles.add('looks-art');
   }
   return styles;
 }

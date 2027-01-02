@@ -1,0 +1,93 @@
+/* 数码与运动系列。版画只在插画模式改变图文顺序，个人照片使用原比例。 */
+html:is([data-theme="circuit"],[data-theme="arcade"],[data-theme="velocity"],[data-theme="summit"],[data-theme="sonar"],[data-theme="rover"]) {
+  --font-display:var(--font-ui);
+  .profile-intro h1 { font-weight:760; letter-spacing:-.035em; line-height:1.18 }
+  :is(.profile-kicker,.profile-tags,.profile-list small,.brand-en) { font-family:ui-monospace,monospace }
+  .profile-list h3,.brand-cn,.btn { font-family:var(--font-ui); font-weight:680 }
+}
+html:is([data-theme="arcade"],[data-theme="sonar"],[data-theme="rover"]) {
+  @media (min-width:761px) {
+    .profile-hero > .container:has(.edition-art) { grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:6vw }
+    .profile-panel[data-cover="art"] { order:-1 }
+  }
+}
+html[data-theme="circuit"] {
+  --black:#091b2c; --cream:#ecfcff; --gold:#5fffd8; --art:url('art/circuit.svg'); --ratio:80/68;
+  --badge:polygon(0 28%,50% 0,100% 28%,100% 72%,50% 100%,0 72%,0 28%,50% 58%,100% 28%,79% 17%,50% 36%,19% 17%);
+  .profile-hero { background:radial-gradient(#6faebc38 .95px,transparent 1px) center / 24px 24px,radial-gradient(circle at 75% 55%,#153354,transparent 47%) }
+  .profile-kicker::before { content:'> '; color:var(--gold) } .profile-intro h1 em { text-shadow:0 0 32px #35ffd32e }
+  .profile-list article { border:1px solid var(--line); padding:clamp(14px,2vw,26px); background:var(--black-deep) }
+  :is(.btn,.header-cta,.profile-tags span) { border-radius:4px } .profile-tags span { color:var(--gold) }
+}
+html[data-theme="arcade"] {
+  --black:#fff3c7; --cream:#372443; --gold:#92305e; --art:url('art/arcade.svg'); --ratio:74/69;
+  --badge:polygon(0 13%,100% 13%,100% 28%,89% 28%,89% 72%,72% 72%,72% 89%,28% 89%,28% 72%,11% 72%,11% 28%,0 28%);
+  .profile-hero { background:radial-gradient(#86365d24 .9px,transparent 1px) 0 0/9px 9px }
+  .profile-intro h1 { text-shadow:3px 4px #ffcb44 } .profile-kicker { background:var(--cream); color:#ffd656; padding:4px 14px; transform:rotate(-3deg) }
+  :is(.btn,.header-cta,.profile-list article) { border:2px solid var(--cream); border-radius:9px; box-shadow:4px 5px var(--cream) }
+  .btn.btn--gold { background:#ffd34f; color:var(--cream) } .btn.btn--gold:hover { background:#65dacf }
+  .profile-list article { padding:18px; background:#fffef4 } .profile-list small::before { content:'◆ '; color:#c93e61 }
+}
+html[data-theme="velocity"] {
+  --black:#f2ebe0; --cream:#241f20; --gold:#c92324; --art:url('art/velocity.svg');
+  --badge:polygon(0 90%,29% 10%,48% 10%,19% 90%,27% 90%,56% 10%,74% 10%,45% 90%,53% 90%,82% 10%,100% 10%,72% 90%);
+  :is(.btn,.header-cta,.profile-tags span) { border-radius:0 } .profile-intro h1 { font-style:italic; font-weight:850 }
+  .profile-hero:has(.edition-art) { padding-bottom:22px } .profile-hero > .container:has(.edition-art) { display:block }
+  .edition-art { min-width:100vw; height:clamp(155px,29vw,565px); background-size:cover; margin-top:14px }
+  .profile-panel[data-cover="art"] { row-gap:16px } .profile-list article { border-top:5px solid var(--cream) }
+  .profile-list article:nth-child(odd) { border-color:var(--gold) } .profile-kicker { font-style:italic; color:var(--black); background:var(--gold); padding:4px 14px }
+  @media (min-width:761px) {
+    .profile-intro:has(+ .profile-panel .edition-art) {
+      display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:8px 6vw;
+      .profile-kicker { grid-area:1/1; width:fit-content } & h1 { grid-area:2/1/4/2; margin:0; line-height:1.14; font-size:clamp(2.3rem,5.3vw,5.1rem) }
+      .profile-role { grid-area:1/2; margin:0 } .profile-lede { grid-area:2/2 } .hero-actions { grid-area:3/2; margin-top:4px }
+    }
+  }
+  @media (max-width:540px) { .edition-art { height:40vw; min-height:114px } }
+}
+html[data-theme="summit"] {
+  --black:#eff7fa; --cream:#11334e; --gold:#b63c17; --art:url('art/summit.svg'); --ratio:72/75;
+  --badge:polygon(0 90%,39% 9%,56% 44%,68% 24%,100% 90%);
+  .profile-hero { background:linear-gradient(157deg,transparent 63%,#cee7ef 63.1% 74%,#e1f0f4 74.1%) }
+  .edition-art { border-radius:50% 50% 0 0/44% 44% 0 0; outline:1px solid #86b4c6; outline-offset:7px; margin-bottom:12px }
+  .profile-intro h1 { font-weight:820; letter-spacing:.02em } .profile-list article { border-top:0; border-left:4px solid #79b7cd; padding:0 0 0 1em }
+  .profile-kicker::before { content:'▲ '; color:var(--gold) } .profile-tags span { background:#d8edf4; border:0 }
+}
+html[data-theme="voyager"] {
+  --black:#161535; --cream:#fcf5ff; --gold:#ffd3a2; --art:url('art/voyager.svg'); --ratio:16/10;
+  --badge:polygon(50% 0,62% 39%,100% 65%,98% 75%,59% 66%,54% 91%,68% 100%,32% 100%,46% 91%,41% 66%,2% 75%,0 65%,38% 39%);
+  .profile-hero { position:relative; isolation:isolate } .profile-intro h1 { font-weight:500; letter-spacing:.05em } .profile-intro h1 em { font-style:italic }
+  .profile-kicker::before { content:'✧  ' } .profile-list article { padding:18px; border:1px solid #a59ce060; border-radius:24px 24px 6px 6px; background:var(--black-deep) }
+  @media (min-width:761px) {
+    .profile-hero:has(.edition-art) { margin-top:var(--header-h); padding:0 0 30px } .profile-hero > .container:has(.edition-art) { display:block }
+    .profile-intro:has(+ .profile-panel .edition-art) { width:45%; padding-block:56px; justify-content:center; min-height:min(46vw,840px) }
+    .edition-art { position:absolute; inset:0; z-index:-1; aspect-ratio:auto; background:linear-gradient(90deg,var(--black) 5%,#161535e8 24%,#16153594 43%,transparent 63%),linear-gradient(transparent 78%,var(--black)),var(--art) 73% center/cover }
+  }
+  @media (max-width:760px) {
+    .edition-art { min-width:100vw; background:linear-gradient(var(--black),transparent 12% 85%,var(--black)),var(--art) 91% center/cover }
+  }
+}
+html[data-theme="sonar"] {
+  --black:#072c3a; --cream:#fff8e6; --gold:#7fe9e1; --art:url('art/sonar.svg'); --ratio:1; --badge:circle(49%);
+  .brand::before { background:repeating-radial-gradient(circle,var(--gold) 0 2px,transparent 2px 5px) }
+  .edition-art { border-radius:50%; margin:16px 0 25px; outline:1px dashed var(--gold); outline-offset:10px; box-shadow:0 0 50px #6eece929 }
+  .profile-kicker { border-bottom:1px solid; padding-bottom:5px } .profile-intro h1 { font-weight:370; letter-spacing:.01em }
+  .profile-intro h1 em { font-weight:640 } .profile-list article { border-top:1px dashed var(--line-strong) }
+  .profile-tags span { border-color:var(--line-strong); border-radius:4px }
+}
+html[data-theme="aero"] {
+  --black:#fff9eb; --cream:#204466; --gold:#b93e24; --art:url('art/aero.svg'); --ratio:82/65;
+  --badge:polygon(0 50%,6% 40%,29% 39%,58% 0,73% 0,57% 38%,84% 37%,98% 21%,100% 79%,84% 63%,57% 62%,73% 100%,58% 100%,29% 61%,6% 60%);
+  .profile-hero { border-block-end:7px solid transparent; border-image:repeating-linear-gradient(120deg,#d04029 0 22px,#fff 22px 40px,#275285 40px 62px,#fff 62px 80px) 7 }
+  .edition-art { border-radius:10px; outline:1px solid #295d8266; outline-offset:6px; margin-bottom:12px }
+  .profile-intro h1 { font-weight:530; line-height:1.25 } .profile-intro h1 em { font-family:var(--font-hand); font-size:1.18em }
+  .profile-kicker { letter-spacing:.22em } .profile-list small { font-weight:660; letter-spacing:.1em } .profile-cover { border-radius:9px }
+}
+html[data-theme="rover"] {
+  --black:#ffeacf; --cream:#45251e; --gold:#a2381f; --art:url('art/rover.svg'); --ratio:76/69;
+  --badge:circle(47%); .brand::before { background:linear-gradient(166deg,var(--gold) 50%,transparent 51% 59%,var(--gold) 60%) }
+  .profile-hero { background:linear-gradient(#a2381f14 1px,transparent 1px) 0 0/41px 41px,linear-gradient(90deg,#a2381f14 1px,transparent 1px) 0 0/41px 41px }
+  .edition-art { clip-path:polygon(0 0,88% 0,100% 12%,100% 100%,12% 100%,0 88%); margin-bottom:8px }
+  .profile-kicker { border:1px solid; padding:3px 10px; border-radius:40px } .profile-intro h1 { font-weight:680; letter-spacing:-.03em }
+  .profile-list article { background:#ffefd9; border:1px solid #bb704d; padding:16px } .btn,.header-cta,.profile-tags span { border-radius:0 }
+}

@@ -12,7 +12,7 @@ const site = pathToFileURL(path.resolve(__dirname, '../app/site/index.html')).hr
 const widths = [320, 390, 430, 760];
 const editions = Object.keys(design.editions);
 const samples = [
-  ...design.jobs.flatMap(role => ['auto', 'folio', 'landscape', ...editions].map(look => ({role, look}))),
+  ...design.jobs.flatMap(role => ['auto', 'folio', 'landscape', 'chronicle', ...editions].map(look => ({role, look}))),
   ...[...Object.keys(design.themes), ...editions].map(look => ({role:'', look})),
 ];
 

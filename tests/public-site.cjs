@@ -18,10 +18,10 @@ const sheets = html => [...html.matchAll(/href="([^"]+\.css)"/g)].map(match => m
 test('每种外观只导出所需的模板样式，保持共享层叠顺序与离线文件一致', async () => {
   const all = sheets(read(source,'index.html'));
   const shared = ['fonts/fonts.css','styles.css','custom.css','mobile.css','mobile-classic.css','mobile-profile.css'];
-  const templates = [...Object.keys(themes), ...jobs, ...Object.keys(editions),'folio','landscape'];
+  const templates = [...Object.keys(themes), ...jobs, ...Object.keys(editions),'folio','landscape','chronicle'];
   for (const name of templates) {
     const data = content(source);
-    if (jobs.includes(name) || ['folio','landscape'].includes(name)) {
+    if (jobs.includes(name) || ['folio','landscape','chronicle'].includes(name)) {
       data.design = create({theme:jobs.includes(name) ? name : jobs[0],profile:{blocks:Array.from({length:3},() => ({items:[]}))},
         look:jobs.includes(name) ? 'auto' : name});
     } else data.design = create(Object.hasOwn(themes,name) ? {theme:name} : {look:name});

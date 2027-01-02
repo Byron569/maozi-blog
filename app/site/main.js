@@ -260,6 +260,8 @@
     const edition = Object.hasOwn(editions, look);
     Object.assign(root.dataset, {theme:look === 'auto' ? theme : look, role:profile ? theme : '', font:design.font});
     root.classList.toggle('edition', edition);
+    root.classList.toggle('gallery-theme', BlogDesign.gallery(look));
+    root.classList.toggle('night-theme', BlogDesign.night(look));
     root.classList.toggle('text-notes', design.textNotes);
     root.classList.toggle('no-motion', reduceMotion || !design.motion);
     for (const key of ['--gold','--gold-bright','--gold-deep']) root.style.setProperty(key,accent);

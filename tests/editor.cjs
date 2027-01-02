@@ -62,7 +62,7 @@ async function main() {
     const choose = async key => {
       await p.click('[data-lookbook]');
       await p.locator('.book-grid img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
-      assert.equal(await p.locator('.book-grid [data-edition]').count(), editions.length);
+      assert.equal(await p.locator('.book-grid [data-edition]').count(), 50);
       await p.click('[data-edition=' + key + ']');
       await f.locator('html[data-theme=' + key + ']').waitFor();
       assert.equal(await p.inputValue('#design-look'),key);

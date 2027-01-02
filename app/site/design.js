@@ -10,30 +10,60 @@
   };
   const jobs = ['campus', 'engineer', 'agency', 'tutor'];
   // 所有身份共用这些版式。标题、缩略图和保存校验都使用同一份清单。
+  // 名称、强调色、风格、所属样式文件。
   const editions = {
-    ink:       ['墨色远山', '#a43d2d', '水墨 · 宣纸'],
-    coast:     ['海岸假日', '#b5482c', '南法 · 风景版画'],
-    orbit:     ['黑胶唱片', '#852837', '唱片 · 复古'],
-    bloom:     ['花样年华', '#9d3048', '花卉 · 法式'],
-    plinth:    ['静物展厅', '#816444', '砂岩 · 光影'],
-    cutout:    ['剪纸游园', '#c03c1c', '拼贴 · 现代主义'],
-    gridpress: ['独立报刊', '#242321', '报纸 · 黑白'],
-    stamp:     ['远方邮局', '#ad422d', '旅行 · 明信片'],
-    lunar:     ['月下剧场', '#e0bb79', '夜幕 · 铜金'],
-    citrus:    ['柑橘果园', '#38633d', '柠檬 · 手绘'],
-    blueprint: ['城市蓝图', '#ffdc7d', '深蓝 · 建筑线稿'],
-    regatta:   ['风帆日记', '#a3341a', '暖黄 · 海上日落'],
-    espresso:  ['午后咖啡', '#994023', '暖棕 · 复古咖啡馆'],
-    aurora:    ['极光之夜', '#7eefd1', '深色 · 北极光'],
-    alpine:    ['林间营地', '#ffd282', '森林绿 · 山野徽章'],
-    metro:     ['地铁漫步', '#c43017', '明快 · 都市交通图'],
-    matcha:    ['青瓷茶室', '#915332', '淡绿 · 竹影留白'],
-    pixel:     ['像素乐园', '#692f8a', '浅紫 · 复古游戏'],
-    sonata:    ['琴键序曲', '#822d39', '酒红 · 古典乐谱'],
-    cosmos:    ['行星漫游', '#ffbd8d', '深紫 · 复古太空'],
+    ink:       ['墨色远山', '#a43d2d', '水墨 · 宣纸', 'nature'],
+    coast:     ['海岸假日', '#b5482c', '南法 · 风景版画', 'nature'],
+    orbit:     ['黑胶唱片', '#852837', '唱片 · 复古', 'form'],
+    bloom:     ['花样年华', '#9d3048', '花卉 · 法式', 'print'],
+    plinth:    ['静物展厅', '#816444', '砂岩 · 光影', 'form'],
+    cutout:    ['剪纸游园', '#c03c1c', '拼贴 · 现代主义', 'scene'],
+    gridpress: ['独立报刊', '#242321', '报纸 · 黑白', 'form'],
+    stamp:     ['远方邮局', '#ad422d', '旅行 · 明信片', 'print'],
+    lunar:     ['月下剧场', '#e0bb79', '夜幕 · 铜金', 'scene'],
+    citrus:    ['柑橘果园', '#38633d', '柠檬 · 手绘', 'nature'],
+    blueprint: ['城市蓝图', '#ffdc7d', '深蓝 · 建筑线稿', 'gallery'],
+    regatta:   ['风帆日记', '#a3341a', '暖黄 · 海上日落', 'gallery'],
+    espresso:  ['午后咖啡', '#994023', '暖棕 · 复古咖啡馆', 'gallery'],
+    aurora:    ['极光之夜', '#7eefd1', '深色 · 北极光', 'gallery'],
+    alpine:    ['林间营地', '#ffd282', '森林绿 · 山野徽章', 'gallery'],
+    metro:     ['地铁漫步', '#c43017', '明快 · 都市交通图', 'gallery'],
+    matcha:    ['青瓷茶室', '#915332', '淡绿 · 竹影留白', 'gallery'],
+    pixel:     ['像素乐园', '#692f8a', '浅紫 · 复古游戏', 'gallery'],
+    sonata:    ['琴键序曲', '#822d39', '酒红 · 古典乐谱', 'gallery'],
+    cosmos:    ['行星漫游', '#ffbd8d', '深紫 · 复古太空', 'gallery'],
+    riad:       ['蓝庭拱廊', '#a74728', '青蓝 · 摩洛哥庭院', 'atlas'],
+    fjord:      ['峡湾晨雾', '#20566c', '雾蓝 · 峡湾木屋', 'atlas'],
+    dune:       ['沙丘驼铃', '#9a381d', '赭橙 · 沙漠驼队', 'atlas'],
+    pagoda:     ['樱下古塔', '#a93146', '浅粉 · 和风樱花', 'atlas'],
+    gondola:    ['水城慢舟', '#91401f', '暖黄 · 威尼斯水彩', 'atlas'],
+    beacon:     ['灯塔守望', '#ffcd79', '深蓝 · 灯塔海浪', 'atlas'],
+    canopy:     ['雨林来客', '#9c3618', '草绿 · 热带花鸟', 'atlas'],
+    skyline:    ['暮色天际线', '#ffada4', '紫夜 · 霓虹都市', 'atlas'],
+    savanna:    ['草原落日', '#9a3a24', '琥珀 · 草原长颈鹿', 'atlas'],
+    library:    ['藏书阁楼', '#b14e2e', '胡桃木 · 古典书房', 'culture'],
+    porcelain:  ['青花小院', '#b43b2c', '青花 · 江南庭院', 'culture'],
+    atelier:    ['画室午后', '#b44926', '油彩 · 画室静物', 'culture'],
+    cinema:     ['银幕旧梦', '#f3bf78', '宽银幕 · 怀旧影城', 'culture'],
+    bakery:     ['晨光面包房', '#a53b26', '手绘 · 法式烘焙', 'culture'],
+    botanic:    ['植物手札', '#87521a', '标本 · 自然博物', 'culture'],
+    jazz:       ['爵士蓝调', '#f6bf55', '爵士 · 蓝黑海报', 'culture'],
+    terrace:    ['屋顶晚餐', '#983447', '日落 · 地中海', 'culture'],
+    loom:       ['织物日记', '#92332b', '纺织 · 民艺拼布', 'culture'],
+    circuit:    ['霓光电路', '#5fffd8', '芯片 · 荧光电路', 'lab'],
+    arcade:     ['街机时光', '#92305e', '街机 · 波普漫画', 'lab'],
+    velocity:   ['疾速赛道', '#c92324', '红色跑车 · 赛道', 'lab'],
+    summit:     ['雪线滑行', '#b63c17', '滑雪 · 冰川版画', 'lab'],
+    voyager:    ['星际航站', '#ffd3a2', '航站楼 · 科幻夜幕', 'lab'],
+    sonar:      ['深海探测', '#7fe9e1', '探潜 · 海洋图鉴', 'lab'],
+    aero:       ['晴空飞行', '#b93e24', '复古飞行 · 蓝天', 'lab'],
+    rover:      ['火星漫游', '#a2381f', '火星车 · 探险日志', 'lab'],
   };
+  const gallery = id => ['gallery','atlas','culture','lab'].includes(editions[id]?.[3]);
+  const night = id => ['blueprint', 'aurora', 'alpine', 'cosmos', 'beacon', 'skyline', 'cinema', 'jazz', 'circuit', 'voyager', 'sonar'].includes(id);
   const looks = {auto:['专属版式'], ...editions,
-    folio:['留白专栏','#755b43','单栏 · 阅读'], landscape:['山间来信','#576348','宽幅 · 风光']};
+    folio:['留白专栏','#755b43','单栏 · 阅读'], landscape:['山间来信','#576348','宽幅 · 风光'],
+    chronicle:['年轮履历','#245f57','档案 · 时间线']};
   const supportsArt = d => Object.hasOwn(editions, d.look) || (d.look === 'auto' && Boolean(d.profile));
   const usesPhoto = d => supportsArt(d) ? d.coverMode === 'photo' : d.look !== 'folio';
 
@@ -242,7 +272,7 @@
     return '';
   }
 
-  const api = { layoutKey, validPosition, validTarget, limits, themes, jobs, editions, looks, supportsArt, usesPhoto, sections, fields, groups, lists, create, problem, validLink };
+  const api = { gallery, night, layoutKey, validPosition, validTarget, limits, themes, jobs, editions, looks, supportsArt, usesPhoto, sections, fields, groups, lists, create, problem, validLink };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else {
     root.BlogDesign = api;

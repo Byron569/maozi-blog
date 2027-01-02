@@ -100,7 +100,7 @@ async function inspectLayout(page, look, cover, width) {
 }
 
 async function run() {
-  assert.ok(looks.length >= 20);
+  assert.equal(looks.length,46);
   assert.equal(design.jobs.length, 4);
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
   try {

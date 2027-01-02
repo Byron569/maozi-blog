@@ -8,7 +8,7 @@ window.createAIPicker = ({ dialog, keys, theme, profile, icon, title, show }) =>
   catalog.insertAdjacentHTML('beforeend', `
     <section id="ai-panel" aria-label="AI 帮我挑" hidden>
       <div class="ai-bar">
-        <button id="ai-back">${icon('prev')}全部模板</button>
+        <button id="ai-back">${icon('prev')}返回选款</button>
         <button id="ai-settings" hidden><span></span> · 密钥设置</button>
         <button id="ai-done" hidden>取消更改</button>
       </div>

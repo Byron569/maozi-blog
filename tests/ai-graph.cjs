@@ -17,7 +17,7 @@ test('图文及各职业模板都能由同一份完整清单选到', () => {
   for (const theme of [...Object.keys(themes),...jobs]) {
     const profile = jobs.includes(theme);
     const ids = catalog.keys(theme,profile);
-    const expected = [...common,...(profile ? [theme,'folio','landscape'] : Object.keys(themes))];
+    const expected = [...common,...(profile ? [theme,'folio','landscape','chronicle'] : Object.keys(themes))];
     assert.deepEqual([...ids].sort(),expected.sort());
     for (const entry of ids.map(catalog.describe)) {
       assert.ok(Object.values(entry).every(s => typeof s === 'string' && s.length > 0),entry.id);

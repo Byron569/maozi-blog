@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="720" viewBox="0 0 780 720">
+<title>鸟与郁金香的拼布毯</title>
+<defs>
+<pattern id="thread" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke="#fff5c8" stroke-width="1.5" d="M0 1h7M1 0v7"/></pattern>
+<pattern id="trim" width="40" height="40" patternUnits="userSpaceOnUse"><path fill="#aa372e" d="M0 0h40v40H0z"/><path fill="#fbe2ad" d="M20 2l18 18-18 18L2 20z"/><path fill="#bc5932" d="M20 11l9 9-9 9-9-9z"/></pattern>
+<g id="bird"><path fill="#f5b859" d="M24 87L4 72l28-10zM122 95l62-46-11 59 17 32-72-17z"/>
+<path fill="currentColor" d="M20 79q0-47 39-47 38 0 40 37l24 25 53-19-29 45q-58 85-114-2z"/>
+<circle cx="51" cy="68" r="10" fill="#fbdd92"/><circle cx="48" cy="67" r="5" fill="#272730"/>
+<path fill="#f6d19e" d="M69 92q47-18 78 20-51 67-78-20"/>
+<path fill="none" stroke="#b94732" stroke-width="4" d="M81 97l18 26m0-28 18 25m0-25 14 16"/>
+<path stroke="currentColor" stroke-width="6" d="M66 152v23H50m46-23v23H80"/></g>
+<g id="tulip"><path d="M100 102v78" stroke="#37534b" stroke-width="8"/><path fill="#37534b" d="M100 169q-59 0-72-61 58 0 72 61M100 169q59 0 72-61-58 0-72 61"/>
+<path fill="currentColor" d="M34 15l40 28 26-33 26 33 40-28q9 93-66 99-75-6-66-99"/>
+<path fill="#ffd17e" d="M82 74l18-28 18 28-18 27z"/></g>
+<g id="star"><path fill="currentColor" d="M100 0l23 47 48-18-18 48 47 23-47 23 18 48-48-18-23 47-23-47-48 18 18-48L0 100l47-23-18-48 48 18z"/>
+<path fill="#f2ae56" d="M100 49l51 51-51 51-51-51z"/><circle cx="100" cy="100" r="19" fill="#f4d8ac"/></g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".53" numOctaves="2" stitchTiles="stitch"/></filter>
+</defs>
+<g transform="translate(50 20)"><rect width="680" height="680" fill="url(#trim)"/>
+<rect x="40" y="40" width="600" height="600" fill="#2a5555"/>
+<path fill="#f9deb6" d="M240 40h200v200H240zM40 240h200v200H40zM440 240h200v200H440zM240 440h200v200H240z"/>
+<path fill="#ac402f" d="M240 240h200v200H240z"/>
+<g color="#ebe7bf"><use href="#star" x="40" y="40"/><use href="#star" x="440" y="40"/><use href="#star" x="440" y="440"/><use href="#star" x="40" y="440"/></g>
+<use href="#star" x="240" y="240" color="#552f39"/>
+<use href="#bird" transform="translate(240 240) scale(-1 1)" color="#ba4936"/>
+<use href="#bird" x="440" y="240" color="#ba4936"/>
+<use href="#tulip" x="240" y="40" color="#94333c"/><use href="#tulip" transform="translate(440 638) rotate(180)" color="#94333c"/>
+<path fill="none" stroke="#ffe4ab" stroke-width="4" stroke-dasharray="7 6" d="M43 43h594v594H43zM239 42v596M441 42v596M42 239h596M42 441h596"/>
+<rect width="680" height="680" fill="url(#thread)" opacity=".18"/>
+</g>
+<rect width="100%" height="100%" filter="url(#grain)" opacity="0.28" style="mix-blend-mode:overlay"/>
+</svg>

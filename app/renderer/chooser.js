@@ -3,7 +3,8 @@
   'use strict';
   const { themes, looks, create } = window.BlogDesign;
   const storeKey = 'maozi.favoriteLooks.v1';
-  const filters = {all:'全部', write:'写日常', photo:'晒照片', work:'秀作品', saved:'收藏'};
+  const categories = {write:'写日常',photo:'晒照片',work:'秀作品',atlas:'旅行自然',culture:'人文生活',lab:'科技运动'};
+  const featured = ['paper','coast','ink','dark','library','riad','circuit','pagoda'];
   const { uses, swatches, describe } = window.TemplateCatalog;
   const icons = {
     saved:'M12 21S2 14.8 2 8.5A5.5 5.5 0 0 1 12 5.34 5.5 5.5 0 0 1 22 8.5C22 14.8 12 21 12 21Z',
@@ -23,7 +24,7 @@
     catch { return new Set(); }
   }
 
-  window.chooseBlog = async ({ current = create(), first = false, previewUrl, content } = {}) => {
+  window.chooseBlog = async ({ current = create(), first = false, library = false, previewUrl, content } = {}) => {
     const role = current.profile && window.BlogRoles[current.theme];
     const base = (role || Object.hasOwn(themes,current.theme)) ? current.theme : 'dark';
     const keys = window.TemplateCatalog.keys(base,!!role);
@@ -35,7 +36,11 @@
     const title = k => entries.get(k).name;
     const result = k => Object.hasOwn(looks,k) ? {theme:base,look:k} : {theme:k,look:'auto'};
     const saved = favorites();
-    let group = 'all', visible = keys, key = !first && keys.includes(active) ? active : keys[0];
+    let group = library ? 'all' : 'featured', visible, key = !first && keys.includes(active) ? active : keys[0];
+    const picks = new Set(role ? [base,'folio','landscape','ink','stamp','riad','library','circuit'] : featured);
+    if (!picks.has(key)) { picks.delete([...picks].at(-1)); picks.add(key); }
+    const family = k => window.BlogDesign.editions[k]?.[3];
+    const index = new Map(keys.map(k => [k,[k, ...Object.values(entries.get(k)),categories[family(k)]].join(' ').toLowerCase()]));
     let ready = false, mobile = false;
     const dialog = document.createElement('dialog');
     const $ = selector => dialog.querySelector(selector);
@@ -53,18 +58,27 @@
           </div>
           <p id="choose-intro">${first ? '点图片看示例，选好再填名字。以后也可以换。' : '点图片预览新样子，换模板会保留你的内容。'}</p>
           <button id="choose-ai" aria-controls="ai-panel" aria-expanded="false">${icon('sparkle')}AI 帮我挑<small>按你的喜好推荐 3 款</small>${icon('next')}</button>
-          <div class="choose-filters" role="group" aria-label="我想用来">
-            ${Object.entries(filters).map(([id,label]) => `<button data-filter="${id}">${id === 'saved' ? icon(id) : ''}${label}${id === 'all' ? `<small>${keys.length}</small>` : ''}</button>`).join('')}
+          <div class="choose-filters" role="group" aria-label="浏览模板">
+            <button data-filter="featured">精选</button>
+            <button data-filter="all" id="choose-library">模板库 <small>${keys.length}</small></button>
+            <button data-filter="saved">${icon('saved')}收藏</button>
+          </div>
+          <div class="choose-search" hidden>
+            <input type="search" aria-label="搜索模板" placeholder="搜名字、颜色或用途" maxlength="80" autocomplete="off">
+            <select aria-label="筛选模板"><option value="">全部类型</option>
+              ${Object.entries(categories).map(([id,label]) => `<option value="${id}">${label}</option>`).join('')}
+            </select>
           </div>
         </header>
         <div class="choose-cards">
           ${keys.map(k => `<div class="choose-card">
             <button data-choice="${k}" aria-pressed="false"${key === k ? ' autofocus' : ''}>
-              <span class="choose-cover"><img src="themes/${k}.jpg" alt="">${icon('check')}</span>
+              <span class="choose-cover"><img alt="">${icon('check')}</span>
               <strong>${title(k)}${!first && active === k ? '<span>正在用</span>' : ''}</strong><small>${entries.get(k).purpose}</small>
             </button>
             <button data-save="${k}" aria-label="收藏${title(k)}" aria-pressed="${saved.has(k)}" title="${saved.has(k) ? '取消收藏' : '收藏'}${title(k)}">${icon('saved')}</button>
           </div>`).join('')}
+          <button class="choose-more" data-more>打开模板库 · 查看全部 ${keys.length} 款 ${icon('next')}</button>
           <div class="choose-empty" hidden>${icon('saved')}<strong>还没有收藏</strong>
             <p>点款式上的爱心，喜欢的就会留在这台电脑上。</p><button data-filter="all">看看全部款式</button>
           </div>
@@ -107,6 +121,8 @@
     const frame = $('iframe'), device = $('.choose-device'), stage = $('.choose-stage');
     const hint = $('#choose-hint span'), zoom = $('#choose-zoom'), heart = $('#choose-save');
     const cards = new Map(Array.from(dialog.querySelectorAll('[data-choice]'), el => [el.dataset.choice,el]));
+    const search = $('.choose-search input'), category = $('.choose-search select');
+    const empty = $('.choose-empty'), more = $('.choose-more');
     const url = previewUrl && new URL(previewUrl);
     const observer = new ResizeObserver(fit);
     function fit() {
@@ -157,29 +173,48 @@
       const colors = ['#'+ink,(k === active && design.accent) || themes[k]?.[2] || looks[k]?.[1] || role.accent,'#'+paper];
       dialog.querySelectorAll('.choose-swatches i').forEach((el,i) => el.style.background = colors[i]);
       syncHeart(k);
-      $('.choose-page').textContent = visible.length ? `${visible.indexOf(k)+1} / ${visible.length}` : '暂无收藏';
+      $('.choose-page').textContent = visible.length ? `${visible.indexOf(k)+1} / ${visible.length}` : group === 'saved' ? '暂无收藏' : '无结果';
       for (const btn of dialog.querySelectorAll('[data-move]')) btn.disabled = visible.length < 2;
       $('#choose-confirm').disabled = !visible.length;
-      selected.scrollIntoView({block:'nearest'});
+      if (visible.length) selected.scrollIntoView({block:'nearest'});
       if (ready) render();
       else $('.choose-stage img').src = `themes/${k}.jpg`;
     }
     function filter(id) {
       group = id;
+      const library = id === 'all', type = category.value, terms = search.value.trim().toLowerCase().split(/\s+/);
+      $('.choose-search').hidden = !library;
+      more.hidden = id !== 'featured';
       visible = keys.filter(k => {
-        const match = id === 'all' || (id === 'saved' ? saved.has(k) : (uses[k]?.[1] || 'work').includes(id));
-        cards.get(k).parentElement.hidden = !match;
+        const match = id === 'featured' ? picks.has(k) : id === 'saved' ? saved.has(k) :
+          (!type || type === family(k) || (uses[k]?.[1] || 'work').includes(type)) && terms.every(t => index.get(k).includes(t));
+        const card = cards.get(k), img = card.querySelector('img');
+        card.parentElement.hidden = !match;
+        if (match && !img.hasAttribute('src')) img.src = `themes/${k}.jpg`;
         return match;
       });
-      for (const btn of dialog.querySelectorAll('.choose-filters button')) btn.setAttribute('aria-pressed',btn.dataset.filter === id);
-      $('.choose-empty').hidden = !!visible.length;
+      for (const btn of dialog.querySelectorAll('.choose-filters button')) btn.ariaPressed = String(btn.dataset.filter === id);
+      empty.hidden = !!visible.length;
+      if (!visible.length) {
+        empty.querySelector('strong').textContent = library ? '没有找到合适的模板' : '还没有收藏';
+        empty.querySelector('p').textContent = library ? '换个关键词，或清除筛选看看全部款式。' : '点款式上的爱心，喜欢的就会留在这台电脑上。';
+      }
       $('.choose-cards').scrollTop = 0;
       select(visible.includes(key) ? key : visible[0] || key);
     }
+    function all() {
+      category.value = search.value = '';
+      filter('all');
+    }
+    search.oninput = category.onchange = () => filter('all');
+    search.onkeydown = e => {
+      if (e.key === 'Enter' && visible.length) cards.get(key).focus();
+      if (e.key === 'Escape' && search.value) { e.preventDefault(); search.value = ''; filter('all'); }
+    };
     const disposeAI = window.createAIPicker({
       dialog, keys, theme:base, profile:!!role, icon, title,
       show(ids) {
-        if (!ids) return filter('all');
+        if (!ids) return group === 'ai' ? all() : filter(group);
         group = 'ai';
         visible = ids;
         select(ids[0]);
@@ -190,7 +225,10 @@
       if (!btn) return;
       const { choice = btn.dataset.aiChoice, save = btn === heart ? key : null, filter:id, device:screen, move } = btn.dataset;
       if (choice) select(choice);
-      if (id) filter(id);
+      if (btn === more || id === 'all') {
+        all();
+        if (btn === more || empty.contains(btn)) search.focus();
+      } else if (id) filter(id);
       if (move) select(visible[(visible.indexOf(key) + Number(move) + visible.length) % visible.length]);
       if (save) {
         saved.has(save) ? saved.delete(save) : saved.add(save);
@@ -230,8 +268,9 @@
       if (next) { select(next); selected.focus(); }
     };
     document.body.append(dialog);
-    dialog.showModal();
     filter(group);
+    dialog.showModal();
+    selected.scrollIntoView({block:'nearest'});
     observer.observe(stage);
     window.addEventListener('message',message);
     if (url) frame.src = url.href;

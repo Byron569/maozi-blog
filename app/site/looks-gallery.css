@@ -1,20 +1,3 @@
-/* 共用封面结构。插画装帧不会裁切标题或用户上传的照片。 */
-html:is([data-theme="blueprint"],[data-theme="regatta"],[data-theme="espresso"],[data-theme="aurora"],[data-theme="alpine"], [data-theme="metro"],[data-theme="matcha"],[data-theme="pixel"],[data-theme="sonata"],[data-theme="cosmos"]) {
-  --black-deep:color-mix(in srgb,var(--black) 94%,var(--cream)); --cream-soft:color-mix(in srgb,var(--cream) 84%,var(--black)); --muted:color-mix(in srgb,var(--cream) 72%,var(--black)); --container:1240px;
-  .profile-hero { overflow:clip } .profile-panel { display:flex; align-items:baseline; flex-wrap:wrap; gap:9px 16px; justify-content:center } .profile-panel h2 { color:var(--gold) }
-  .profile-panel li + li::before { content:'·'; margin-right:12px } .edition-art { flex:0 0 100%; aspect-ratio:var(--ratio,1.15); background:var(--art) center / contain no-repeat }
-  .brand::before { content:''; flex:none; width:25px; height:25px; background:var(--gold); clip-path:var(--badge,polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)) }
-  :is(.btn--gold,.btn--ghost:hover,.header-cta:hover,.dialog-close:hover,.menu-close:hover,.copy-btn:hover,.toast), ::selection { background:var(--cream); border-color:var(--cream); color:var(--black) }
-  .profile-intro h1 { font-size:clamp(2.4rem,5vw,5rem); line-height:1.31 } .profile-panel[data-cover="none"] { justify-content:start }
-  @media (min-width:761px) {
-    .profile-hero > .container { grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr); gap:5vw; min-height:min(43vw,720px) } .profile-intro h1 span { font-size:min(1em,max(2rem,65vw / var(--title-units))) }
-  }
-  @media (max-width:760px) { .profile-intro h1 { font-size:clamp(2rem,9.8vw,3.8rem) } .profile-hero > .container { gap:26px } }
-}
-html:is([data-theme="blueprint"],[data-theme="aurora"],[data-theme="alpine"],[data-theme="cosmos"]) {
-  color-scheme:dark;
-  .btn.btn--gold { color:var(--black); background:var(--gold); border-color:var(--gold) } .note-open, .journal, .reading-topbar { background:var(--black) } .profile-list article { border-top-color:var(--gold) }
-}
 html:is([data-theme="espresso"],[data-theme="alpine"],[data-theme="sonata"]) {
   @media (min-width:761px) { .profile-hero > .container:has(.edition-art) { grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr); gap:7vw } .profile-panel[data-cover="art"] { order:-1 } }
   .profile-intro h1 { font-weight:500 } .profile-kicker { display:flex; align-items:center; gap:14px; font-family:var(--font-cn) } .profile-kicker::before { content:''; width:41px; height:1px; background:currentColor }

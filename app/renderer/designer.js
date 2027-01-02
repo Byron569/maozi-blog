@@ -7,14 +7,14 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   }));
   const themes = {...jobThemes,...classic};
   // 默认字段仅供读取。切换版式和修改导航时只派生展示名称有变化的部分。
-  const base = window.BlogDesign, card = {'hero.topRight':'信息卡标题', roll:'信息卡内容（每行一项）'};
-  const sharedHero = base.fields.hero.filter(([key]) => !['prefix','coords','scroll'].includes(key));
+  const baseDesign = window.BlogDesign, card = {'hero.topRight':'信息卡标题', roll:'信息卡内容（每行一项）'};
+  const sharedHero = baseDesign.fields.hero.filter(([key]) => !['prefix','coords','scroll'].includes(key));
   const cardHero = sharedHero.map(([key,title,...rest]) => [key,card[key] || title,...rest]);
   const roleHero = [...sharedHero.filter(([key]) => !card[key]),
     ['profile.panelTitle',card['hero.topRight'],null,80], ['profile.panel',card.roll,null,1200,7]];
   let sections, fields, groups;
   function setVocabulary(d) {
-    ({sections,fields,groups} = base);
+    ({sections,fields,groups} = baseDesign);
     if (!d.profile) {
       if (Object.hasOwn(editions,d.look)) fields = {...fields,hero:cardHero};
       return;
@@ -168,7 +168,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       </button>`).join('')}</div>`;
   }
   function themePane(d) {
-    const colors = d.look === 'lunar' || (d.look === 'auto' && d.theme === 'dark')
+    const colors = d.look === 'lunar' || baseDesign.night(d.look) || (d.look === 'auto' && d.theme === 'dark')
       ? ['#e6aa92','#f1d78e','#9fcbb6','#c0c49b','#e8d5bc'] : ['#ab4d35','#947444','#295d53','#606d45','#353631'];
     const base = looks[d.look][1] || themes[d.theme][2];
     const labels = Object.fromEntries(Object.entries(looks)
@@ -262,7 +262,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     updatePick();
     if (options.hidden) return position.open();
     const d = state.design;
-    $('btn-choose-blog').querySelector('small').textContent = window.TemplateCatalog.keys(d.theme,!!d.profile).length + ' 款样式 · AI 帮我挑';
+    $('btn-choose-blog').querySelector('small').textContent = window.TemplateCatalog.keys(d.theme,!!d.profile).length + ' 款模板 · AI 帮我挑';
     options.innerHTML = mode === 'theme' ? themePane(state.design) : mode === 'layout' ? layoutPane(state.design) : textPane(state);
     options.scrollTop = offset;
   }
@@ -330,7 +330,12 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     const a = btn.dataset;
     const d = read().design;
     if (a.lookbook !== undefined) {
-      window.Lookbook.open(d.look, key => key === d.look ? locate('top') : applyLook(d,key), true);
+      const current = d.profile || d.look !== 'auto' ? d.look : d.theme;
+      window.Lookbook.open(current, key => {
+        if (key === current) return locate('top');
+        if (Object.hasOwn(classic,key)) { d.theme = key; key = 'auto'; }
+        applyLook(d,key);
+      }, d.profile && d.theme, true);
     } else if (a.device) {
       mobile = a.device === 'mobile';
       resize();
@@ -440,7 +445,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
         setTimeout(() => position.locate(field), 0);
       }
     },
-    reset() { leaveCanvas(); mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
+    reset() { leaveCanvas(); setVocabulary(read().design); mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
     async open() {
       setVocabulary(read().design);
       draw();

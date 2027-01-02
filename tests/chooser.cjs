@@ -6,7 +6,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const dir = fs.mkdtempSync(path.join(os.tmpdir(),'maozi-chooser-'));
 const root = path.resolve(__dirname,'../app');
 const shared = Object.keys(require('../app/site/design').editions).length;
-const blogCount = shared + 4, roleCount = shared + 3;
+const blogCount = shared + 4, roleCount = shared + 4;
 const exe = process.env.MAOZI_TEST_EXECUTABLE;
 
 async function run() {
@@ -55,7 +55,9 @@ async function run() {
     await p.waitForSelector('#blog-chooser[open]');
     const frame = await preview();
     await fit();
-    assert.equal(await count(),blogCount);
+    assert.equal(blogCount,50);
+    assert.equal(await count(),8);
+    assert.equal(await p.locator('.choose-card img[src]').count(),8);
     await expectKey(frame,'paper');
     await p.waitForFunction(() => document.querySelector('.choose-brand img')?.naturalWidth > 0);
     await shoot('desktop');
@@ -66,13 +68,30 @@ async function run() {
     await click('#choose-save');
     assert.equal(await p.getAttribute('[data-save=coast]','aria-pressed'),'true');
     await shoot('chooser',true);
+    await click('#choose-library');
+    assert.equal(await count(),blogCount);
+    const search = p.locator('.choose-search input'), category = p.locator('.choose-search select');
+    await search.fill('火星');
+    await expectKey(frame,'rover');
+    assert.equal(await count(),1);
+    await search.fill('完全不存在的模板名称');
+    assert.ok(await p.locator('#choose-confirm').isDisabled());
+    await search.press('Escape');
+    assert.equal(await count(),blogCount);
+    for (const [value,n] of [['atlas',9],['culture',9],['lab',8]]) {
+      await category.selectOption(value);
+      assert.equal(await count(),n);
+    }
+    await category.selectOption('');
+    await p.waitForFunction(() => [...document.querySelectorAll('.choose-card img')].every(img => img.naturalWidth>0));
+    await shoot('library');
     const keys = await p.locator('[data-choice]').evaluateAll(buttons => buttons.map(b => b.querySelector('img').naturalWidth ? b.dataset.choice : null));
     assert.equal(new Set(keys).size,blogCount);
     for (const k of keys) {
       await click(`[data-choice="${k}"]`);
       await expectKey(frame,k);
     }
-    await click('.choose-filters [data-filter=write]');
+    await category.selectOption('write');
     assert(await count() > 1 && await count() < blogCount);
     await click('[data-filter=saved]');
     assert.equal(await count(),1);
@@ -80,9 +99,11 @@ async function run() {
     await click('#choose-cancel');
     await p.waitForSelector(choose,{state:'detached'});
     assert.deepEqual(await read(),before);
+    assert.match(await p.textContent('#btn-choose-blog'),/打开模板库/);
     await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].setSize(1040,700));
     await click('#btn-choose-blog');
     const small = await preview();
+    assert.equal(await count(),50);
     await expectKey(small,'paper');
     await shoot('small-gallery');
     await click('[data-filter=saved]');
@@ -118,8 +139,10 @@ async function run() {
       window.chosen = window.chooseBlog({current:content.design,content,previewUrl:(await window.maozi.designer()).url});
     });
     const job = await preview();
+    assert.equal(await count(),8);
+    await click('#choose-library');
     assert.equal(await count(),roleCount);
-    for (const key of ['engineer','folio','landscape','stamp']) {
+    for (const key of ['engineer','folio','landscape','chronicle','stamp','riad','jazz','sonar','stamp']) {
       await click(`[data-choice="${key}"]`);
       await expectKey(job,key);
       await job.waitForFunction(() => document.getElementById('top').textContent.includes('临时姓名'));

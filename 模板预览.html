@@ -78,7 +78,7 @@
     </nav>
     <div class="controls">
       <button id="shelf" aria-haspopup="dialog">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>风格对照
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>模板库
       </button>
       <div class="turn">
         <button data-step="-1" title="上一款" aria-label="上一款"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -116,7 +116,7 @@
     document.querySelector('#shelf').onclick = () => window.Lookbook.open(active().value, key => {
       active().value = key;
       show();
-    });
+    }, kind === 'blog' ? null : kind);
     document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => {
       const list = active();
       list.selectedIndex = (list.selectedIndex + Number(button.dataset.step) + list.length) % list.length;

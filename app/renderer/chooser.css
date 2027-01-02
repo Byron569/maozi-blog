@@ -9,7 +9,7 @@
 .choose-catalog header { padding:min(24px,var(--gap)) var(--gap) 0; border-bottom:1px solid var(--edge) }
 .choose-brand, .choose-filters, .choose-demo :is(footer,h3), .choose-demo header > div { display:flex; align-items:center } .choose-brand { gap:9px }
 .choose-brand b { font-size:21px; font-weight:710; letter-spacing:.03em } #blog-chooser h2 { margin-left:4px; padding-left:13px; border-left:1px solid #d4dbe8; font-size:17px; line-height:1.2; font-weight:620 }
-#blog-chooser #choose-import { margin-left:auto; padding:8px 0 8px 3px; color:#51617e } #blog-chooser #choose-intro { margin:14px 0 6px; font-size:13.5px } .choose-filters { justify-content:space-between }
+#blog-chooser #choose-import { margin-left:auto; padding:8px 0 8px 3px; color:#51617e } #blog-chooser #choose-intro { margin:14px 0 6px; font-size:13.5px } .choose-filters { gap:24px } .choose-filters [data-filter=saved] { margin-left:auto }
 #blog-chooser [data-filter] { position:relative; min-height:44px; font-size:14px; color:#56647d } #blog-chooser [data-filter] small { color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums }
 #blog-chooser [data-filter][aria-pressed=true] { color:var(--blue); font-weight:650 }
 #blog-chooser [data-filter][aria-pressed=true]::after { content:""; position:absolute; bottom:-1px; inset-inline:0; height:3px; background:currentColor; border-radius:4px }
@@ -28,6 +28,12 @@
 #blog-chooser :is([data-save],#choose-save)[aria-pressed=true] svg { fill:currentColor } .choose-empty { grid-column:1 / -1; text-align:center; padding:12% 20px }
 #blog-chooser .choose-empty svg { display:block; width:34px; height:34px; margin:0 auto 14px; color:var(--heart) } #blog-chooser .choose-empty p { margin:7px auto 20px; max-width:220px }
 #blog-chooser .choose-empty button { padding:8px 17px; color:var(--blue); background:var(--tint) }
+.choose-search { display:flex; gap:8px; padding:9px 0 12px; border-top:1px solid var(--edge) }
+.choose-search :is(input,select) { height:34px; min-width:0; width:auto; font:inherit; font-size:13px; border-radius:8px; border:1px solid #dce1ee; background:white; padding:0 9px }
+.choose-search input { flex:1 } .choose-search select { flex:0 0 106px; cursor:pointer }
+.choose-search :is(input,select):focus-visible { outline:2px solid var(--blue); outline-offset:1px }
+#blog-chooser .choose-more { grid-column:1/-1; padding:12px; font-size:14px; background:var(--tint); color:var(--blue); font-weight:600 }
+#blog-chooser .choose-more:hover { background:#dfe7ff } #blog-chooser #choose-library small { border-radius:12px; padding:1px 7px; color:#3d57bc; background:var(--tint); font-weight:650 }
 /* 设备工具在画布中央，两端留给翻页与窗口控制。 */
 .choose-demo { background:radial-gradient(#6481dd24 .75px,transparent .95px) center / 17px 17px,radial-gradient(ellipse at 48% 60%,#e4ebfc 0%,#f4f7fe 64%,#f7f9fd 100%) }
 .choose-demo header { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:17px var(--gap) } .choose-pager, .choose-tools { gap:6px; color:#485674 } .choose-tools { justify-self:end }

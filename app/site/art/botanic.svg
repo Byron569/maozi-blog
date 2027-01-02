@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="746" viewBox="0 0 660 746">
+<title>草木图鉴中的野罂粟与金斑蝶</title>
+<defs>
+<linearGradient id="red" x2=".25" y2="1"><stop stop-color="#eb8a39"/><stop offset=".56" stop-color="#cd4521"/><stop offset="1" stop-color="#9d3218"/></linearGradient>
+<g id="leaf" fill="currentColor">
+<path d="M0 0Q-43-41-50-93l12 8-15-37 16 11q-7-46 37-101 0 47 25 75l-14-4q25 41 17 74L14-79Q24-46 0 0"/>
+<path stroke="#d7c97f" stroke-width="2" fill="none" d="M0 0Q-25-112-2-193M-5-48l-33-32M-9-66l23-46M-10-93l-27-29M-7-126l14-39M-7-136l-17-18"/></g>
+<g id="petal"><path fill="url(#red)" stroke="#a33116" stroke-width="1.5" d="M0 6Q-75-40-65-86Q-81-105-43-118L-27-115Q-14-138 17-121L48-123Q65-115 67-95L76-88Q83-64 46-25Z"/>
+<path stroke="#f7bb66" opacity=".65" fill="none" d="M0 0Q-37-22-58-90M0 0Q-40-55-44-105M0 0Q-9-63-17-117M9-9Q25-45 25-99M11-14Q60-57 53-104M18-11Q57-41 69-83"/>
+<path fill="#58251e" d="M-18-9l-1-20 19 11 12-13 1 18 15-3L0 3Z"/></g>
+<g id="bloom"><use href="#petal"/><use href="#petal" transform="rotate(74)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+<circle r="27" stroke="#e8bb63" stroke-width="12" stroke-dasharray="2 6" fill="#332a1e"/><circle r="17" fill="#70813f" stroke="#dcb86b" stroke-width="3"/><path stroke="#e6cb81" d="M-13 0h26M0-12v24M-10-10l20 20M10-10l-20 20"/></g>
+<g id="wing" stroke="#382c1f" stroke-linejoin="round"><path d="M0 0Q59-94 88-82Q93-59 58-11Q91 12 66 34Q31 61 0 5Z" fill="#e3a241" stroke-width="9"/><path d="M0 0L80-68M0 0L58-11 40-36M0 0L59 30M32-9l32-37M11 5l20 31" fill="none" stroke-width="3"/><path stroke="#f8e3ab" stroke-width="4" stroke-dasharray="4 8" fill="none" d="M29-34L80-77 60-17M63-3q20 28-12 39"/></g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".53" numOctaves="2" stitchTiles="stitch"/></filter>
+</defs>
+<rect x="4" y="4" width="652" height="738" fill="#f9f7e9" stroke="#aa965b" stroke-width="2"/>
+<path stroke="#aa965b" stroke-width="2" fill="none" d="M25 94V25H94M635 94V25H566M25 652v69H94M635 652v69H566"/>
+<path d="M319 689C351 371 165 261 219 195M312 671Q447 395 448 301M297 637Q365 99 508 109M321 647Q380 325 571 396M315 677Q242 490 100 412" fill="none" stroke="#4b6630" stroke-width="5"/>
+<use href="#leaf" color="#5a773f" transform="translate(281 535) rotate(-33) scale(1.03)"/><use href="#leaf" color="#2d563d" transform="translate(325 630) rotate(-58) scale(1.28)"/>
+<use href="#leaf" color="#738541" transform="translate(334 621) rotate(66) scale(1.3)"/>
+<use href="#leaf" color="#294d39" transform="translate(373 545) rotate(24) scale(.74)"/>
+<use href="#leaf" color="#829149" transform="translate(333 444) rotate(-8) scale(.9)"/>
+<use href="#leaf" color="#33543f" transform="translate(327 669) rotate(98) scale(.62)"/>
+<use href="#leaf" color="#475d3d" transform="translate(298 643) rotate(-88) scale(.64)"/>
+<use href="#bloom" transform="translate(205 213) rotate(16) scale(1.08)"/>
+<use href="#bloom" transform="translate(444 300) rotate(56) scale(.92 .78)"/>
+<path fill="#849550" stroke="#395138" stroke-width="3" d="M499 109q54-34 67 65-64 5-67-65M569 395q55 1 28 68-47-14-28-68M102 413q-35-19-50 46 50 5 50-46"/>
+<g transform="translate(355 156) rotate(-28) scale(.61)"><use href="#wing"/><use href="#wing" transform="scale(-1 1)"/><ellipse rx="6" ry="34" fill="#392e26"/><path stroke="#392e26" fill="none" stroke-width="2" d="M0-20l20-42M0-20l-21-47"/></g>
+<rect width="100%" height="100%" filter="url(#grain)" opacity="0.17" style="mix-blend-mode:overlay"/>
+</svg>

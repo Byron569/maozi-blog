@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="646" viewBox="0 0 760 646">
+<title>野餐布上的新鲜欧包与牛角酥</title>
+<defs>
+<linearGradient id="crust" x2=".4" y2="1"><stop stop-color="#ffd27a"/><stop offset=".6" stop-color="#d87628"/><stop offset="1" stop-color="#a94c1f"/></linearGradient>
+<pattern id="check" width="66" height="66" patternUnits="userSpaceOnUse"><rect width="66" height="66" fill="#fff6dc"/><path stroke="#e79a7f" opacity=".52" stroke-width="32" d="M0 16h66M16 0v66"/></pattern>
+<path id="slash" fill="#ffde92" stroke="#ae5320" stroke-width="5" d="M-43 17Q-49-33 50-12Q22-14-43 17Z"/>
+<g id="stick"><rect x="-67" width="134" height="434" rx="66" fill="url(#crust)" stroke="#8f401e" stroke-width="6"/><use href="#slash" y="68"/><use href="#slash" y="124"/><use href="#slash" y="180"/><use href="#slash" y="236"/><use href="#slash" y="292"/><path fill="none" stroke="#ffe8a2" stroke-width="6" d="M-54 120Q-68 20-6 14M-52 180v85"/></g>
+<g id="ears" fill="#df9a32"><path d="M0 0Q-55-17-35-44ZM0 0Q56-24 32-47ZM0-21Q-28-68-4-77Q28-60 0-21"/></g>
+<g id="wheat"><path fill="none" stroke="#ae6e23" stroke-width="4" d="M0 225V0"/><use href="#ears"/><use href="#ears" y="35"/><use href="#ears" y="70"/></g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".53" numOctaves="2" stitchTiles="stitch"/></filter>
+</defs>
+<rect x="24" y="130" rx="12" width="696" height="461" transform="rotate(-7 372 360)" fill="url(#check)"/>
+<ellipse cx="394" cy="516" rx="302" ry="48" fill="#773b26" opacity=".18"/>
+<use href="#stick" transform="translate(445 11) rotate(18)"/><use href="#stick" transform="translate(595 50) rotate(29)"/>
+<use href="#wheat" transform="translate(641 133) rotate(21)"/><use href="#wheat" transform="translate(687 239) rotate(42)"/>
+<ellipse cx="381" cy="350" rx="324" ry="177" fill="#82381a"/>
+<path d="M57 350q55 267 324 225 278 23 324-225-322 285-648 0" fill="#dd903e" stroke="#8d4825" stroke-width="7"/>
+<path d="M101 422q250 236 565 0m-518 72q220 133 456 8m-301 40-1 34m30-32-2 33m32-32v31m36-27v27m36-32v29m35-35-1 30" stroke="#87401c" stroke-width="6" fill="none"/>
+<g transform="rotate(-23 278 292)" stroke="#863616" stroke-width="6"><ellipse cx="275" cy="291" rx="202" ry="152" fill="url(#crust)"/>
+<path stroke="#fbe4a1" stroke-width="12" fill="none" d="M104 293q51-175 280-104"/>
+<g fill="#ffe9ad"><path d="M211 209q-64 63-9 151 31-31 9-151M286 186q-56 99-13 173 54-38 13-173M364 195q-51 59-21 144 50-23 21-144"/></g></g>
+<g fill="url(#crust)" stroke="#92411d" stroke-width="6" transform="rotate(20 546 365)"><path d="M392 452q-15-201 130-199 170-12 166 183l-87-40-116 6z"/>
+<path d="M471 302q-62 102 12 106l129-4q38-12-1-108z"/><path d="M475 275q68-64 131 0l-37 152h-65z"/>
+<path stroke="#ffdd88" fill="none" stroke-width="9" d="M505 281q26-18 68-12m-138 69q-21 20-15 63m206-64q23 20 28 51"/></g>
+<path d="M53 360q325 272 651-5" fill="none" stroke="#78361b" stroke-width="35"/><path d="M53 358q325 272 651-5" fill="none" stroke="#f6b855" stroke-width="22" stroke-dasharray="18 4"/>
+<path fill="#f7e4b9" stroke="#a44225" stroke-width="4" d="M118 402q120 76 226 86l-81 140-177-92z"/>
+<path fill="none" stroke="#c64f2b" stroke-width="9" d="M106 520l149 76M130 524l130 62"/>
+<g fill="#90472c"><ellipse cx="52" cy="553" rx="6" ry="14"/><ellipse cx="45" cy="484" rx="5" ry="10"/><ellipse cx="641" cy="594" rx="7" ry="13"/></g>
+<rect width="100%" height="100%" filter="url(#grain)" opacity="0.36" style="mix-blend-mode:overlay"/>
+</svg>

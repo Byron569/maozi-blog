@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 760" width="760" height="760">
+<defs>
+  <linearGradient id="depth" x2="0" y2="1"><stop stop-color="#a8f7dc"/><stop offset=".21" stop-color="#1f978f"/><stop offset=".55" stop-color="#0e5771"/><stop offset="1" stop-color="#081c35"/></linearGradient>
+  <linearGradient id="whale" x1=".4" y1=".1" x2=".41" y2=".89"><stop stop-color="#71dae2"/><stop offset=".16" stop-color="#4188ad"/><stop offset=".45" stop-color="#1b4b78"/><stop offset="1" stop-color="#122d4b"/></linearGradient>
+  <linearGradient id="light"><stop stop-color="#ffeccc" stop-opacity="0"/><stop offset="1" stop-color="#ffffc1" stop-opacity=".88"/></linearGradient>
+  <path id="fish" fill="#b8ecda" d="M0 0Q18 -13 33 -2L45 -8L42 0L45 8L33 2Q18 13 0 0Z"/>
+  <g id="kelp" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"><path d="M0 0Q40 -51 0 -126T-8 -210M15 -56L67 -130L62 -172M-3 -121L-53 -154L-49 -182M36 -81L97 -91L111 -118M-25 -147L-23 -186"/></g>
+  <pattern id="bubbles" width="155" height="107" patternUnits="userSpaceOnUse" fill="none" stroke="#dbfff0"><circle cx="35" cy="27" r="3"/><circle cx="46" cy="9" r="1.4"/><circle cx="144" cy="64" r="5"/><circle cx="139" cy="39" r="2"/></pattern>
+</defs>
+<path fill="url(#depth)" d="M0 0H760V760H0Z"/>
+<path d="M227 0L38 402L311 0M368 0L117 571L493 0M521 0L435 401L563 0M655 0L609 672L700 0" fill="#ceffe2" opacity=".15"/>
+<g fill="none" stroke="#adffe5" opacity=".58">
+  <circle cx="380" cy="380" r="352" stroke-dasharray="3 12" stroke-width="12"/>
+  <circle cx="380" cy="380" r="330"/><circle cx="380" cy="380" r="252"/><circle cx="380" cy="380" r="162"/>
+  <path d="M380 17V79M380 691V743M17 380H79M684 380H743" stroke-width="4"/>
+</g>
+<path d="M0 666L41 471L116 529L150 629L290 679L431 593L537 588L663 472L760 420V760H0Z" fill="#0d4058"/>
+<g color="#267784"><use href="#kelp" transform="translate(171 687) scale(.7)"/><use href="#kelp" transform="translate(609 634) scale(-.7 .7)"/></g>
+<g transform="translate(395 303) rotate(11)">
+  <path d="M-34 -56Q8 -112 68 -94L42 -51" fill="#255c87"/>
+  <path d="M-290 31C-285 -24 -197 -71 -119 -74C81 -80 114 -1 234 -52Q241 -121 320 -130Q304 -114 276 -63Q307 -78 363 -47Q302 -56 259 -24C161 42 55 62 -47 86Q-198 128 -290 31Z" fill="url(#whale)" stroke="#113b5d" stroke-width="3"/>
+  <path d="M-287 34Q-274 83 -161 101Q-68 108 59 54Q-97 78 -136 34Q-245 70 -287 34" fill="#b0d8d6"/>
+  <path d="M-285 29Q-214 69 -128 31" stroke="#0f334f" stroke-width="5" fill="none"/>
+  <g fill="none" stroke="#4e8f9e" stroke-width="3">
+    <path d="M-204 50Q-164 89 -61 86M-229 50Q-181 97 -84 94M-167 44Q-112 80 -9 75M-255 49Q-203 101 -119 100"/>
+  </g>
+  <path d="M-51 23Q43 66 110 161Q34 155 -94 63Z" fill="#1b4d73"/>
+  <path d="M-63 49Q21 119 107 159Q43 172 -75 74Z" fill="#5ea1af"/>
+  <circle cx="-132" cy="16" r="7" fill="#f3efd1"/><circle cx="-132" cy="16" r="4" fill="#13253e"/>
+  <path d="M-248 -7Q-168 -68 -39 -45" stroke="#a6e3db" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>
+</g>
+<g opacity=".83"><use href="#fish" x="340" y="125"/><use href="#fish" x="395" y="141"/><use href="#fish" x="448" y="116"/><use href="#fish" x="155" y="461"/><use href="#fish" x="211" y="486"/></g>
+<path fill="url(#bubbles)" d="M0 0H760V760H0Z" opacity=".55"/>
+<g transform="translate(414 561) rotate(-11)">
+  <path d="M-25 -5L-289 -91V53L-25 7Z" fill="url(#light)"/>
+  <path d="M-13 -13V-39H4V-49H-32" fill="none" stroke="#ffb447" stroke-width="9"/>
+  <path d="M28 -6L76 -24V24L26 6Z" fill="#f78c42"/>
+  <rect x="-59" y="-26" width="112" height="52" rx="26" fill="#ffb447" stroke="#12364a" stroke-width="4"/>
+  <circle cx="-27" r="18" fill="#17334d"/><circle cx="-27" r="12" fill="#c8fff5"/>
+  <circle cx="16" r="10" fill="#18334a"/><path d="M-30 29H37" stroke="#dbe7d3" stroke-width="6"/>
+</g>
+<path d="M0 557L170 631L291 695L375 653L523 676L705 538L760 513V760H0Z" fill="#062638"/>
+<g color="#082639"><use href="#kelp" transform="translate(57 642) scale(.92)"/><use href="#kelp" transform="translate(694 641) scale(-1 1)"/></g>
+<g color="#ed956e"><use href="#kelp" transform="translate(218 710) scale(.53)"/><use href="#kelp" transform="translate(570 671) scale(.35)"/></g>
+</svg>

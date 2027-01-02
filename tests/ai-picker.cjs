@@ -11,7 +11,7 @@ const secret = 'test-' + randomUUID();
 const brief = '想记录登山和露营的见闻，喜欢森林绿和温暖的阳光。';
 const choices = [
   {id:'alpine',reason:'常青树和帐篷呼应露营，暖黄色让林间多了阳光。'},
-  {id:'ink',reason:'水墨山景留出呼吸感，适合安静的徒步游记。'},
+  {id:'canopy',reason:'大叶绿植与飞鸟适合记录自然观察。'},
   {id:'coast',reason:'轻快的风景版画适合收集沿途的照片。'},
 ];
 
@@ -118,7 +118,7 @@ async function run() {
     await p.locator('[data-ai-choice] img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
     await shot('ai-result');
     await p.keyboard.press('ArrowDown');
-    await selected('ink');
+    await selected('canopy');
     await click('[data-ai-choice=coast]');
     await selected('coast');
     await click('#blog-chooser [data-device=mobile]');
@@ -139,9 +139,9 @@ async function run() {
     await p.fill('#ai-brief',brief);
     await click('#ai-submit');
     await p.locator('[data-ai-choice=alpine]').waitFor();
-    await click('[data-ai-choice=ink]');
+    await click('[data-ai-choice=canopy]');
     await click('#ai-back');
-    await selected('ink');
+    await selected('canopy');
     await click('#choose-cancel');
     assert.deepEqual((await call('loadContent')).content,data);
     const log = await calls();
@@ -151,7 +151,9 @@ async function run() {
       assert.ok(auth && !body.includes(secret) && !body.includes(data.site.name));
       const sent = JSON.parse(JSON.parse(body).messages.at(-1).content);
       assert.equal(sent.brief,brief);
-      assert.equal(sent.candidates.length,24);
+      assert.equal(sent.candidates.length,50);
+      assert.equal(new Set(sent.candidates.map(c => c.id)).size,50);
+      assert.ok(sent.candidates.some(c => c.id === 'canopy' && c.name === '雨林来客'));
     }
     const absent = ['ai-settings.json',secret,brief,'test-vault-','api.anthropic.com'];
     const inspect = buf => { for (const value of absent) assert.ok(!buf.includes(value)); };

@@ -1,5 +1,5 @@
 /* 个人专栏、山间来信与课堂共用纸色正文和阅读层。 */
-html:is(.edition,[data-theme="folio"],[data-theme="landscape"],[data-theme="tutor"]) {
+html:is(.edition,[data-theme="folio"],[data-theme="landscape"],[data-theme="tutor"],[data-theme="chronicle"]) {
   --black:#fdfcf9; --black-deep:#f3f1ed; --cream:#262724; --cream-soft:#494a48; --cream-muted:#695f55; --ink:var(--cream); --ink-soft:var(--cream-soft); --muted:#726f69; --gold:#97542e; --gold-bright:#724027;
   --gold-deep:#724027; --line:#3e423323; --line-strong:#3e423345; --container:1180px; --font-display:"Bodoni Moda","Noto Serif SC",serif; --gutter:clamp(22px,6vw,100px);
   & body::after, .contact::before, .footer-wordmark, .brand-seal { display:none } & body { font:400 16px/1.95 var(--font-ui) }

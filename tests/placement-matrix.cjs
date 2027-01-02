@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 const {jobs, themes, editions} = require('../app/site/design');
 const samples = [
-  ...jobs.flatMap(role => ['auto', 'folio', 'landscape', ...Object.keys(editions)].map(look => ({role, look}))),
+  ...jobs.flatMap(role => ['auto', 'folio', 'landscape', 'chronicle', ...Object.keys(editions)].map(look => ({role, look}))),
   ...[...Object.keys(themes), ...Object.keys(editions)].map(look => ({role:'', look})),
 ];
 

@@ -29,7 +29,34 @@
     pixel:['游戏开发、像素插画','work write','302250 b396ed','居中粗体标题、粉紫像素风景'],
     sonata:['钢琴演奏、古典乐评','work write','291d22 e8d9c4','琴键封面、双线装帧'],
     cosmos:['天文科普、科学笔记','write work','201c4b e29569','带光环的行星与星空'],
+    riad:['建筑旅行、民宿与室内', 'photo work', '144657 f6efde', '几何拱门与青蓝花砖'],
+    fjord:['北欧游记、风光摄影', 'photo write', '173b4b e3efed', '蓝灰群山、峡湾与红屋'],
+    dune:['沙漠徒步、公路旅行', 'photo write', '532e2d f7dfbf', '沙色层叠山丘与驼队'],
+    pagoda:['赏花游记、诗歌随笔', 'write photo', '512c38 f5c5ca', '淡粉花枝与塔影'],
+    gondola:['城市速写、建筑手稿', 'work write', '193f49 f0c57d', '水城建筑与贡多拉'],
+    beacon:['海边夜景、航行随笔', 'photo write', '0b273b 95dddf', '深色海面与暖黄灯光'],
+    canopy:['鸟类摄影、自然插画', 'photo work', '184932 b1d98e', '大叶植物环绕热带飞鸟'],
+    skyline:['都市夜拍、建筑作品', 'photo work', '211a43 9965b4', '紫色暮光与城市剪影'],
+    savanna:['野生动物、非洲游记', 'photo write', '4a3224 f5bf5d', '金色草原、落日与长颈鹿'],
+    library:['读书笔记、长篇随笔', 'write', '35281e eee3cb', '暖棕木色书架、层叠藏书'],
+    porcelain:['陶艺、国风生活', 'photo work', '173a69 e8eff4', '白底靛蓝纹样与青花瓷'],
+    atelier:['绘画创作、艺术随笔', 'work write', '243b48 f4ebda', '画架与艺术家的工作台'],
+    cinema:['电影评论、胶片摄影', 'write photo', '241923 f3bf78', '暗红影院与亮金灯光'],
+    bakery:['烘焙食谱、早餐日记', 'write photo', '593424 f6d3af', '奶油色调、烘烤面包'],
+    botanic:['园艺观察、植物绘画', 'photo write', '284738 ebecda', '浅绿纸面与植物标本'],
+    jazz:['现场音乐、乐评专栏', 'work write', '092246 f6bf55', '深蓝底、金色爵士乐器'],
+    terrace:['城市生活、聚餐食记', 'photo write', '58253a fac89a', '暖红落日下的露天餐桌'],
+    loom:['编织刺绣、手作展示', 'work photo', '513130 f3dcc5', '纺线纹理与拼布图案'],
+    circuit:['开源软件、电子制作', 'work write', '091b2c 72f1df', '蓝黑主板与明亮荧光绿电路'],
+    arcade:['游戏评测、模型收藏', 'write work', '372443 ffd34f', '黄色与紫色的复古游戏机'],
+    velocity:['赛车运动、汽车摄影', 'photo work', '241f20 f2ebe0', '速度线与红色赛车'],
+    summit:['滑雪登山、冬季旅行', 'photo write', '11334e d7eaf0', '冰蓝雪峰与滑雪身影'],
+    voyager:['科幻创作、未来概念', 'work write', '161535 b493ee', '暗紫星海与未来空间站'],
+    sonar:['水下摄影、海洋观察', 'photo write', '072c3a 68dace', '蓝绿色深海与探测器'],
+    aero:['航空爱好、飞行游记', 'photo write', '204466 9ed2de', '复古飞机与蓝天云层'],
+    rover:['机器人、太空探索', 'work write', '45251e e6a270', '赭红火星地面与探索车'],
     folio:['个人简历、长文阅读','write work','262724 f3f1ed','浅底窄栏，以文字为主'],
+    chronicle:['工作经历、个人履历','work write','173831 e3ece8','绿墨纸张、档案照片与纵向时间线'],
     landscape:['风景摄影、户外经历','photo work','25332b e8ede4','宽幅照片与自然色调'],
   };
   const swatches = {agency:'171715 f0efe9', campus:'1c382f cce7da', engineer:'1a1917 eeece4', tutor:'173d32 f5f2e8'};
@@ -37,7 +64,7 @@
   const shared = Object.keys(editions);
   const classic = Object.keys(uses).filter(k => Object.hasOwn(themes,k) || Object.hasOwn(editions,k));
   function keys(theme, profile) {
-    if (profile) return jobs.includes(theme) ? [theme,'folio','landscape',...shared] : [];
+    if (profile) return jobs.includes(theme) ? [theme,'folio','landscape','chronicle',...shared] : [];
     return Object.hasOwn(themes,theme) ? [...classic] : [];
   }
   function describe(id) {

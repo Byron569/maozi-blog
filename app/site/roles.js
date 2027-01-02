@@ -62,7 +62,7 @@
         ${text('p','profile-lede','hero.lede',hero.lede)}
         <div class="hero-actions">${action('primary','gold',d.primaryTarget)}${action('secondary','ghost',d.secondaryTarget)}</div>
       </div>
-      ${d.look === 'landscape' ? `<img class="landscape-photo" data-edit="profileImage" src="${esc(hero.image)}" alt="">` : ''}
+      ${['landscape','chronicle'].includes(d.look) ? `<img class="landscape-photo" data-edit="profileImage" src="${esc(hero.image)}" alt="">` : ''}
       <aside class="profile-panel" data-cover="${coverMode}" ${withArt ? 'data-edit="profileImage"' : ''} ${hasPanel ? '' : 'hidden'}>
         ${coverMode === 'art' ? `<div class="${d.look === 'auto' ? 'profile-art' : 'edition-art'}" data-edit="profileImage" aria-hidden="true"></div>` : ''}
         ${coverMode === 'photo' ? `<img class="profile-photo" src="${esc(hero.image)}" alt="">` : ''}
