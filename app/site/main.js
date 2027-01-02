@@ -435,6 +435,7 @@
     }
     renderNotes();
     renderContactAndFooter();
+    window.BlogPlacement.bind(data, design, editing);
   }
   // 本地样板页只读示例，编辑器及发布后的网站均直接使用保存的内容。
   function initialPage() {

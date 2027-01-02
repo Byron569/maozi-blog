@@ -8,18 +8,26 @@
 需要联网（访问 Google Fonts）。生成的 woff2 与 fonts.css 写入
 app/site/fonts/，运行时不依赖网络。
 
-用法：python3 scripts/build_fonts.py
+构建依赖：python3 -m pip install 'fonttools[woff]'
+联网生成字体和样式：python3 scripts/build_fonts.py
+仅从已有样式和本地字体整理范围：python3 scripts/build_fonts.py --compact
 """
+import argparse
 import re
 import string
 import subprocess
 import time
 import urllib.parse
+from functools import lru_cache
 from pathlib import Path
+
+from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / 'app' / 'site'
 FONT_DIR = SITE / 'fonts'
+STYLE = FONT_DIR / 'fonts.css'
+HEADER = '/* Local font faces — generated subsets, self-hosted for offline use. */\n'
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/125.0 Safari/537.36')
 
@@ -54,17 +62,72 @@ def fetch(url, binary=False, tries=4):
     raise RuntimeError(f'Failed {url[:140]}...: {last}')
 
 
-def parse_blocks(css):
+def parse_blocks(css, local=False):
     out = []
     for block in re.findall(r'@font-face\s*\{(.*?)\}', css, re.S):
         props = {}
         for key, val in re.findall(r'([\w-]+)\s*:\s*([^;]+);', block):
             props[key.strip()] = val.strip()
-        m = re.search(r'url\((https://[^)]+)\)', props.get('src', ''))
+        pattern = r"url\('\./([\w-]+\.woff2)'\)" if local else r'url\((https://[^)]+)\)'
+        m = re.search(pattern, props.get('src', ''))
         if m:
             props['url'] = m.group(1)
             out.append(props)
     return out
+
+
+@lru_cache(maxsize=None)
+def compact_range(filename, value):
+    """合并小间隙。有效字符集是 CSS 指定范围与字体 Unicode 映射的交集。"""
+    spans = []
+    for token in value.split(','):
+        match = re.fullmatch(r'U\+([\da-f]{1,6})(?:-([\da-f]{1,6}))?', token.strip(), re.I)
+        if not match:
+            return value  # 保留通配符等其他写法
+        spans.append((int(match[1], 16), int(match[2] or match[1], 16)))
+    merged = []
+    for lo, hi in sorted(spans):
+        if merged and lo - merged[-1][1] <= 128:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    if len(merged) == len(spans):
+        return value
+    with TTFont(FONT_DIR / filename) as font:
+        cmap = {cp for table in font['cmap'].tables if table.isUnicode() for cp in table.cmap}
+
+    def covered(ranges):
+        return {cp for lo, hi in ranges for cp in range(lo, hi + 1) if cp in cmap}
+
+    if covered(spans) != covered(merged):
+        return value
+    return ', '.join(f'U+{a:X}-{b:X}' if a != b else f'U+{a:X}' for a, b in merged)
+
+
+def face(block, filename):
+    family = block['font-family'].strip("'\"")
+    style, weight = block.get('font-style', 'normal'), block.get('font-weight', '400')
+    ranges = compact_range(filename, block.get('unicode-range', ''))
+    suffix = f' unicode-range: {ranges};' if ranges else ''
+    return (f"@font-face {{ font-family: '{family}'; font-style: {style}; font-weight: {weight}; font-display: swap;\n"
+            f"  src: url('./{filename}') format('woff2');{suffix} }}\n")
+
+
+def compact_existing():
+    css = STYLE.read_text(encoding='utf-8')
+    blocks = parse_blocks(css, local=True)
+    if not blocks or len(blocks) != css.count('@font-face'):
+        raise ValueError('存在非本地或无法解析的字体规则，已保留原文件。')
+    result = HEADER + ''.join(face(b, b['url']) for b in blocks)
+    # 避免离线整理时把自行添加的描述符或其他样式覆盖掉。
+    def descriptors(entries):
+        return [{k: v for k, v in b.items() if k != 'unicode-range'} for b in entries]
+
+    rest = re.sub(r'@font-face\s*\{[^}]*\}', '', css)
+    if rest.strip() != HEADER.strip() or descriptors(blocks) != descriptors(parse_blocks(result, local=True)):
+        raise ValueError('字体样式已自定义，已保留原文件。')
+    if css != result:
+        STYLE.write_text(result, encoding='utf-8')
 
 
 def slugify(name):
@@ -100,7 +163,7 @@ def build():
     cjk_count = sum(1 for c in chars if '\u4e00' <= c <= '\u9fff')
     print(f'[fonts] 基础文件 {len(FILES)} 个 + GB2312 6763 字；唯一字符 {len(chars)}（其中汉字 {cjk_count}）')
 
-    out_css = ['/* Local font faces — generated subsets, self-hosted for offline use. */\n']
+    out_css = [HEADER]
     url_map = {}
     file_index = [0]
 
@@ -116,21 +179,6 @@ def build():
         url_map[url] = filename
         return filename
 
-    def emit(block, filename):
-        family = block.get('font-family', '').strip().strip("'\"")
-        style = block.get('font-style', 'normal')
-        weight = block.get('font-weight', '400')
-        ur = block.get('unicode-range', '')
-        out_css.append('@font-face {\n')
-        out_css.append(f"  font-family: '{family}';\n")
-        out_css.append(f'  font-style: {style};\n')
-        out_css.append(f'  font-weight: {weight};\n')
-        out_css.append('  font-display: swap;\n')
-        out_css.append(f"  src: url('./{filename}') format('woff2');\n")
-        if ur:
-            out_css.append(f'  unicode-range: {ur};\n')
-        out_css.append('}\n')
-
     for family, axes in LATIN:
         query = urllib.parse.urlencode({'family': f'{family}:{axes}', 'display': 'swap'})
         blocks = parse_blocks(fetch('https://fonts.googleapis.com/css2?' + query))
@@ -139,7 +187,7 @@ def build():
             fname = local_file(b['url'], slugify(family) + '-latin')
             b2 = dict(b)
             b2['unicode-range'] = ''
-            emit(b2, fname)
+            out_css.append(face(b2, fname))
         print(f'[fonts] latin {family}: {len(chosen)} blocks，累计文件 {file_index[0]}')
 
     chunks = [''.join(chars[i:i + CHUNK_SIZE]) for i in range(0, len(chars), CHUNK_SIZE)]
@@ -158,7 +206,7 @@ def build():
                     css2 = fetch('https://fonts.googleapis.com/css2?' + q2)
                     for b in parse_blocks(css2):
                         fname = local_file(b['url'], slug + '-cn')
-                        emit(b, fname)
+                        out_css.append(face(b, fname))
                         blocks_total += 1
                 continue
             blocks = parse_blocks(css)
@@ -166,14 +214,19 @@ def build():
                 raise RuntimeError(f'No @font-face returned for {family} chunk {ci}')
             for b in blocks:
                 fname = local_file(b['url'], slug + '-cn')
-                emit(b, fname)
+                out_css.append(face(b, fname))
                 blocks_total += 1
         print(f'[fonts] cjk {family}: {blocks_total} blocks across {len(chunks)} chunk(s)，累计文件 {file_index[0]}')
 
-    (FONT_DIR / 'fonts.css').write_text(''.join(out_css), encoding='utf-8')
+    STYLE.write_text(''.join(out_css), encoding='utf-8')
     size = sum(p.stat().st_size for p in FONT_DIR.glob('*.woff2'))
     print(f'[fonts] 完成：{file_index[0]} 个 woff2，共 {size / 1024 / 1024:.2f} MB，fonts.css {((FONT_DIR / "fonts.css").stat().st_size / 1024):.1f} KB')
 
 
 if __name__ == '__main__':
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compact', action='store_true', help='仅离线整理 fonts.css')
+    if parser.parse_args().compact:
+        compact_existing()
+    else:
+        build()

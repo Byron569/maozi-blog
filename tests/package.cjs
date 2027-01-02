@@ -5,6 +5,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -17,6 +18,9 @@ const local = createRequire(path.join(app, 'package.json'));
 const pkg = local('./package.json');
 const { productName: name, version } = pkg;
 const dist = path.resolve(app, '../dist', version);
+const noticeFile = 'THIRD_PARTY_NOTICES.txt';
+const notices = fs.readFileSync(path.join(app, '..', noticeFile));
+assert.ok(notices.length, '第三方声明为空');
 const AdmZip = local('adm-zip');
 const asar = local('@electron/asar');
 const { NtExecutable, NtExecutableResource, Resource } = local('resedit');
@@ -112,6 +116,9 @@ function checkZip(platform) {
   const mac = platform === 'macOS-arm64';
   const file = name + '-' + version + '-' + platform + '.zip';
   const raw = fs.readFileSync(path.join(dist, file));
+  const digest = createHash('sha256').update(raw).digest('hex');
+  assert.equal(fs.readFileSync(path.join(dist, file + '.sha256'), 'utf8'),
+    digest + '  ' + file + '\n', file + ' 的校验文件与 ZIP 摘要或文件名不匹配');
   const entries = new AdmZip(raw).getEntries();
   const suffix = mac ? name + '.app/Contents/MacOS/' + name : name + '.exe';
   const matches = entries.filter(e => e.entryName === suffix || e.entryName.endsWith('/' + suffix));
@@ -144,6 +151,7 @@ function checkZip(platform) {
     if (entry === exe) binary = data;
     if (rel === prefix + 'Info.plist') plist = data;
     if (rel === resources + 'app.asar') archive = data;
+    if (rel === resources + noticeFile) assert.ok(data.equals(notices), '第三方声明与源码不一致 ' + rel);
     if (rel.startsWith(resources + 'site/')) {
       const sitePath = rel.slice(resources.length);
       assert.ok(webFiles.delete(sitePath), '站点多出文件 ' + sitePath);
@@ -151,6 +159,7 @@ function checkZip(platform) {
     }
   }
   assert.equal(webFiles.size, 0, '站点缺少 ' + [...webFiles].join(', '));
+  assert.ok(seen.has(resources + noticeFile), '缺少随包第三方声明 ' + noticeFile);
   assert.ok(archive?.length, '未找到 resources/app.asar');
   checkAsar(archive);
   if (mac) {
@@ -164,7 +173,7 @@ function checkZip(platform) {
     }
     checkWindows(binary);
   }
-  console.log('✓', file, entries.length, '项，版本、架构、中文路径、CRC、源码和工作区排除检查通过');
+  console.log('✓', file, entries.length, '项，SHA-256、第三方声明、版本、架构、中文路径、CRC、源码和工作区排除检查通过');
 }
 
 for (const platform of ['macOS-arm64', 'Windows-x64']) {

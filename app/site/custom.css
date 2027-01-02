@@ -84,7 +84,6 @@ html[data-font]:not([data-font="auto"]) .profile-intro h1 { letter-spacing:norma
 }
 
 /* 专属插画可以替换为自己的图片，保留信息卡的文字。 */
-html[data-role] .profile-panel[data-cover]:not([data-cover="art"])::before { content:none }
 html[data-role] .profile-panel .profile-photo { display:block; flex:0 0 100%; width:100%; aspect-ratio:16/10; height:auto; object-fit:cover }
 html[data-theme="tutor"] .profile-panel .profile-photo { margin-bottom:20px }
 html[data-role] .profile-hero > .container:has(.profile-panel[hidden]) { grid-template-columns:minmax(0,1fr) }
@@ -93,6 +92,6 @@ html[data-role] .profile-hero > .container:has(.profile-panel[hidden]) { grid-te
 html[data-theme="tutor"] .profile-panel:not(:has(h2:not([hidden]), ol:not([hidden]))) {
   border:0; padding:0;
 }
-html[data-theme="tutor"] .profile-panel[data-cover="art"]:not(:has(h2:not([hidden]), ol:not([hidden])))::before {
+html[data-theme="tutor"] .profile-panel[data-cover="art"]:not(:has(h2:not([hidden]), ol:not([hidden]))) .profile-art {
   position:static; display:block; margin:auto; width:min(75%,320px); opacity:.76;
 }

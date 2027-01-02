@@ -4,19 +4,21 @@ Provides password + public-key authentication, real local shell exec, and a
 standard local-filesystem SFTP server. Only listens on 127.0.0.1.
 """
 import asyncio
+import os
 import sys
+from pathlib import Path
 import asyncssh
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 2223
 USERNAME = 'deploy'
-PASSWORD = 'maozi-test-pass'
-CLIENT_PUB = '/tmp/maozi-sshd/client_ed25519.pub'
-with open(CLIENT_PUB, 'rb') as fh:
-    ALLOWED_KEY = asyncssh.import_public_key(fh.read())
-
-
-def log(*args):
-    print(*args, flush=True)
+PASSWORD = os.environ['MAOZI_TEST_PASS']
+HOST_KEY = asyncssh.generate_private_key('ssh-ed25519')
+CLIENT_KEY = asyncssh.generate_private_key('ssh-ed25519')
+key_path = Path(os.environ['MAOZI_TEST_KEY'])
+with key_path.open('xb') as key:
+    os.fchmod(key.fileno(), 0o600)
+    key.write(CLIENT_KEY.export_private_key())
+ALLOWED_KEY = CLIENT_KEY.convert_to_public()
 
 
 class TestServer(asyncssh.SSHServer):
@@ -27,17 +29,13 @@ class TestServer(asyncssh.SSHServer):
         return True
 
     def validate_password(self, username, password):
-        ok = username == USERNAME and password == PASSWORD
-        log('AUTH password', username, 'OK' if ok else 'FAIL')
-        return ok
+        return username == USERNAME and password == PASSWORD
 
     def public_key_auth_supported(self):
         return True
 
     def validate_public_key(self, username, key):
-        ok = username == USERNAME and key == ALLOWED_KEY
-        log('AUTH publickey', username, 'OK' if ok else 'FAIL')
-        return ok
+        return username == USERNAME and key == ALLOWED_KEY
 
     def kbdint_auth_supported(self):
         return True
@@ -46,14 +44,11 @@ class TestServer(asyncssh.SSHServer):
         return ('', '', '', [('Password: ', False)])
 
     def validate_kbdint_response(self, username, responses):
-        ok = username == USERNAME and responses == [PASSWORD]
-        log('AUTH kbdint', username, 'OK' if ok else 'FAIL')
-        return ok
+        return username == USERNAME and responses == [PASSWORD]
 
 
 async def handle_process(process):
     command = process.command or ''
-    log('EXEC', repr(command[:160]))
     proc = await asyncio.create_subprocess_shell(
         command,
         stdout=asyncio.subprocess.PIPE,
@@ -68,17 +63,19 @@ async def handle_process(process):
 
 
 async def main():
-    await asyncssh.create_server(
+    server = await asyncssh.create_server(
         TestServer,
         '127.0.0.1',
         PORT,
-        server_host_keys=['/tmp/maozi-sshd/host_async_ed25519'],
+        server_host_keys=[HOST_KEY],
         process_factory=handle_process,
         sftp_factory=lambda chan, env=None: asyncssh.SFTPServer(chan),
         encoding=None,
     )
-    log('READY on 127.0.0.1:%d' % PORT)
-    await asyncio.Event().wait()
+    print(server.get_port(), HOST_KEY.get_fingerprint(), flush=True)
+    await asyncio.to_thread(sys.stdin.buffer.read)
+    server.close()
+    await server.wait_closed()
 
 
 if __name__ == '__main__':

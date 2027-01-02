@@ -1,6 +1,6 @@
 /* 毛子个人博客 · SSH 发布模块
  *
- * 发布模型（原子切换，失败不影响线上）：
+ * 发布模型（上传与线上目录隔离，切换时从同一文件系统原子替换符号链接）：
  *   远端目录 B = remoteDir
  *   B/releases/<YYYYMMDD-HHmmss>/   本次上传的完整站点
  *   B/current -> releases/<...>     只有全部上传完成并 chmod 后才切换
@@ -12,6 +12,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const { createHash, randomUUID } = require('node:crypto');
+const { promisify } = require('node:util');
 const { Client } = require('ssh2');
 
 const RELEASE_KEEP = 5;
@@ -29,12 +31,12 @@ class DeployError extends Error {
 
 function normalizeConfig(input) {
   const cfg = input && typeof input === 'object' ? input : {};
-  const host = String(cfg.host == null ? '' : cfg.host).trim();
-  const username = String(cfg.username == null ? '' : cfg.username).trim();
+  const host = String(cfg.host ?? '').trim();
+  const username = String(cfg.username ?? '').trim();
   const authMethod = cfg.authMethod === 'key' ? 'key' : 'password';
   const port = Number(cfg.port === '' || cfg.port == null ? 22 : cfg.port);
-  let remoteDir = String(cfg.remoteDir == null ? '' : cfg.remoteDir).trim();
-  const siteUrl = String(cfg.siteUrl == null ? '' : cfg.siteUrl).trim();
+  let remoteDir = String(cfg.remoteDir ?? '').trim();
+  const siteUrl = String(cfg.siteUrl ?? '').trim();
 
   if (!host) throw new DeployError('请填写服务器地址（IP 或域名）。', 'validate');
   if (host.length > 253 || /[\s\u0000-\u001f\u007f]/.test(host)) {
@@ -62,7 +64,7 @@ function normalizeConfig(input) {
   if (!remoteDir.startsWith('/')) {
     throw new DeployError('服务器上的网站目录必须是绝对路径，例如 /var/www/maozi-blog。', 'validate');
   }
-  if (/[\u0000-\u001f\u007f]/.test(remoteDir) || /[\r\n]/.test(remoteDir)) {
+  if (/[\u0000-\u001f\u007f]/.test(remoteDir)) {
     throw new DeployError('服务器上的网站目录不能包含换行或控制字符。', 'validate');
   }
   if (remoteDir.length > 300) throw new DeployError('服务器上的网站目录过长，请缩短一些。', 'validate');
@@ -75,33 +77,31 @@ function normalizeConfig(input) {
   if (segments.some((s) => s === '.' || s === '..')) {
     throw new DeployError('服务器上的网站目录不能包含 . 或 .. 这样的相对路径。', 'validate');
   }
-  // 为降低 shell 层风险，不允许引号与反斜杠（没有人会用这些字符命名网站目录）
+  // 目录统一通过 quote 传给终端，另外排除容易误输入的特殊字符。
   if (/['"`\\]/.test(remoteDir)) {
     throw new DeployError('服务器上的网站目录请不要包含引号、反引号或反斜杠。', 'validate');
   }
-  if (siteUrl && !/^https?:\/\/[^\s]+$/i.test(siteUrl)) {
+  if (siteUrl && (!/^https?:\/\/[^\s]+$/i.test(siteUrl) || !URL.canParse(siteUrl))) {
     throw new DeployError('网站地址应以 http:// 或 https:// 开头，例如 https://maozi.photo；不需要可以留空。', 'validate');
   }
 
   return {
-    host,
-    port,
-    username,
-    authMethod,
+    host, port, username, authMethod, remoteDir, siteUrl,
     password: authMethod === 'password' ? cfg.password : '',
     privateKeyPath: authMethod === 'key' ? cfg.privateKeyPath : '',
     passphrase: authMethod === 'key' && typeof cfg.passphrase === 'string' ? cfg.passphrase : '',
-    remoteDir,
-    siteUrl,
+    verifyHost: cfg.verifyHost,
   };
 }
 
 function readPrivateKey(cfg) {
   let key;
   try {
+    const stat = fs.statSync(cfg.privateKeyPath);
+    if (!stat.isFile() || stat.size > 1024 * 1024) throw new Error('Invalid private key file');
     key = fs.readFileSync(cfg.privateKeyPath);
   } catch (err) {
-    let hint = '无法读取私钥文件：' + cfg.privateKeyPath;
+    let hint = '无法读取私钥，请选择不超过 1 MB 的私钥文件：' + cfg.privateKeyPath;
     if (err && err.code === 'ENOENT') hint = '找不到私钥文件：' + cfg.privateKeyPath + '。请重新选择。';
     else if (err && err.code === 'EACCES') hint = '没有权限读取私钥文件：' + cfg.privateKeyPath + '。';
     throw new DeployError(hint, 'validate', err);
@@ -144,9 +144,6 @@ function friendlyError(error, cfg) {
     }
     return '服务器拒绝了用户名或密码。请核对 SSH 用户名和密码（注意不是网站后台密码）。';
   }
-  if (/All configured authentication methods failed/i.test(msg)) {
-    return '服务器拒绝了登录：请核对 SSH 用户名、密码或私钥，以及服务器是否允许该用户通过 SSH 登录。';
-  }
   if (/Host key verification|host key/i.test(msg)) {
     return '服务器身份校验失败（主机密钥发生变化）。请确认连接的是自己的服务器。';
   }
@@ -163,36 +160,38 @@ function quote(value) {
   return "'" + String(value).replace(/'/g, "'\\''") + "'";
 }
 
+// 桌面端在发送认证信息前确认主机指纹。回调支持异步原生对话框。
 function connect(cfg) {
   return new Promise((resolve, reject) => {
     const conn = new Client();
-    let settled = false;
-    const finish = (fn, value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      fn(value);
-    };
-    const timer = setTimeout(() => {
-      try { conn.end(); } catch (_) { /* noop */ }
-      finish(reject, new DeployError(`连接服务器超时（${cfg.host}:${cfg.port}）。请检查地址、端口与网络。`, 'connect'));
-    }, 30000);
-
-    conn.on('keyboard-interactive', (name, instructions, lang, prompts, done) => {
-      done(prompts.map(() => cfg.password || ''));
+    const { host, port, username, verifyHost } = cfg;
+    let verificationError;
+    function fail(error) {
+      const message = verificationError || friendlyError(error, cfg);
+      reject(error instanceof DeployError ? error : new DeployError(message, 'connect', error));
+    }
+    conn.on('error', fail);
+    conn.once('close', () => fail(new Error('与服务器的连接已关闭。')));
+    conn.once('ready', () => resolve(conn));
+    conn.on('keyboard-interactive', (_, __, ___, prompts, done) => {
+      done(prompts.length === 1 && !prompts[0].echo ? [cfg.password] : []);
     });
-    conn.on('ready', () => finish(resolve, conn));
-    conn.on('error', (err) => finish(reject, new DeployError(friendlyError(err, cfg), 'connect', err)));
-
     const opts = {
-      host: cfg.host,
-      port: cfg.port,
-      username: cfg.username,
-      readyTimeout: 20000,
-      tryKeyboard: true,
-      keepaliveInterval: 10000,
-      keepaliveCountMax: 3,
+      host, port, username, readyTimeout: verifyHost ? 90000 : 20000,
+      tryKeyboard: cfg.authMethod === 'password', keepaliveInterval: 10000, keepaliveCountMax: 3,
     };
+    if (verifyHost) {
+      opts.hostVerifier = (key, done) => {
+        const fingerprint = 'SHA256:' + createHash('sha256').update(key).digest('base64').replace(/=+$/, '');
+        Promise.resolve().then(() => verifyHost({ host, port, fingerprint })).then(approved => {
+          if (approved !== true) verificationError = '未确认服务器身份，已取消连接。';
+          done(approved === true);
+        }, err => {
+          verificationError = err?.message || '无法校验服务器身份，已取消连接。';
+          done(false);
+        }).catch(fail);
+      };
+    }
     try {
       if (cfg.authMethod === 'key') {
         opts.privateKey = readPrivateKey(cfg);
@@ -202,60 +201,40 @@ function connect(cfg) {
       }
       conn.connect(opts);
     } catch (err) {
-      const friendly = err instanceof DeployError ? err : new DeployError(friendlyError(err, cfg), 'connect', err);
-      finish(reject, friendly);
+      fail(err);
     }
   });
 }
 
-function closeConnection(conn) {
-  try { conn.end(); } catch (_) { /* noop */ }
+async function withConnection(input, use) {
+  const cfg = normalizeConfig(input);
+  const conn = await connect(cfg);
+  try {
+    return await use(conn, cfg);
+  } finally {
+    conn.end();
+  }
 }
 
-function exec(conn, command) {
+async function exec(conn, command) {
+  const stream = await promisify(conn.exec).call(conn, command);
   return new Promise((resolve, reject) => {
-    conn.exec(command, (err, stream) => {
-      if (err) return reject(err);
-      let stdout = '';
-      let stderr = '';
-      stream.on('data', (chunk) => { stdout += chunk.toString('utf8'); });
-      stream.on('stderr', (chunk) => { stderr += chunk.toString('utf8'); });
-      stream.on('error', (streamErr) => reject(streamErr));
-      stream.on('close', (code) => {
-        resolve({ code: typeof code === 'number' ? code : -1, stdout, stderr });
-      });
+    let stdout = '', stderr = '';
+    const timer = setTimeout(() => {
+      reject(new DeployError('服务器执行命令超时，请检查线上版本和网络后重试。', 'command'));
+      stream.close();
+    }, 60000);
+    stream.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
+    stream.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+    stream.on('error', err => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    stream.on('close', code => {
+      clearTimeout(timer);
+      resolve({ code: typeof code === 'number' ? code : -1, stdout, stderr });
     });
   });
-}
-
-function openSftp(conn) {
-  return new Promise((resolve, reject) => {
-    conn.sftp((err, sftp) => (err ? reject(err) : resolve(sftp)));
-  });
-}
-
-function sftpCall(sftp, method, ...args) {
-  return new Promise((resolve, reject) => {
-    sftp[method](...args, (err, result) => (err ? reject(err) : resolve(result)));
-  });
-}
-
-async function ensureRemoteDir(sftp, absDir) {
-  const parts = absDir.split('/').filter(Boolean);
-  let current = '';
-  for (const part of parts) {
-    current += '/' + part;
-    try {
-      await sftpCall(sftp, 'mkdir', current);
-    } catch (err) {
-      // 目录可能已存在：用 stat 确认确实是目录
-      let stat = null;
-      try { stat = await sftpCall(sftp, 'stat', current); } catch (_) { /* ignore */ }
-      if (!stat || !stat.isDirectory()) {
-        throw new DeployError(`无法在服务器上创建目录 ${current}：${friendlyError(err, { host: '', port: 0 })}`, 'upload', err);
-      }
-    }
-  }
 }
 
 /* ---------------- 本地文件枚举 ---------------- */
@@ -287,20 +266,9 @@ function listSiteFiles(siteDir) {
 
 function stamp(date = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
-  return (
-    date.getFullYear() +
-    p(date.getMonth() + 1) +
-    p(date.getDate()) +
-    '-' +
-    p(date.getHours()) +
-    p(date.getMinutes()) +
-    p(date.getSeconds())
-  );
+  return date.getFullYear() + p(date.getMonth() + 1) + p(date.getDate()) + '-' +
+    p(date.getHours()) + p(date.getMinutes()) + p(date.getSeconds());
 }
-
-/* ---------------- 对外接口 ---------------- */
-
-const RELEASE_NAME_RE = /^\d{8}-\d{6}(?:-\d+)?$/;
 
 function releaseLabel(name) {
   const m = String(name).match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-(\d+))?$/);
@@ -309,204 +277,178 @@ function releaseLabel(name) {
   return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}${suffix}`;
 }
 
-/* 检查服务器上网站目录与 current 链接状态。返回一组可展示给用户的检查结果。 */
-async function inspectRemoteTarget(conn, B) {
-  const q = quote(B);
-  const res = await exec(
-    conn,
-    `if [ -d ${q} ]; then echo DIR_OK; elif [ -f ${q} ]; then echo DIR_IS_FILE; else echo DIR_MISSING; fi; ` +
-      `mkdir -p ${quote(B + '/releases')} 2>/dev/null && [ -w ${quote(B + '/releases')} ] && echo DIR_WRITABLE || echo DIR_NOT_WRITABLE; ` +
-      `if [ -L ${quote(B + '/current')} ]; then echo CURRENT_LINK; readlink ${quote(B + '/current')}; ` +
-      `elif [ -d ${quote(B + '/current')} ] || [ -f ${quote(B + '/current')} ]; then echo CURRENT_NOTLINK; else echo CURRENT_ABSENT; fi`
-  );
-  const lines = res.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
-  const isLink = lines.includes('CURRENT_LINK');
-  const linkIndex = lines.indexOf('CURRENT_LINK');
-  const currentTarget = isLink ? (lines[linkIndex + 1] || '') : '';
-  return {
-    dirState: lines.includes('DIR_IS_FILE') ? 'file' : lines.includes('DIR_OK') ? 'dir' : 'missing',
-    writable: lines.includes('DIR_WRITABLE'),
-    lines,
-    currentState: lines.includes('CURRENT_NOTLINK') ? 'notlink' : isLink ? 'link' : 'absent',
-    currentTarget,
-  };
+// POSIX ERE 与 JS 共用同一版本号规则。读取列表不创建目录。
+const RELEASE_NAME_RE = /^[0-9]{8}-[0-9]{6}(-[0-9]+)?$/;
+const currentCommand = `
+  if [ -L current ]; then
+    echo link
+    readlink current || exit 1
+  elif [ -e current ]; then echo notlink
+  else echo absent
+  fi`;
+
+async function inspectRemoteTarget(conn, B, test = false) {
+  const base = quote(B);
+  const { code, stdout } = await exec(conn, `
+    if [ -f ${base} ]; then echo file
+    elif ! mkdir -p ${base}/releases || ! cd ${base}; then echo blocked
+    elif [ -L releases ] || [ ! -w releases ] ${test ? '|| [ ! -w . ]' : ''}; then echo blocked
+    elif [ -L current ] && { [ ! -f current/index.html ] || [ -L "$(readlink current)" ]; }; then echo ready; echo invalid
+    else echo ready; ${currentCommand}
+    fi`);
+  const [status, currentState, currentTarget = '', ...extra] = stdout.trimEnd().split('\n');
+  const writable = code === 0 && status === 'ready';
+  const validLink = currentState === 'link' && !extra.length &&
+    ['releases/', B + '/releases/'].some(prefix =>
+      currentTarget.startsWith(prefix) && RELEASE_NAME_RE.test(currentTarget.slice(prefix.length)));
+  let error;
+  if (status === 'file') error = `服务器上的 ${B} 是一个文件而不是文件夹，请更换网站目录。`;
+  else if (!writable) error = `无法创建或写入服务器目录 ${B}，可能没有权限。请检查目录属主，并确认 releases 是可写的真实目录。`;
+  else if (!validLink && currentState !== 'absent') {
+    error = `服务器上的 ${B}/current 已经存在，但它不是软件管理的版本链接。请让管理员检查并备份后再试。`;
+  }
+  return { currentState, currentTarget, writable, error };
 }
 
-/**
- * 检查连接与发布前置条件：SSH 登录、终端命令、网站目录可写性、current 链接状态。
- * 返回 checks 数组，供界面逐项展示；目录/链接问题返回 { ok:false, error, checks } 而不是抛异常，
- * 只有在 SSH 连接/认证/命令执行失败时才抛错。
- */
-async function testConnection(input) {
-  const cfg = normalizeConfig(input);
-  const conn = await connect(cfg);
-  try {
-    const checks = [
-      { key: 'login', label: 'SSH 登录', ok: true, detail: `${cfg.username}@${cfg.host}:${cfg.port}` },
-    ];
+function testConnection(input) {
+  return withConnection(input, async (conn, { host, port, username, remoteDir }) => {
+    const login = `${username}@${host}:${port}`;
     const result = await exec(conn, 'printf MAOZI_OK');
     if (result.code !== 0 || !result.stdout.includes('MAOZI_OK')) {
-      throw new DeployError(
-        'SSH 已连上，但服务器无法执行命令（可能该账号被限制为仅 SFTP）。请换用可以登录终端的 SSH 账号。',
-        'test'
-      );
+      throw new DeployError('SSH 已连上，但服务器无法执行命令。请换用有终端权限的 SSH 账号。', 'test');
     }
-    checks.push({ key: 'shell', label: '服务器终端命令', ok: true, detail: '可以执行 mkdir / ln 等发布命令' });
-
-    const B = cfg.remoteDir;
-    let info = await inspectRemoteTarget(conn, B);
-    const base = { host: cfg.host, port: cfg.port, username: cfg.username, remoteDir: B, checks };
-
-    if (!info.writable) {
-      checks.push({
-        key: 'dir',
-        label: '网站目录可写',
-        ok: false,
-        detail: info.dirState === 'file' ? `${B} 是一个文件，不是文件夹` : `${B}（或其 releases 子目录）无法创建或写入`,
-      });
-      checks.push({ key: 'current', label: '线上版本链接', ok: false, detail: '目录不可写，无法检查' });
-      return {
-        ...base,
-        ok: false,
-        message: 'SSH 登录成功，但网站目录检查未通过。',
-        error:
-          info.dirState === 'file'
-            ? `服务器上的 ${B} 是一个文件而不是文件夹，无法作为网站目录。请更换目录，例如 /var/www/maozi-blog。`
-            : `无法创建或写入服务器目录 ${B}（以及其 releases 子目录）。请确认 SSH 用户对该位置有写入权限（例如把 /var/www/maozi-blog 的所有者设为该用户），或改用一个有权限的目录。`,
-      };
-    }
-    checks.push({ key: 'dir', label: '网站目录可写', ok: true, detail: `${B}/releases 可以写入` });
-
-    if (info.currentState === 'notlink') {
-      checks.push({
-        key: 'current',
-        label: '线上版本链接',
-        ok: false,
-        detail: 'current 已存在，但不是软件创建的链接',
-      });
-      return {
-        ...base,
-        ok: false,
-        message: 'SSH 登录与目录检查通过，但线上版本链接状态异常。',
-        error: `服务器上的 ${B}/current 已经存在，但它不是软件管理的版本链接。为了不破坏原有文件，暂时不能发布。请让服务器管理员备份并移走 ${B}/current 后再试，或改用其他网站目录。`,
-      };
-    }
-    checks.push({
-      key: 'current',
-      label: '线上版本链接',
-      ok: true,
-      detail: info.currentState === 'link' ? `已上线：current → ${info.currentTarget || '（未知目标）'}` : '尚未发布，首次发布会创建 current',
-    });
-
+    const { currentState, currentTarget, writable, error } = await inspectRemoteTarget(conn, remoteDir, true);
+    const checks = [
+      { key: 'login', label: 'SSH 登录', ok: true, detail: login },
+      { key: 'shell', label: '服务器终端命令', ok: true, detail: '可以执行终端命令' },
+      { key: 'dir', label: '网站目录可写', ok: writable, detail: writable ? remoteDir + '/releases 可以写入' : error },
+      { key: 'current', label: '线上版本链接', ok: !error,
+        detail: error || (currentTarget ? '已上线：current → ' + currentTarget : '尚未发布，首次发布会创建 current') },
+    ];
     return {
-      ...base,
-      ok: true,
-      currentState: info.currentState,
-      currentTarget: info.currentTarget,
-      message: `检查通过：SSH 登录、目录权限与线上版本状态都正常（${cfg.username}@${cfg.host}:${cfg.port}）。`,
+      ok: !error, host, port, username, remoteDir, checks, currentState, currentTarget, error,
+      message: error ? 'SSH 登录成功，但发布条件检查未通过。' : `检查通过：SSH 登录、目录权限与线上版本状态都正常（${login}）。`,
     };
-  } finally {
-    closeConnection(conn);
-  }
+  });
 }
 
-/**
- * 读取服务器上保留的发布版本（最新在前）。不修改远端任何文件。
- */
-async function listReleases(input) {
-  const cfg = normalizeConfig(input);
-  const conn = await connect(cfg);
-  try {
-    const B = cfg.remoteDir;
-    const res = await exec(
-      conn,
-      `if [ -L ${quote(B + '/current')} ]; then echo CURRENT_LINK; readlink ${quote(B + '/current')}; ` +
-        `elif [ -d ${quote(B + '/current')} ] || [ -f ${quote(B + '/current')} ]; then echo CURRENT_NOTLINK; else echo CURRENT_ABSENT; fi; ` +
-        `if [ -d ${quote(B + '/releases')} ]; then echo RELEASES_BEGIN; ls -1t ${quote(B + '/releases')} 2>/dev/null; echo RELEASES_END; fi`
-    );
-    const lines = res.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
-    const linkIndex = lines.indexOf('CURRENT_LINK');
-    const currentState = lines.includes('CURRENT_NOTLINK') ? 'notlink' : linkIndex !== -1 ? 'link' : 'absent';
-    const target = currentState === 'link' ? (lines[linkIndex + 1] || '') : '';
-    const currentName = target ? target.replace(/\/+$/, '').split('/').pop() : '';
-    const begin = lines.indexOf('RELEASES_BEGIN');
-    const end = lines.indexOf('RELEASES_END');
-    const names = begin !== -1 && end !== -1
-      ? lines.slice(begin + 1, end).filter((name) => RELEASE_NAME_RE.test(name))
-      : [];
-    return {
-      ok: true,
-      remoteDir: B,
-      currentState,
-      current: currentName,
-      currentTarget: target,
-      releases: names.map((name) => ({ name, label: releaseLabel(name), current: name === currentName })),
-    };
-  } finally {
-    closeConnection(conn);
-  }
+// 只让 ls 排序已筛选的真实版本目录。排除无关命名、符号链接及未完成的上传。
+function releaseList(forCleanup = false) {
+  return `
+    set --
+    for d in *; do
+      case "$d" in *[!0-9-]*) continue ;; esac
+      [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/index.html" ] || continue
+      ${forCleanup ? '[ -f "$d/content.js" ] && [ "$d" != "$name" ] || continue' : ''}
+      printf '%s\\n' "$d" | grep -Eq '${RELEASE_NAME_RE.source}' && set -- "$@" "$d"
+    done
+    if [ "$#" -gt 0 ]; then
+      names=$(ls -1dt "$@") || exit 1
+      ${forCleanup ? '' : 'printf "%s\\n" "$names"'}
+    else names=''
+    fi`;
 }
 
-/**
- * 把线上 current 切换到服务器 releases 中已经存在的一个版本。
- * 不修改本地内容；切换前校验目标版本，切换后校验链接。
- */
+function listReleases(input) {
+  return withConnection(input, async (conn, { remoteDir }) => {
+    const { code, stdout } = await exec(conn, `
+      if [ ! -d ${quote(remoteDir)} ]; then echo absent; exit; fi
+      cd ${quote(remoteDir)} || exit 1
+      ${currentCommand}
+      if [ -d releases ] && [ ! -L releases ]; then cd releases || exit 1; ${releaseList()}; fi`);
+    if (code !== 0) throw new DeployError('无法读取服务器版本列表，请检查目录权限。', 'list');
+    const lines = stdout.trimEnd().split('\n');
+    const currentState = lines.shift();
+    const currentTarget = currentState === 'link' ? lines.shift() || '' : '';
+    const current = currentTarget ? path.posix.basename(currentTarget) : '';
+    const releases = lines.filter(name => RELEASE_NAME_RE.test(name))
+      .map(name => ({ name, label: releaseLabel(name), current: name === current }));
+    return { ok: true, remoteDir, currentState, current, currentTarget, releases };
+  });
+}
+
+// 在同一个远端临界区内检查、切换、校验和清理。即使客户端丢失回执，也不会删除线上版本。
+async function switchRelease(conn, B, previous, name, staging) {
+  const stage = staging ? 'switch' : 'rollback';
+  const prepare = `
+    n=1
+    while [ -e "releases/$name" ] || [ -L "releases/$name" ]; do
+      n=$((n + 1))
+      name=${name}-$n
+    done
+    mv ${quote(staging)} "releases/$name" || exit 3`;
+  const clean = `
+    cd releases || exit 1
+    ${releaseList(true)}
+    keep=$((${RELEASE_KEEP} - 1))`;
+  const { code, stdout } = await exec(conn, `
+    cd ${quote(B)} && [ ! -L releases ] && mkdir .maozi-lock || exit 2
+    trap 'rm -f .maozi-lock/next; rmdir .maozi-lock' EXIT
+    previous=${quote(previous)}
+    if [ -n "$previous" ]; then
+      [ -L current ] && [ "$(readlink current)" = "$previous" ] || exit 4
+    else
+      [ ! -e current ] && [ ! -L current ] || exit 4
+    fi
+    name=${quote(name)}
+    ${staging ? prepare : ''}
+    target="releases/$name"
+    [ ! -L "$target" ] && [ -f "$target/index.html" ] && [ ! -L "$target/index.html" ] || exit 5
+    replace_link() {
+      ln -s "$1" .maozi-lock/next || return 1
+      case "$(uname -s)" in
+        Darwin|FreeBSD) mv -hf .maozi-lock/next current ;;
+        *) mv -Tf .maozi-lock/next current ;;
+      esac
+    }
+    if ! replace_link "$target"; then
+      ${staging ? `mv "$target" ${quote(staging)} || exit 6` : ''}
+      exit 6
+    fi
+    [ "$(readlink current)" = "$target" ] || exit 7
+    if [ ! -f current/index.html ]; then
+      if [ -n "$previous" ]; then replace_link "$previous" || exit 7
+      else rm -f current || exit 7
+      fi
+      exit 8
+    fi
+    echo "$name"
+    ${staging ? `(
+      ${clean}
+      for d in $names; do
+        if [ "$keep" -gt 0 ]; then keep=$((keep - 1))
+        else rm -rf "./$d" || exit 1
+        fi
+      done
+    ) || echo CLEAN_FAILED` : ''}`);
+  const [release, warning] = stdout.trim().split('\n');
+  const errors = {
+    2: '无法锁定目录切换版本。请确认没有其他发布任务，并检查目录权限和 .maozi-lock。',
+    3: '无法准备新版本目录，请检查磁盘和目录权限。',
+    4: '其他操作已更改线上版本，请刷新版本列表后重试。',
+    5: `服务器上没有完整可用的版本 ${name}，请重新读取版本列表后再试。`,
+    6: '无法切换网站版本链接，请检查目录权限和系统命令。',
+    7: '切换后无法确认线上状态，请立即让管理员检查 current。',
+    8: '切换后校验失败，已恢复原有状态。',
+  };
+  if (code !== 0 || !RELEASE_NAME_RE.test(release)) {
+    const failedStage = staging && [7, 8].includes(code) ? 'verify' : stage;
+    throw new DeployError(errors[code] || '未收到切换结果，请重新读取线上版本。', failedStage);
+  }
+  return { release, warning };
+}
+
 async function rollbackRelease(input, releaseName) {
   if (typeof releaseName !== 'string' || !RELEASE_NAME_RE.test(releaseName)) {
     throw new DeployError('版本号格式无效，无法回滚。', 'rollback');
   }
-  const cfg = normalizeConfig(input);
-  const conn = await connect(cfg);
-  try {
-    const B = cfg.remoteDir;
-    const state = await inspectRemoteTarget(conn, B);
-    if (state.currentState === 'notlink') {
-      throw new DeployError(
-        `服务器上的 ${B}/current 不是软件管理的版本链接，不能自动回滚。请让服务器管理员检查该目录。`,
-        'rollback'
-      );
-    }
-    if (!state.writable && state.currentState === 'absent') {
-      throw new DeployError(`服务器目录 ${B} 不可写，无法回滚。`, 'rollback');
-    }
-    const prevTarget = state.currentState === 'link' ? state.currentTarget : null;
-    const targetRel = `releases/${releaseName}`;
-    let res = await exec(
-      conn,
-      `[ -d ${quote(B + '/' + targetRel)} ] && [ -f ${quote(B + '/' + targetRel + '/index.html')} ] && echo TARGET_OK || echo TARGET_MISSING`
-    );
-    if (!res.stdout.includes('TARGET_OK')) {
-      throw new DeployError(`服务器上没有完整可用的版本 ${releaseName}，无法回滚。请重新读取版本列表后再试。`, 'rollback');
-    }
-    res = await exec(conn, `ln -sfn ${quote(targetRel)} ${quote(B + '/current')} && echo LINK_OK || echo LINK_FAIL`);
-    if (!res.stdout.includes('LINK_OK')) {
-      throw new DeployError('无法切换线上版本链接（可能没有权限）。原有线上版本没有被改动。', 'rollback');
-    }
-    res = await exec(
-      conn,
-      `if [ -L ${quote(B + '/current')} ] && [ -f ${quote(B + '/current/index.html')} ]; then echo VERIFY_OK; readlink ${quote(B + '/current')}; else echo VERIFY_FAIL; fi`
-    );
-    const vLines = res.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
-    if (!vLines.includes('VERIFY_OK') || (vLines[vLines.indexOf('VERIFY_OK') + 1] || '') !== targetRel) {
-      // 尝试恢复原链接，尽量保证线上不受影响
-      let rollbackMsg = '自动恢复原版本失败，请尽快联系服务器管理员。';
-      if (prevTarget) {
-        const restore = await exec(conn, `ln -sfn ${quote(prevTarget)} ${quote(B + '/current')} && echo RB_OK || echo RB_FAIL`);
-        if (restore.stdout.includes('RB_OK')) rollbackMsg = `已恢复到回滚前的版本（${prevTarget}）。`;
-      }
-      throw new DeployError(`回滚后的链接校验失败。${rollbackMsg}`, 'rollback');
-    }
-    return {
-      ok: true,
-      release: releaseName,
-      label: releaseLabel(releaseName),
-      previous: prevTarget,
-      remoteDir: B,
-      message: `已回滚到 ${releaseLabel(releaseName)}。`,
-    };
-  } finally {
-    closeConnection(conn);
-  }
+  return withConnection(input, async (conn, { remoteDir }) => {
+    const { currentTarget, error } = await inspectRemoteTarget(conn, remoteDir);
+    if (error) throw new DeployError(error, 'rollback');
+    await switchRelease(conn, remoteDir, currentTarget, releaseName);
+    const label = releaseLabel(releaseName);
+    return { ok: true, release: releaseName, label, previous: currentTarget || null, remoteDir, message: `已回滚到 ${label}。` };
+  });
 }
 
 /* 发布后从本机检查网站地址是否可访问（仅作提示，不影响“文件已发布”的结论） */
@@ -514,14 +456,12 @@ async function checkWebsite(siteUrl, timeoutMs = 4500) {
   if (!siteUrl) {
     return { checked: false, ok: null, status: 0, message: '未填写网站访问地址，未检查网站是否可访问。' };
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(siteUrl, {
       method: 'GET',
       redirect: 'follow',
-      signal: controller.signal,
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; MaoziBlogManager/1.1; local-preview-check)' },
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; MaoziBlogManager; local-preview-check)' },
     });
     const status = res.status;
     try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (_) { /* ignore */ }
@@ -542,265 +482,133 @@ async function checkWebsite(siteUrl, timeoutMs = 4500) {
       status: 0,
       message: '暂时无法从本机访问该网站地址（可能是域名未生效、HTTPS 未配置或网络原因）。服务器上的文件已经发布成功。',
     };
-  } finally {
-    clearTimeout(timer);
+
   }
 }
 
-/**
- * 原子发布。
- * @param {object} input 原始配置
- * @param {string} siteDir 本地站点目录
- * @param {{onProgress?: (p: object) => void, signal?: {aborted?: boolean}}} options
- */
-async function deploy(input, siteDir, options = {}) {
+
+// 每个子目录仅创建一次。小文件共享 4 个并行上传名额，大图片保留分块传输。
+async function upload(conn, staging, files, totalBytes, progress, signal) {
+  const sftp = await promisify(conn.sftp).call(conn);
+  // 协议异常也会通过挂起的请求回调报告。监听通道错误以免进程被未处理的 error 事件中断。
+  sftp.on('error', () => sftp.end());
+  const put = promisify(sftp.fastPut).bind(sftp);
+  const mkdir = promisify(sftp.mkdir).bind(sftp);
+  const directories = new Set();
+  for (const { rel } of files) {
+    for (let dir = path.posix.dirname(rel); dir !== '.'; dir = path.posix.dirname(dir)) {
+      if (directories.has(dir)) break;
+      directories.add(dir);
+    }
+  }
+  let bytes = 0, uploaded = 0, stopped = false;
+  const pending = files.values();
+  function checkCancelled() {
+    if (signal?.aborted) throw new DeployError('已取消上传，原有线上版本没有被改动。', 'upload');
+  }
+  async function worker() {
+    for (const file of pending) {
+      if (stopped) return;
+      checkCancelled();
+      try {
+        await put(file.abs, staging + '/' + file.rel, { concurrency: 4, chunkSize: 32768 });
+      } catch (err) {
+        throw new DeployError(`上传文件 ${file.rel} 失败：${err.message}。原有线上版本没有被改动。`, 'upload', err);
+      }
+      if (stopped) return;
+      uploaded++;
+      bytes += file.size;
+      const percent = 14 + Math.round(bytes / Math.max(1, totalBytes) * 66);
+      progress('upload', percent, `正在上传 ${file.rel}（${uploaded}/${files.length}）`, {
+        file: file.rel, uploaded, total: files.length,
+      });
+    }
+  }
+  try {
+    for (const dir of [...directories].sort()) await mkdir(staging + '/' + dir);
+    progress('upload', 14, `开始上传 ${files.length} 个文件……`, { file: '', uploaded: 0, total: files.length });
+    const workers = Array.from({ length: Math.min(files.length, 4) }, worker);
+    try {
+      await Promise.all(workers);
+      checkCancelled();
+    } catch (err) {
+      stopped = true;
+      await Promise.allSettled(workers);
+      throw err;
+    }
+  } finally {
+    sftp.end();
+  }
+}
+
+async function deploy(input, siteDir, { onProgress, signal } = {}) {
   const cfg = normalizeConfig(input);
-  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
-  const emit = (payload) => {
-    try { onProgress(payload); } catch (_) { /* 回调异常不影响发布 */ }
-  };
-  const root = path.resolve(siteDir);
-  if (!fs.existsSync(path.join(root, 'index.html')) || !fs.existsSync(path.join(root, 'content.js'))) {
+  const { remoteDir, siteUrl } = cfg;
+  const files = fs.existsSync(siteDir) ? listSiteFiles(siteDir) : [];
+  if (!['index.html', 'content.js'].every(name => files.some(f => f.rel === name))) {
     throw new DeployError('本地站点文件不完整（缺少 index.html 或 content.js），无法发布。', 'local');
   }
-  const files = listSiteFiles(root);
-  if (!files.length) throw new DeployError('本地站点目录是空的，无法发布。', 'local');
-  const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
-
-  let conn = null;
-  let releaseName = '';
-  let remoteRelease = '';
-  let switched = false;
-  let previousTarget = null;
-  let sftp = null;
-  const warnings = [];
-
+  const bytes = files.reduce((sum, file) => sum + file.size, 0);
+  const progress = (stage, percent, message, details) => {
+    try { onProgress?.({ stage, percent, message, ...details }); } catch (_) { /* 界面异常不影响发布 */ }
+  };
+  let conn, staging, online = false;
   try {
-    /* 1. 连接 */
-    emit({ stage: 'connect', percent: 2, message: `正在连接服务器 ${cfg.host}:${cfg.port}……` });
+    progress('connect', 2, `正在连接服务器 ${cfg.host}:${cfg.port}……`);
     conn = await connect(cfg);
-    emit({ stage: 'connect', percent: 6, message: '已连接服务器。' });
+    progress('connect', 6, '已连接服务器。');
+    progress('check', 8, '正在检查服务器上的网站目录……');
+    const { currentTarget, error } = await inspectRemoteTarget(conn, remoteDir);
+    if (error) throw new DeployError(error, 'check');
+    progress('check', 10, '网站目录检查通过。');
 
-    const B = cfg.remoteDir;
-
-    /* 2. 检查远端目录与 current 状态 */
-    emit({ stage: 'check', percent: 8, message: '正在检查服务器上的网站目录……' });
-    let res = await exec(
-      conn,
-      `if [ -d ${quote(B)} ]; then echo ISDIR; elif [ -f ${quote(B)} ]; then echo ISFILE; else mkdir -p ${quote(B)} && echo CREATED || echo MKDIR_FAILED; fi`
-    );
-    const dirState = res.stdout.trim();
-    if (dirState === 'ISFILE') {
-      throw new DeployError(`服务器上的 ${B} 是一个文件而不是文件夹，无法作为网站目录。请更换目录，例如 /var/www/maozi-blog。`, 'check');
+    const dir = remoteDir + '/releases/.upload-' + randomUUID();
+    if ((await exec(conn, 'mkdir ' + quote(dir))).code !== 0) {
+      throw new DeployError('无法创建暂存目录，请检查磁盘空间和写入权限。', 'prepare');
     }
-    if (dirState === 'MKDIR_FAILED' || res.code !== 0) {
-      throw new DeployError(
-        `无法创建或访问服务器目录 ${B}。请确认 SSH 用户对该位置有写入权限（例如把 /var/www/maozi-blog 的所有者设为该用户），或改用一个有权限的目录。`,
-        'check'
-      );
+    staging = dir;
+    progress('prepare', 12, '已准备新版本暂存目录。');
+    await upload(conn, staging, files, bytes, progress, signal);
+    progress('upload', 82, `已上传 ${files.length} 个文件，正在设置文件权限……`);
+    if ((await exec(conn, 'chmod -R u+rwX,go+rX ' + quote(staging))).code !== 0) {
+      throw new DeployError('设置文件权限失败，原有线上版本没有被改动。', 'chmod');
     }
-
-    res = await exec(
-      conn,
-      `mkdir -p ${quote(B + '/releases')} 2>/dev/null && [ -w ${quote(B + '/releases')} ] && echo READY || echo NOWRITE; ` +
-        `if [ -L ${quote(B + '/current')} ]; then echo LINK; elif [ -d ${quote(B + '/current')} ] || [ -f ${quote(B + '/current')} ]; then echo NOTLINK; else echo ABSENT; fi; ` +
-        `if [ -L ${quote(B + '/current')} ]; then readlink ${quote(B + '/current')}; fi`
-    );
-    const lines = res.stdout.split('\n').map((s) => s.trim());
-    if (!lines.includes('READY')) {
-      throw new DeployError(
-        `没有权限在服务器目录 ${B} 中创建文件。请把 ${B} 的所有者设为 SSH 登录用户，或改用有写入权限的目录。`,
-        'check'
-      );
-    }
-    if (lines.includes('NOTLINK')) {
-      throw new DeployError(
-        `服务器上的 ${B}/current 已经存在，但它不是软件管理的版本链接。为了不破坏您原有的文件，本次发布已取消。请让服务器管理员备份并移走 ${B}/current 后重试，或改用其他网站目录。`,
-        'check'
-      );
-    }
-    const linkIndex = lines.indexOf('LINK');
-    if (linkIndex !== -1) {
-      const target = lines[linkIndex + 1] || '';
-      if (target) previousTarget = target;
-    }
-    emit({ stage: 'check', percent: 10, message: '网站目录检查通过。' });
-
-    /* 3. 准备版本目录 */
-    const baseName = stamp();
-    releaseName = baseName;
-    for (let i = 2; i < 100; i += 1) {
-      res = await exec(conn, `[ -e ${quote(B + '/releases/' + releaseName)} ] && echo EXISTS || echo FREE`);
-      if (res.stdout.trim() !== 'EXISTS') break;
-      releaseName = `${baseName}-${i}`;
-    }
-    remoteRelease = `${B}/releases/${releaseName}`;
-    res = await exec(conn, `mkdir -p ${quote(remoteRelease)} && echo OK || echo FAIL`);
-    if (res.stdout.trim() !== 'OK' || (res.code !== 0 && res.code !== undefined)) {
-      // 部分服务器 mkdir -p 成功但退出码读取异常时，以再次检查目录为准
-      res = await exec(conn, `[ -d ${quote(remoteRelease)} ] && echo OK || echo FAIL`);
-    }
-    if (res.stdout.trim() !== 'OK') {
-      throw new DeployError(`无法在服务器上创建版本目录 ${remoteRelease}，请检查磁盘空间和写入权限。`, 'prepare');
-    }
-    emit({ stage: 'prepare', percent: 12, message: `已准备新版本目录 releases/${releaseName}。` });
-
-    /* 4. 上传 */
-    sftp = await openSftp(conn);
-    const remoteDirs = new Set();
-    for (const file of files) {
-      const dir = path.posix.dirname(file.rel);
-      if (dir && dir !== '.') remoteDirs.add(dir);
-    }
-    for (const dir of [...remoteDirs].sort((a, b) => a.split('/').length - b.split('/').length)) {
-      await ensureRemoteDir(sftp, `${remoteRelease}/${dir}`);
-    }
-    emit({ stage: 'upload', percent: 14, message: `开始上传 ${files.length} 个文件……`, file: '', uploaded: 0, total: files.length });
-
-    let uploadedBytes = 0;
-    for (let i = 0; i < files.length; i += 1) {
-      const file = files[i];
-      const remotePath = `${remoteRelease}/${file.rel}`;
-      await new Promise((resolve, reject) => {
-        sftp.fastPut(file.abs, remotePath, { concurrency: 4, chunkSize: 32768 }, (err) => (err ? reject(err) : resolve()));
-      }).catch((err) => {
-        throw new DeployError(
-          `上传文件 ${file.rel} 失败：${friendlyError(err, cfg)} 线上旧版本没有被改动，可以稍后重试。`,
-          'upload',
-          err
-        );
-      });
-      uploadedBytes += file.size;
-      const percent = 14 + Math.round((uploadedBytes / Math.max(1, totalBytes)) * 66);
-      emit({
-        stage: 'upload',
-        percent,
-        message: `正在上传 ${file.rel}（${i + 1}/${files.length}）`,
-        file: file.rel,
-        uploaded: i + 1,
-        total: files.length,
-      });
-    }
-    emit({ stage: 'upload', percent: 82, message: `已上传 ${files.length} 个文件，正在设置文件权限……` });
-
-    /* 5. 权限 */
-    res = await exec(conn, `chmod -R u+rwX,go+rX ${quote(remoteRelease)} && echo CHMOD_OK || echo CHMOD_FAIL`);
-    if (!res.stdout.includes('CHMOD_OK')) {
-      throw new DeployError('设置新版本文件权限失败。线上旧版本没有被改动，可以稍后重试。', 'chmod');
-    }
-
-    /* 6. 原子切换 */
-    emit({ stage: 'switch', percent: 88, message: '正在切换到新版本……' });
-    res = await exec(conn, `ln -sfn ${quote('releases/' + releaseName)} ${quote(B + '/current')} && echo LINK_OK || echo LINK_FAIL`);
-    if (!res.stdout.includes('LINK_OK')) {
-      throw new DeployError('无法切换网站版本链接（可能没有权限）。线上旧版本没有被改动。', 'switch');
-    }
-    switched = true;
-
-    /* 7. 验证 */
-    res = await exec(
-      conn,
-      `if [ -L ${quote(B + '/current')} ] && [ -f ${quote(B + '/current/index.html')} ]; then echo VERIFY_OK; readlink ${quote(B + '/current')}; else echo VERIFY_FAIL; fi`
-    );
-    const verifyLines = res.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
-    if (!verifyLines.includes('VERIFY_OK')) {
-      // 回滚：优先恢复之前的链接；之前不存在则删除本次链接
-      let rollbackMsg = '';
-      if (previousTarget) {
-        const rb = await exec(conn, `ln -sfn ${quote(previousTarget)} ${quote(B + '/current')} && echo RB_OK || echo RB_FAIL`);
-        rollbackMsg = rb.stdout.includes('RB_OK') ? '已恢复到上一个版本。' : '自动恢复上一版本失败，请尽快联系服务器管理员。';
-      } else {
-        const rb = await exec(conn, `rm -f ${quote(B + '/current')} && echo RB_OK || echo RB_FAIL`);
-        rollbackMsg = rb.stdout.includes('RB_OK') ? '已撤销本次失败的上线。' : '撤销本次失败的链接时遇到问题，请尽快联系服务器管理员。';
-      }
-      throw new DeployError(`新版本切换后校验失败。${rollbackMsg}`, 'verify');
-    }
-    const actualTarget = verifyLines[verifyLines.indexOf('VERIFY_OK') + 1] || '';
-    if (actualTarget && actualTarget !== `releases/${releaseName}`) {
-      throw new DeployError(
-        `校验发现网站链接指向了意外的位置（${actualTarget}）。请让服务器管理员检查 ${B}/current。`,
-        'verify'
-      );
-    }
-    emit({ stage: 'verify', percent: 93, message: '新版本已上线并通过校验。' });
-
-    /* 8. 清理旧版本（保留最近 5 个） */
-    emit({ stage: 'cleanup', percent: 96, message: '正在清理旧版本（保留最近 5 个）……' });
-    try {
-      res = await exec(
-        conn,
-        `cd ${quote(B + '/releases')} && ls -1t | tail -n +${RELEASE_KEEP + 1} | while IFS= read -r d; do ` +
-          `if [ "$d" != ${quote(releaseName)} ] && [ -d "$d" ]; then rm -rf "$d" || exit 1; fi; done; echo CLEAN_DONE`
-      );
-      if (!res.stdout.includes('CLEAN_DONE')) warnings.push('旧版本清理没有完成（不影响网站访问）。');
-    } catch (_) {
-      warnings.push('旧版本清理失败（不影响网站访问）。');
-    }
-
-    /* 9. 从本机检查网站地址（仅提示，不影响已完成的发布） */
-    emit({ stage: 'sitecheck', percent: 98, message: '服务器上的新版本已上线，正在检查网站地址是否可访问……' });
-    const siteCheck = await checkWebsite(cfg.siteUrl);
+    progress('switch', 88, '正在切换到新版本……');
+    if (signal?.aborted) throw new DeployError('已取消上传，原有线上版本没有被改动。', 'upload');
+    const { release, warning } = await switchRelease(conn, remoteDir, currentTarget, stamp(), staging);
+    online = true;
+    staging = null;
+    progress('verify', 93, '新版本已上线并通过校验。');
+    progress('cleanup', 96, `已检查旧版本（保留最近 ${RELEASE_KEEP} 个）。`);
+    const warnings = warning ? ['旧版本清理没有完成（不影响网站访问）。'] : [];
+    progress('sitecheck', 98, '服务器上的新版本已上线，正在检查网站地址是否可访问……');
+    const siteCheck = await checkWebsite(siteUrl);
     const checks = [
       { key: 'upload', label: '站点文件已上传', ok: true, detail: `${files.length} 个文件` },
-      { key: 'link', label: '线上版本已切换', ok: true, detail: `current → releases/${releaseName}` },
+      { key: 'link', label: '线上版本已切换', ok: true, detail: `current → releases/${release}` },
       { key: 'index', label: '首页文件校验', ok: true, detail: 'current/index.html 存在且版本链接一致' },
-      {
-        key: 'site',
-        label: '网站地址访问',
-        ok: siteCheck.checked ? Boolean(siteCheck.ok) : null,
-        detail: siteCheck.message,
-      },
+      { key: 'site', label: '网站地址访问', ok: siteCheck.ok, detail: siteCheck.message },
     ];
-    emit({
-      stage: 'done',
-      percent: 100,
-      message: '发布成功！',
-      release: releaseName,
-      url: cfg.siteUrl || '',
-      siteCheck,
-    });
+    progress('done', 100, '发布成功！', { release, url: siteUrl, siteCheck });
     return {
-      ok: true,
-      release: releaseName,
-      remoteDir: B,
-      url: cfg.siteUrl || '',
-      files: files.length,
-      bytes: totalBytes,
-      keptReleases: RELEASE_KEEP,
-      warnings,
-      checks,
-      siteCheck,
+      ok: true, release, remoteDir, url: siteUrl, files: files.length, bytes,
+      keptReleases: RELEASE_KEEP, warnings, checks, siteCheck,
     };
   } catch (err) {
-    // 切换前失败：尽量清理本次未完成的目录，不影响线上
-    if (sftp) { try { sftp.end(); } catch (_) { /* noop */ } }
-    if (conn && !switched && remoteRelease) {
-      try {
-        await exec(conn, `rm -rf ${quote(remoteRelease)} 2>/dev/null; true`);
-      } catch (_) { /* noop */ }
-    }
-    const stageLabel = {
-      connect: '连接服务器',
-      check: '检查服务器目录',
-      prepare: '准备版本目录',
-      upload: '上传文件',
-      chmod: '设置文件权限',
-      switch: '切换网站版本',
-      verify: '校验上线结果',
-      cleanup: '清理旧版本',
-      sitecheck: '检查网站地址',
-      local: '检查本地文件',
-      validate: '检查配置',
-    }[err.stage] || '';
+    // 只清理自己成功创建的隐藏暂存目录。最终版本名可能已经上线，不能按版本号删除。
+    if (staging) await exec(conn, 'rm -rf ' + quote(staging)).catch(() => {});
     const message = err instanceof DeployError ? err.message : friendlyError(err, cfg);
     const wrapped = new DeployError(message, err.stage || 'deploy', err);
-    wrapped.stageLabel = stageLabel;
-    wrapped.online = switched;
-    emit({ stage: 'error', percent: 0, message: message, online: switched, error: message });
+    wrapped.online = online;
+    wrapped.stageLabel = {
+      connect: '连接服务器', check: '检查服务器目录', prepare: '准备版本目录',
+      upload: '上传文件', chmod: '设置文件权限', switch: '切换网站版本', verify: '校验上线结果',
+      cleanup: '清理旧版本', sitecheck: '检查网站地址', local: '检查本地文件', validate: '检查配置',
+    }[err.stage] || '';
+    progress('error', 0, message, { online, error: message });
     throw wrapped;
   } finally {
-    if (sftp) { try { sftp.end(); } catch (_) { /* noop */ } }
-    if (conn) closeConnection(conn);
+    conn?.end();
   }
 }
 

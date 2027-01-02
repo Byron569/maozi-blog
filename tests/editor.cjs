@@ -170,7 +170,7 @@ async function main() {
         webPreferences:{sandbox:true, nodeIntegration:false, contextIsolation:true},
       });
       const url = globalThis.externalPreview;
-      if (!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(url)) throw Error('预览地址异常');
+      if (!/^http:\/\/127\.0\.0\.1:\d+\/[a-f0-9]{48}\/$/.test(url)) throw Error('预览地址异常');
       const collect = () => view.webContents.executeJavaScript(`(async () => {
         await document.querySelector('.profile-photo').decode();
         return [document.documentElement.dataset.theme, document.querySelectorAll('#stories h3')[1].textContent];

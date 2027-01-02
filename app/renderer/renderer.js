@@ -20,15 +20,33 @@
     'roll-06.webp', 'roll-07.webp', 'roll-08.webp', 'roll-09.webp', 'roll-10.webp',
   ]);
 
-  /* 与主进程保持一致的长度限制 */
-  const LIMITS = {
-    site: { name: 30, brandEn: 60, tagline: 80, seoTitle: 120, seoDescription: 300, email: 120, wechat: 60, city: 60, booking: 120, copyright: 60 },
-    hero: { kicker: 80, topRight: 120, role: 80, titleEn: 80, titleCn: 40, lede: 400 },
-    work: { title: 40, titleEn: 60, category: 80, location: 40, year: 20, frames: 20, excerpt: 300, story: 5000, quote: 200, credit: 400 },
-    frame: { caption: 60, location: 40, meta: 80 },
-    about: { title: 300, lead: 400, body: 3000, signature: 40, signatureEn: 60 },
-    note: { category: 40, title: 40, meta: 80, excerpt: 300, body: 5000, quote: 200 },
-    contact: { lede: 600 },
+  // 同一份字段定义用于生成表单、创建条目和搜索。
+  const fields = {
+    work: [
+      ['title', '作品标题'],
+      ['titleEn', '英文标题（可留空）'],
+      ['category', '分类', { hint: '例如「插画」「校园活动」或「旅行记录」。' }],
+      ['location', '地点（可留空）', { hint: '例如「福建 · 平潭」。' }],
+      ['year', '年份', { hint: '例如 2026。', placeholder: '2026' }],
+      ['frames', '作品数量（可留空）', { hint: '例如「3 幅」「12 帧」或「1 册」。', placeholder: '12 帧' }],
+      ['excerpt', '首页摘要', { rows: 2, hint: '显示在首页作品列表里的简短介绍，建议 30–70 字。' }],
+      ['story', '作品故事（正文）', { rows: 9, hint: '访客点开作品后阅读的完整故事，空一行表示分段。' }],
+      ['quote', '引言（可留空）', { wide: true, hint: '单独高亮显示的一句话，不需要就留空。' }],
+      ['credit', '制作信息（可留空）', { rows: 2, hint: '每行一条，例如「作者 / 小林」。' }],
+    ],
+    note: [
+      ['category', '分类标签', { hint: '显示在卡片和文章顶部的小字，例如「读书笔记」。' }],
+      ['title', '标题'],
+      ['meta', '作者 / 日期等信息', { wide: true, hint: '标签之间用「·」分隔，例如「小林 · 2026.11 · 平潭」。' }],
+      ['excerpt', '首页摘要', { rows: 2, hint: '显示在手记卡片上，建议 30–70 字。' }],
+      ['body', '正文', { rows: 8, hint: '空一行表示分段。' }],
+      ['quote', '引言（可留空）', { wide: true, hint: '文章中间会单独高亮显示的一句话，不需要就留空。' }],
+    ],
+    frame: [
+      ['caption', '图片说明', { wide: true }],
+      ['location', '地点（放大时显示）'],
+      ['meta', '补充信息（放大时显示）', { placeholder: '例如 春天 · 2026' }],
+    ],
   };
 
   const TABS = {
@@ -90,11 +108,9 @@
 
   /* ---------------- 运行状态 ---------------- */
   let state = null;
-  let info = null;
   let currentTab = 'design';
   let designer;
-  let selectedWork = 0;
-  let selectedNote = 0;
+  const selected = { work: 0, note: 0 };
   let framePage = 0;
   const FRAMES_PER_PAGE = 10;
   const COLLECTION_MAX = { work: 48, gallery: 8, frame: 60, note: 100 };
@@ -113,17 +129,11 @@
 
   let config = null;
   let testPassed = false;
-  let testing = false;
-  let savingConfig = false;
-  let deploying = false;
+  let serverOperation = '';
   let convertingHeic = false;
 
   let deployLogLines = [];
   const fieldErrors = new Map();
-  let backupList = [];
-  let releaseList = [];
-  let releaseCurrent = '';
-  let releaseCurrentState = 'absent';
 
   /* ---------------- 小工具 ---------------- */
   const pad = (n) => String(n).padStart(2, '0');
@@ -136,26 +146,33 @@
     }[ch]));
   }
 
-  function pathKeys(pathStr) {
-    return String(pathStr).split('.').map((seg, index) => (index > 0 && /^\d+$/.test(seg) ? Number(seg) : seg));
+  const getByPath = (root, path) => path.split('.').reduce((obj, key) => obj?.[key], root);
+  function setByPath(root, path, value) {
+    const last = path.lastIndexOf('.');
+    const parent = getByPath(root, path.slice(0, last));
+    const key = path.slice(last + 1);
+    if (!parent || !Object.hasOwn(parent, key)) throw new Error('内容路径无效：' + path);
+    parent[key] = value;
   }
-  function getByPath(root, pathStr) {
-    let cur = root;
-    for (const key of pathKeys(pathStr)) {
-      if (cur == null) return undefined;
-      cur = cur[key];
+
+  // IPC 业务错误和进程通信错误统一回到同一条用户提示路径。
+  async function request(method, ...args) {
+    try {
+      return await api[method](...args) ?? { ok: false, error: '未收到响应' };
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
     }
-    return cur;
   }
-  function setByPath(root, pathStr, value) {
-    const keys = pathKeys(pathStr);
-    let cur = root;
-    for (let i = 0; i < keys.length - 1; i += 1) {
-      cur = cur[keys[i]];
-      if (cur == null) throw new Error('内容路径无效：' + pathStr);
-    }
-    cur[keys[keys.length - 1]] = value;
-  }
+
+  const inlineStatus = selector => (text, kind) => {
+    const el = $(selector);
+    el.textContent = text || '';
+    el.className = 'inline-status' + (kind ? ' is-' + kind : '');
+  };
+  const setConfigStatus = inlineStatus('#config-status');
+  const setTestResult = inlineStatus('#test-result');
+  const setBackupStatus = inlineStatus('#backup-status');
+  const setReleaseStatus = inlineStatus('#release-status');
 
   function showToast(message, type = 'info', duration = 3800) {
     const wrap = $('#toasts');
@@ -190,88 +207,60 @@
     }
   }
 
-  function clearSaveTimer() {
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-    }
-  }
-
   function markDirty(delay = 500) {
     revision += 1;
     lastSaveError = '';
     setStatus('saving');
-    clearSaveTimer();
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      flushSave();
-    }, delay);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, delay);
   }
 
   /* 字段级错误提示：在输入框旁显示原因并把输入框标红，同时保留顶栏摘要 */
-  function findFieldElement(pathStr) {
-    return $$('#panels [data-path]').find((el) => el.dataset.path === pathStr) || null;
-  }
-  function setFieldError(pathStr, message) {
-    const control = findFieldElement(pathStr);
+  const findFieldElement = path => $(`#panels [data-path="${CSS.escape(path)}"]`);
+  function clearFieldError(path) {
+    fieldErrors.delete(path);
+    const control = findFieldElement(path);
     if (!control) return;
-    control.classList.add('is-field-error');
-    control.setAttribute('aria-invalid', 'true');
-    let err = Array.from(control.parentElement.querySelectorAll('.field-error')).find((el) => el.dataset.errorFor === pathStr);
-    if (!err) {
-      err = document.createElement('p');
-      err.className = 'field-error';
-      err.dataset.errorFor = pathStr;
-      err.setAttribute('role', 'alert');
-      control.insertAdjacentElement('afterend', err);
-    }
-    err.textContent = message;
+    control.classList.remove('is-field-error');
+    control.removeAttribute('aria-invalid');
+    control.closest('.field').querySelector('.field-error')?.remove();
   }
-  function clearFieldError(pathStr) {
-    fieldErrors.delete(pathStr);
-    for (const control of $$('#panels [data-path]')) {
-      if (control.dataset.path !== pathStr) continue;
-      control.classList.remove('is-field-error');
-      control.removeAttribute('aria-invalid');
-      const parent = control.parentElement;
-      if (parent) {
-        for (const err of Array.from(parent.querySelectorAll('.field-error'))) {
-          if (err.dataset.errorFor === pathStr) err.remove();
-        }
-      }
-    }
-    for (const err of $$('#panels .field-error')) {
-      if (err.dataset.errorFor === pathStr) err.remove();
-    }
-  }
+
   function applyFieldErrors() {
-    for (const [pathStr, message] of fieldErrors) setFieldError(pathStr, message);
-  }
-  function syncFieldErrors(issues) {
-    const next = new Map(issues.map((issue) => [issue.path, issue.message || `请填写${issue.label}。`]));
-    for (const pathStr of [...fieldErrors.keys()]) {
-      if (!next.has(pathStr)) clearFieldError(pathStr);
+    if (!fieldErrors.size) return;
+    // 只扫描当前挂载的控件，未展开的作品与手记在切换条目时再标记。
+    for (const control of $$('#panels [data-path]')) {
+      const path = control.dataset.path;
+      if (!fieldErrors.has(path)) continue;
+      control.classList.add('is-field-error');
+      control.setAttribute('aria-invalid', 'true');
+      let err = $('.field-error', control.closest('.field'));
+      if (!err) {
+        err = document.createElement('p');
+        err.className = 'field-error';
+        err.dataset.errorFor = path;
+        err.setAttribute('role', 'alert');
+        control.insertAdjacentElement('afterend', err);
+      }
+      err.textContent = fieldErrors.get(path);
     }
-    for (const [pathStr, message] of next) {
-      fieldErrors.set(pathStr, message);
-      setFieldError(pathStr, message);
-    }
   }
-  function clearAllFieldErrors() {
-    for (const pathStr of [...fieldErrors.keys()]) clearFieldError(pathStr);
+
+  function syncFieldErrors(issues = []) {
+    if (!issues.length && !fieldErrors.size) return;
+    for (const el of $$('#panels [data-path].is-field-error')) {
+      if (fieldErrors.has(el.dataset.path)) clearFieldError(el.dataset.path);
+    }
     fieldErrors.clear();
-    for (const err of $$('#panels .field-error')) err.remove();
-    for (const control of $$('#panels .is-field-error')) {
-      control.classList.remove('is-field-error');
-      control.removeAttribute('aria-invalid');
-    }
+    for (const {path, label, message} of issues) fieldErrors.set(path, message || `请填写${label}。`);
+    applyFieldErrors();
   }
 
   /* 必填项 / 格式暂时不合格时，不向主进程发送注定失败的内容，而是给出温和提示 */
   function preSaveProblem(content) {
     const empty = (v) => typeof v !== 'string' || v.trim() === '';
     const issues = [];
-    const missing = (path, label) => { if (getByPath(content, path) === undefined || empty(getByPath(content, path))) issues.push({ path, label, message: '' }); };
+    const missing = (path, label) => { if (empty(getByPath(content, path))) issues.push({ path, label, message: '' }); };
     missing('site.name', '站点名称');
     if (empty(content.hero.titleEn) && empty(content.hero.titleCn)) {
       issues.push({path: 'hero.titleEn', message: '首屏标题请至少保留一行。'});
@@ -450,6 +439,7 @@
   }
 
   function updateDemoBanner() {
+    $('#draft-name').textContent = state ? (window.BlogRoles[state.design?.theme]?.title || '图文博客') + '草稿' : '';
     const banner = $('#demo-banner');
     if (!banner) return;
     if (!state) {
@@ -474,62 +464,40 @@
     banner.appendChild(detail);
   }
 
-  /* 保存当前 state 到主进程；并发调用会排队，保存期间的新修改会在下一轮继续保存。 */
-  async function flushSave() {
-    clearSaveTimer();
-    if (!state) return false;
-    // 等待正在进行的保存（同时避免重复进行）
-    while (true) {
-      if (savingPromise) {
-        await savingPromise.catch(() => {});
-      }
-      if (revision === savedRevision) {
-        if (!lastSaveError) setStatus('saved');
-        return true;
-      }
-      const targetRev = revision;
-      let snapshot;
-      try {
-        snapshot = JSON.parse(JSON.stringify(state));
-      } catch (err) {
-        lastSaveError = '内容无法序列化';
-        setStatus('error', lastSaveError);
-        return false;
-      }
-      const problem = preSaveProblem(snapshot);
+  // 自动保存、失焦、预览和关窗共用同一次写入。期间的新版本由同一个循环接着写。
+  function flushSave() {
+    clearTimeout(saveTimer);
+    if (!state) return Promise.resolve(false);
+    if (!savingPromise) savingPromise = saveChanges().finally(() => { savingPromise = null; });
+    return savingPromise;
+  }
+
+  async function saveChanges() {
+    while (revision !== savedRevision) {
+      const target = revision;
+      const problem = preSaveProblem(state);
+      syncFieldErrors(problem?.issues);
       if (problem) {
         lastSaveError = problem.message;
-        syncFieldErrors(problem.issues);
-        setStatus('pending', problem.message);
+        setStatus('pending', lastSaveError);
         return false;
       }
-      syncFieldErrors([]);
       setStatus('saving');
-      const promise = (async () => {
-        try {
-          return await api.saveContent(snapshot);
-        } catch (err) {
-          return { ok: false, error: (err && err.message) || String(err) };
-        }
-      })();
-      savingPromise = promise;
-      const res = await promise;
-      savingPromise = null;
-      if (!res || res.ok === false) {
-        lastSaveError = (res && res.error) || '保存失败';
+      // Electron 的 IPC 会在调用时复制内容，无需再进行 JSON 编码与解析。
+      const result = await request('saveContent', state);
+      if (result.ok === false) {
+        if (revision !== target) continue;
+        lastSaveError = result.error || '保存失败';
         setStatus('error', lastSaveError);
         return false;
       }
-      savedRevision = Math.max(savedRevision, targetRev);
+      savedRevision = target;
       lastSavedAt = new Date();
       lastSaveError = '';
-      updateDemoBanner();
-      if (revision === savedRevision) {
-        setStatus('saved');
-        return true;
-      }
-      // 保存期间又有新修改，继续下一轮
+      if (revision === target) updateDemoBanner();
     }
+    setStatus('saved');
+    return true;
   }
 
   /* ---------------- 确认弹窗 ---------------- */
@@ -566,7 +534,7 @@
   /* ---------------- 图片槽位 ---------------- */
   const fileNameOf = (rel) => (typeof rel === 'string' && rel ? rel.split('/').pop() : '（无）');
 
-  function slotHTML({ pathStr, specKey, baseName, label, position, wide = false }) {
+  function slotHTML({ pathStr, specKey, baseName, label = SLOT_SPECS[specKey].label, position, wide = false }) {
     const spec = SLOT_SPECS[specKey];
     const current = getByPath(state, pathStr) || '';
     const where = position || spec.position;
@@ -589,48 +557,30 @@
   async function loadSlotImage(slotEl) {
     if (!state || !slotEl || !slotEl.isConnected) return;
     const img = $('[data-slot-img]', slotEl);
-    if (!img) return;
-    const rel = getByPath(state, slotEl.dataset.slotPath);
-    const fileEl = $('[data-slot-file]', slotEl);
-    if (fileEl) fileEl.textContent = '当前图片：' + fileNameOf(rel);
+    const path = slotEl.dataset.slotPath;
+    const rel = getByPath(state, path);
+    const file = $('[data-slot-file]', slotEl);
+    file.textContent = '当前图片：' + fileNameOf(rel);
     img.dataset.loaded = '0';
-    img.removeAttribute('data-missing');
+    delete img.dataset.missing;
     img.src = FALLBACK_SVG;
-    if (typeof rel !== 'string' || !rel) {
-      img.dataset.loaded = '1';
+    const result = rel && await request('readImage', rel);
+    if (!slotEl.isConnected || getByPath(state, path) !== rel) return;
+    img.dataset.loaded = '1';
+    if (result?.dataUrl) img.src = result.dataUrl;
+    else {
       img.dataset.missing = '1';
-      return;
+      if (rel) file.textContent += '（文件缺失，请点击更换图片）';
     }
-    let res = null;
-    try { res = await api.readImage(rel); } catch (_) { res = null; }
-    if (!slotEl.isConnected) return;
-    if (res && res.ok !== false && res.dataUrl) {
-      img.src = res.dataUrl;
-      img.dataset.loaded = '1';
-    } else {
-      img.src = FALLBACK_SVG;
-      img.dataset.loaded = '1';
-      img.dataset.missing = '1';
-      if (fileEl) fileEl.textContent = '当前图片：' + fileNameOf(rel) + '（文件缺失，请点击更换图片）';
-    }
-  }
-
-  function updateSlotThumb(pathStr, newPath) {
-    $$('[data-slot]').forEach((slotEl) => {
-      if (slotEl.dataset.slotPath !== pathStr) return;
-      const fileEl = $('[data-slot-file]', slotEl);
-      if (fileEl) fileEl.textContent = '当前图片：' + fileNameOf(newPath);
-      loadSlotImage(slotEl);
-    });
   }
 
   /* ---------------- 表单字段生成 ---------------- */
-  function fieldHTML(pathStr, label, max, { multiline = false, rows = 3, hint = '', wide = false, placeholder = '' } = {}) {
+  function fieldHTML(pathStr, label, max, { rows = 0, hint = '', wide = !!rows, placeholder = '' } = {}) {
     const id = 'f-' + pathStr.replace(/\./g, '-');
     const value = getByPath(state, pathStr);
     const val = value == null ? '' : String(value);
     const common = `id="${id}" data-path="${escapeHtml(pathStr)}" maxlength="${max}" autocomplete="off"${placeholder ? ` placeholder="${escapeHtml(placeholder)}"` : ''}`;
-    const control = multiline
+    const control = rows
       ? `<textarea ${common} rows="${rows}">${escapeHtml(val)}</textarea>`
       : `<input type="text" ${common} value="${escapeHtml(val)}">`;
     return `<div class="field${wide ? ' field--wide' : ''}"><label for="${id}">${escapeHtml(label)}</label>${control}${hint ? `<p class="hint">${escapeHtml(hint)}</p>` : ''}</div>`;
@@ -668,19 +618,31 @@
 
   /* ---------------- 首页首屏 / 关于我 静态槽位 ---------------- */
   function renderStaticSlots() {
-    const heroSpec = SLOT_SPECS['hero.image'];
-    $('#hero-image-slot').innerHTML = slotHTML({
-      pathStr: 'hero.image', specKey: 'hero.image', baseName: 'hero', label: heroSpec.label, wide: true,
-    });
-    const aboutSpec = SLOT_SPECS['about.portrait'];
-    $('#about-image-slot').innerHTML = slotHTML({
-      pathStr: 'about.portrait', specKey: 'about.portrait', baseName: 'about', label: aboutSpec.label, wide: true,
-    });
-    wireSlots($('#hero-image-slot'));
-    wireSlots($('#about-image-slot'));
+    for (const pathStr of ['hero.image', 'about.portrait']) {
+      const baseName = pathStr.split('.')[0];
+      const slot = $('#' + baseName + '-image-slot');
+      slot.innerHTML = slotHTML({ pathStr, specKey: pathStr, baseName, wide: true });
+      wireSlots(slot);
+    }
   }
 
-  /* 左栏搜索只筛选列表，不会关闭正在编辑的内容。 */
+  function collectionFields(kind, i) {
+    const limits = window.BlogDesign.limits[kind];
+    return fields[kind].map(([key, label, options]) =>
+      fieldHTML(`${kind}s.${i}.${key}`, label, limits[key], options)).join('');
+  }
+
+  // 缓存小写文本，每次编辑只失效变更条目；每个字段仍独立匹配。
+  const searchCache = new WeakMap();
+  function matchesQuery(kind, item, query) {
+    if (!query) return true;
+    if (!searchCache.has(item)) {
+      const texts = fields[kind].filter(([key]) => key !== 'frames').map(([key]) => item[key].toLowerCase());
+      searchCache.set(item, texts);
+    }
+    return searchCache.get(item).some(value => value.includes(query));
+  }
+
   function filterList(kind) {
     const items = state[kind + 's'];
     const list = $('#' + kind + 's-list-admin');
@@ -688,8 +650,7 @@
     let matches = 0;
     for (const row of $$('.list-item', list)) {
       const item = items[Number(row.dataset.index)];
-      row.hidden = !!query && !['title', 'titleEn', 'category', 'excerpt', 'meta', 'location', 'year', 'story', 'body', 'quote', 'credit']
-        .some((key) => typeof item[key] === 'string' && item[key].toLowerCase().includes(query));
+      row.hidden = !matchesQuery(kind, item, query);
       if (!row.hidden) matches += 1;
     }
     $('.no-matches', list).hidden = !items.length || !!matches;
@@ -746,7 +707,7 @@
 
   function renderGallery() {
     const wrap = $('#work-gallery');
-    const work = state.works[selectedWork];
+    const work = state.works[selected.work];
     const count = work.gallery.length;
     wrap.innerHTML = `<div class="gallery-head">
       <h3>内页图 <span class="count">${count} / ${COLLECTION_MAX.gallery}　·　1000 × 1250 像素</span></h3>
@@ -759,7 +720,7 @@
     const slots = work.gallery.map((_, i) => {
       const label = `内页图 ${pad(i + 1)}`;
       const slot = slotHTML({
-        pathStr: `works.${selectedWork}.gallery.${i}`, specKey: 'works.gallery',
+        pathStr: `works.${selected.work}.gallery.${i}`, specKey: 'works.gallery',
         baseName: `work-${work.id}-pic${i + 1}`, label,
       });
       return `<div class="gallery-card">${slot}${collectionActions('gallery', i, count)}</div>`;
@@ -768,48 +729,46 @@
     wireSlots(wrap);
   }
 
-  /* ---------------- 作品集 ---------------- */
-  function renderWorks() {
-    if (!state) return;
-    const works = state.works;
-    selectedWork = clamp(selectedWork, 0, works.length - 1);
-    renderList('work', selectedWork);
-    const editor = $('#work-editor');
-    const i = selectedWork;
-    const w = works[i];
-    if (!w) {
-      editor.innerHTML = emptyCollection('work', '写一段项目介绍，选一张封面，就可以展示你的第一件作品。');
+  function renderEntry(kind, index = selected[kind]) {
+    const items = collectionItems(kind);
+    const i = selected[kind] = clamp(index, 0, Math.max(0, items.length - 1));
+    const item = items[i];
+    const label = COLLECTION_LABEL[kind];
+    const editor = $('#' + kind + '-editor');
+    const work = kind === 'work';
+    renderList(kind, i);
+    if (!item) {
+      editor.innerHTML = emptyCollection(kind, work
+        ? '写一段项目介绍，选一张封面，就可以展示你的第一件作品。'
+        : '从一件今天想记住的小事开始，写下第一篇手记。');
       return;
     }
-    const title = w.title || '未命名作品';
+    const specKey = work ? 'works.cover' : 'notes.image';
+    const image = slotHTML({
+      pathStr: specKey.replace('.', '.' + i + '.'), specKey,
+      baseName: work ? `work-${item.id}-cover` : `note-${item.id}`,
+    });
     editor.innerHTML = `
       <div class="editor-head">
         <div>
-          <p class="eyebrow">作品 ${pad(i + 1)} / ${pad(works.length)}</p>
-          <h2 id="work-editor-title">${escapeHtml(title)}</h2>
+          <p class="eyebrow">${label} ${pad(i + 1)} / ${pad(items.length)}</p>
+          <h2 id="${kind}-editor-title">${escapeHtml(item.title || '未命名' + label)}</h2>
         </div>
-        ${collectionActions('work', i, works.length)}
+        ${collectionActions(kind, i, items.length)}
       </div>
-      <h3 class="section-title">封面</h3>
-      <div class="slots">
-        ${slotHTML({ pathStr: `works.${i}.cover`, specKey: 'works.cover', baseName: `work-${w.id}-cover`, label: '作品封面图' })}
-      </div>
-      <div id="work-gallery"></div>
+      ${work ? `<h3 class="section-title">封面</h3><div class="slots">${image}</div><div id="work-gallery"></div>` : `
+        <div class="section-title note-image-head">
+          <h3>配图</h3>
+          <label id="note-image-option"><input type="checkbox" id="note-hide-image">这篇手记只显示文字</label>
+        </div>
+        <p class="hint" id="note-image-global" hidden>已为所有手记隐藏配图。关闭「外观与布局」中的全局设置后，可以逐篇选择。</p>
+        <p class="hint" id="note-image-hint" hidden>配图会保留在本地项目中，取消勾选即可恢复显示。</p>
+        <div class="slots" id="note-image-slot">${image}</div>`}
       <h3 class="section-title">文字</h3>
-      <div class="form-grid">
-        ${fieldHTML(`works.${i}.title`, '作品标题', LIMITS.work.title)}
-        ${fieldHTML(`works.${i}.titleEn`, '英文标题（可留空）', LIMITS.work.titleEn)}
-        ${fieldHTML(`works.${i}.category`, '分类', LIMITS.work.category, { hint: '例如「插画」「校园活动」或「旅行记录」。' })}
-        ${fieldHTML(`works.${i}.location`, '地点（可留空）', LIMITS.work.location, { hint: '例如「福建 · 平潭」。' })}
-        ${fieldHTML(`works.${i}.year`, '年份', LIMITS.work.year, { hint: '例如 2026。', placeholder: '2026' })}
-        ${fieldHTML(`works.${i}.frames`, '作品数量（可留空）', LIMITS.work.frames, { hint: '例如「3 幅」「12 帧」或「1 册」。', placeholder: '12 帧' })}
-        ${fieldHTML(`works.${i}.excerpt`, '首页摘要', LIMITS.work.excerpt, { multiline: true, rows: 2, wide: true, hint: '显示在首页作品列表里的简短介绍，建议 30–70 字。' })}
-        ${fieldHTML(`works.${i}.story`, '作品故事（正文）', LIMITS.work.story, { multiline: true, rows: 9, wide: true, hint: '访客点开作品后阅读的完整故事，空一行表示分段。' })}
-        ${fieldHTML(`works.${i}.quote`, '引言（可留空）', LIMITS.work.quote, { wide: true, hint: '单独高亮显示的一句话，不需要就留空。' })}
-        ${fieldHTML(`works.${i}.credit`, '制作信息（可留空）', LIMITS.work.credit, { multiline: true, rows: 2, wide: true, hint: '每行一条，例如「作者 / 小林」。' })}
-      </div>`;
+      <div class="form-grid">${collectionFields(kind, i)}</div>`;
     wireSlots(editor);
-    renderGallery();
+    if (work) renderGallery();
+    else syncNoteImageVisibility();
     applyFieldErrors();
     refreshCharCounters(editor);
   }
@@ -839,9 +798,7 @@
           <div class="frame-head"><h3>印相 ${n}</h3>${collectionActions('frame', i, count)}</div>
           ${slotHTML({ pathStr: `frames.${i}.image`, specKey: 'frames.image', baseName: `frame-${n}`, label: `印相墙第 ${n} 格图片` })}
           <div class="form-grid form-grid--compact">
-            ${fieldHTML(`frames.${i}.caption`, '图片说明', LIMITS.frame.caption, { wide: true })}
-            ${fieldHTML(`frames.${i}.location`, '地点（放大时显示）', LIMITS.frame.location)}
-            ${fieldHTML(`frames.${i}.meta`, '补充信息（放大时显示）', LIMITS.frame.meta, { placeholder: '例如 春天 · 2026' })}
+            ${collectionFields('frame', i)}
           </div>
         </div>`;
     }).join('');
@@ -852,7 +809,7 @@
 
   /* ---------------- 博客手记 ---------------- */
   function syncNoteImageVisibility() {
-    const note = state?.notes[selectedNote];
+    const note = state?.notes[selected.note];
     if (!note) return;
     const allText = !!state.design?.textNotes;
     $('#note-image-global').hidden = !allText;
@@ -862,62 +819,15 @@
     $('#note-image-hint').hidden = allText || !note.hideImage;
   }
 
-  function renderNotes() {
-    if (!state) return;
-    const notes = state.notes;
-    selectedNote = clamp(selectedNote, 0, notes.length - 1);
-    renderList('note', selectedNote);
-    const editor = $('#note-editor');
-    const i = selectedNote;
-    const n = notes[i];
-    if (!n) {
-      editor.innerHTML = emptyCollection('note', '从一件今天想记住的小事开始，写下第一篇手记。');
-      return;
-    }
-    const title = n.title || '未命名手记';
-    editor.innerHTML = `
-      <div class="editor-head">
-        <div>
-          <p class="eyebrow">手记 ${pad(i + 1)} / ${pad(notes.length)}</p>
-          <h2 id="note-editor-title">${escapeHtml(title)}</h2>
-        </div>
-        ${collectionActions('note', i, notes.length)}
-      </div>
-      <div class="section-title note-image-head">
-        <h3>配图</h3>
-        <label id="note-image-option"><input type="checkbox" id="note-hide-image">这篇手记只显示文字</label>
-      </div>
-      <p class="hint" id="note-image-global" hidden>已为所有手记隐藏配图。关闭「外观与布局」中的全局设置后，可以逐篇选择。</p>
-      <p class="hint" id="note-image-hint" hidden>配图会保留在本地项目中，取消勾选即可恢复显示。</p>
-      <div class="slots" id="note-image-slot">
-        ${slotHTML({ pathStr: `notes.${i}.image`, specKey: 'notes.image', baseName: `note-${n.id}`, label: '手记配图' })}
-      </div>
-      <h3 class="section-title">文字</h3>
-      <div class="form-grid">
-        ${fieldHTML(`notes.${i}.category`, '分类标签', LIMITS.note.category, { hint: '显示在卡片和文章顶部的小字，例如「读书笔记」。' })}
-        ${fieldHTML(`notes.${i}.title`, '标题', LIMITS.note.title)}
-        ${fieldHTML(`notes.${i}.meta`, '作者 / 日期等信息', LIMITS.note.meta, { wide: true, hint: '标签之间用「·」分隔，例如「小林 · 2026.11 · 平潭」。' })}
-        ${fieldHTML(`notes.${i}.excerpt`, '首页摘要', LIMITS.note.excerpt, { multiline: true, rows: 2, wide: true, hint: '显示在手记卡片上，建议 30–70 字。' })}
-        ${fieldHTML(`notes.${i}.body`, '正文', LIMITS.note.body, { multiline: true, rows: 8, wide: true, hint: '空一行表示分段。' })}
-        ${fieldHTML(`notes.${i}.quote`, '引言（可留空）', LIMITS.note.quote, { wide: true, hint: '文章中间会单独高亮显示的一句话，不需要就留空。' })}
-      </div>`;
-    syncNoteImageVisibility();
-    wireSlots(editor);
-    applyFieldErrors();
-    refreshCharCounters(editor);
-  }
-
   /* ---------------- 内容加载 / 恢复 ---------------- */
   function hydrateContent() {
     if (!state) return;
     state.design = window.BlogDesign.create(state.design);
-    clearAllFieldErrors();
+    syncFieldErrors();
     framePage = 0;
     $('#works-search').value = '';
     $('#notes-search').value = '';
-    selectedWork = clamp(selectedWork, 0, state.works.length - 1);
-    selectedNote = clamp(selectedNote, 0, state.notes.length - 1);
-    clearSaveTimer();
+    clearTimeout(saveTimer);
     revision = 0;
     savedRevision = 0;
     lastSaveError = '';
@@ -928,81 +838,57 @@
     renderStaticSlots();
     fillStaticInputs();
     refreshCharCounters();
-    renderWorks();
+    renderEntry('work');
     renderFrames();
-    renderNotes();
+    renderEntry('note');
     applyFieldErrors();
     updateDemoBanner();
     setStatus('saved');
   }
 
-  function showApp() {
-    $('#loading').hidden = true;
-    $('#fatal').hidden = true;
-    $('#panels').hidden = false;
-    $$('.tab').forEach((btn) => { btn.disabled = false; });
-    $('#btn-preview').disabled = false;
-    $('#btn-preview-mobile').disabled = false;
-    $('#btn-export').disabled = false;
-    document.documentElement.dataset.appState = 'ready';
+  function setAppState(status) {
+    const ready = status === 'ready';
+    document.documentElement.dataset.appState = status;
+    $('#loading').hidden = status !== 'loading';
+    $('#fatal').hidden = status !== 'fatal';
+    $('#panels').hidden = !ready;
+    for (const button of $$('.tab, #btn-preview, #btn-preview-mobile, #btn-export')) button.disabled = !ready;
   }
 
-  function showFatal(error, hasPreviousBackup) {
+  function showFatal(error) {
     state = null;
-    $('#loading').hidden = true;
+    setAppState('fatal');
     $('#start-blog').hidden = true;
-    $('#panels').hidden = true;
-    $('#fatal').hidden = false;
     $('#fatal-message').textContent = (error && error.error) || '读取内容文件失败。';
-    $$('.tab').forEach((btn) => { btn.disabled = true; });
-    $('#btn-preview').disabled = true;
-    $('#btn-preview-mobile').disabled = true;
-    $('#btn-export').disabled = true;
     $('#save-state').dataset.kind = 'error';
     $('#save-text').textContent = '内容未加载';
     $('#btn-retry-save').hidden = true;
-    $('#fatal-recover').disabled = !hasPreviousBackup;
+    $('#fatal-recover').disabled = !error.hasPreviousBackup;
     $('#fatal-history').setAttribute('aria-expanded', 'false');
     $('#fatal-backup-list').hidden = true;
     $('#fatal-backup-list').replaceChildren();
-    document.documentElement.dataset.appState = 'fatal';
   }
 
   async function loadEverything() {
     setStatus('idle', '正在读取内容…');
-    document.documentElement.dataset.appState = 'loading';
-    $$('.tab').forEach((btn) => { btn.disabled = true; });
-    $('#btn-preview').disabled = true;
-    $('#btn-preview-mobile').disabled = true;
-    $('#btn-export').disabled = true;
-    $('#loading').hidden = false;
-    $('#fatal').hidden = true;
-    $('#panels').hidden = true;
-
-    const [contentRes, configRes, infoRes] = await Promise.all([
-      api.loadContent().catch((err) => ({ ok: false, error: (err && err.message) || String(err) })),
-      api.loadConfig().catch((err) => ({ ok: false, error: (err && err.message) || String(err) })),
-      api.getAppInfo().catch(() => null),
+    setAppState('loading');
+    const [content, settings, info] = await Promise.all([
+      request('loadContent'), request('loadConfig'), request('getAppInfo'),
     ]);
-    info = infoRes && infoRes.ok !== false ? infoRes : null;
-    if (info) {
+    if (info.ok !== false) {
       $('#app-version').textContent = (info.isPackaged ? '版本 ' : '开发版 · ') + info.appVersion;
     }
-    if (configRes && configRes.config) {
-      applyConfig(configRes.config);
-    } else {
-      applyConfig(defaultConfig());
-      setConfigStatus('读取服务器设置失败：' + ((configRes && configRes.error) || '未知错误'), 'error');
-    }
+    applyConfig(settings.config);
+    if (!settings.config) setConfigStatus('读取服务器设置失败：' + (settings.error || '未知错误'), 'error');
+    if (!content.content || content.ok === false) return showFatal(content);
+    openContent(content.content);
+  }
 
-    if (!contentRes || contentRes.ok === false || !contentRes.content) {
-      showFatal(contentRes || { error: '读取内容文件失败。' }, Boolean(contentRes && contentRes.hasPreviousBackup));
-      return;
-    }
-    state = contentRes.content;
-    showApp();
+  function openContent(content, tab = currentTab) {
+    state = content;
+    setAppState('ready');
     hydrateContent();
-    selectTab(currentTab);
+    selectTab(tab);
   }
 
   /* ---------------- 列表操作 ---------------- */
@@ -1029,79 +915,36 @@
     } catch (_) { /* noop */ }
   }
 
-  function addWork() {
-    if (state.works.length >= COLLECTION_MAX.work) return;
-    state.works.push({
-      id: uniqueId('w'),
-      title: '未命名作品',
-      titleEn: '',
-      category: '',
-      location: '',
-      year: String(new Date().getFullYear()),
-      frames: '',
-      excerpt: '',
-      story: '',
-      quote: '',
-      credit: '',
-      cover: PLACEHOLDER_COVER,
-      gallery: [],
-    });
-    $('#works-search').value = '';
-    showCollectionItem('work', state.works.length - 1);
-    afterStructureChange();
-    focusField(`works.${selectedWork}.title`);
+  function newItem(kind) {
+    if (kind === 'gallery') return PLACEHOLDER_GALLERY;
+    const blank = Object.fromEntries(fields[kind].map(([key]) => [key, '']));
+    if (kind === 'frame') return { ...blank, image: PLACEHOLDER_GALLERY };
+    const entry = { ...blank, id: uniqueId(kind[0]), title: '未命名' + COLLECTION_LABEL[kind] };
+    return kind === 'work'
+      ? { ...entry, cover: PLACEHOLDER_COVER, gallery: [], year: String(new Date().getFullYear()) }
+      : { ...entry, image: PLACEHOLDER_GALLERY };
   }
 
-  function addNote() {
-    if (state.notes.length >= COLLECTION_MAX.note) return;
-    state.notes.push({
-      id: uniqueId('n'),
-      category: '',
-      title: '未命名手记',
-      meta: '',
-      excerpt: '',
-      body: '',
-      quote: '',
-      image: PLACEHOLDER_GALLERY,
-    });
-    $('#notes-search').value = '';
-    showCollectionItem('note', state.notes.length - 1);
+  function addItem(kind) {
+    const items = collectionItems(kind);
+    if (items.length >= COLLECTION_MAX[kind]) return;
+    const index = items.length;
+    items.push(newItem(kind));
+    if (Object.hasOwn(selected, kind)) $('#' + kind + 's-search').value = '';
+    showCollectionItem(kind, index);
     afterStructureChange();
-    focusField(`notes.${selectedNote}.title`);
+    if (kind === 'gallery') {
+      $('#work-gallery .gallery-card:last-child [data-change-image]').focus({ preventScroll: true });
+    } else focusField(`${kind}s.${index}.${kind === 'frame' ? 'caption' : 'title'}`);
   }
-
-  function addFrame() {
-    if (state.frames.length >= COLLECTION_MAX.frame) return;
-    state.frames.push({ image: PLACEHOLDER_GALLERY, caption: '', location: '', meta: '' });
-    const index = state.frames.length - 1;
-    showCollectionItem('frame', index);
-    afterStructureChange();
-    focusField(`frames.${index}.caption`);
-  }
-
-  function addGallery() {
-    const gallery = state.works[selectedWork].gallery;
-    if (gallery.length >= COLLECTION_MAX.gallery) return;
-    gallery.push(PLACEHOLDER_GALLERY);
-    showCollectionItem('gallery', gallery.length - 1);
-    afterStructureChange();
-    $('#work-gallery .gallery-card:last-child [data-change-image]').focus({ preventScroll: true });
-  }
-
-  const addItem = { work: addWork, note: addNote, frame: addFrame, gallery: addGallery };
 
   function collectionItems(kind) {
-    return kind === 'gallery' ? state.works[selectedWork].gallery : state[kind + 's'];
+    return kind === 'gallery' ? state.works[selected.work].gallery : state[kind + 's'];
   }
 
   function showCollectionItem(kind, index) {
-    if (kind === 'work') {
-      selectedWork = index;
-      renderWorks();
-    } else if (kind === 'note') {
-      selectedNote = index;
-      renderNotes();
-    } else if (kind === 'frame') {
+    if (Object.hasOwn(selected, kind)) renderEntry(kind, index);
+    else if (kind === 'frame') {
       framePage = Math.floor(index / FRAMES_PER_PAGE);
       renderFrames();
     } else {
@@ -1147,7 +990,7 @@
   /* ---------------- 内容输入事件 ---------------- */
   function handleContentInput(event) {
     if (!state) return;
-    const el = event.target && event.target.closest ? event.target.closest('[data-path]') : null;
+    const el = event.target.closest('[data-path]');
     if (!el) return;
     const pathStr = el.dataset.path;
     const value = el.value;
@@ -1167,34 +1010,19 @@
     if (pathStr.startsWith('design.profile.blocks.') && pathStr.includes('.items.') && pathStr.endsWith('.1')) {
       $('summary span', el.closest('details')).textContent = value || '新条目';
     }
-    const workMatch = pathStr.match(/^works\.(\d+)\.title$/);
-    if (workMatch) {
-      const idx = Number(workMatch[1]);
-      const listTitle = $(`#works-list-admin [data-index="${idx}"] .list-item-title`);
-      if (listTitle) {
-        listTitle.textContent = value || '未命名作品';
-        listTitle.closest('button').title = listTitle.textContent;
+    const entry = pathStr.match(/^(work|note)s\.(\d+)\.(\w+)$/);
+    if (entry) {
+      const [, kind, index, property] = entry;
+      const item = collectionItems(kind)[index];
+      searchCache.delete(item);
+      if (property === 'title') {
+        const title = value || '未命名' + COLLECTION_LABEL[kind];
+        const button = $(`#${kind}s-list-admin [data-index="${index}"]`);
+        button.title = $('.list-item-title', button).textContent = title;
+        if (+index === selected[kind]) $('#' + kind + '-editor-title').textContent = title;
       }
-      if (idx === selectedWork) {
-        const headTitle = $('#work-editor-title');
-        if (headTitle) headTitle.textContent = value || '未命名作品';
-      }
+      if ($('#' + kind + 's-search').value) filterList(kind);
     }
-    const noteMatch = pathStr.match(/^notes\.(\d+)\.title$/);
-    if (noteMatch) {
-      const idx = Number(noteMatch[1]);
-      const listTitle = $(`#notes-list-admin [data-index="${idx}"] .list-item-title`);
-      if (listTitle) {
-        listTitle.textContent = value || '未命名手记';
-        listTitle.closest('button').title = listTitle.textContent;
-      }
-      if (idx === selectedNote) {
-        const headTitle = $('#note-editor-title');
-        if (headTitle) headTitle.textContent = value || '未命名手记';
-      }
-    }
-    if (pathStr.startsWith('works.') && $('#works-search').value) filterList('work');
-    if (pathStr.startsWith('notes.') && $('#notes-search').value) filterList('note');
     if (fieldErrors.has(pathStr)) clearFieldError(pathStr);
     updateCharCounter(el);
     markDirty(500);
@@ -1205,7 +1033,7 @@
   let blockIndex = 0;
 
   async function switchProject(theme) {
-    if (!state || deploying || convertingHeic || crop) return;
+    if (!state || serverOperation === 'deploy' || convertingHeic || crop) return;
     const app = $('.app');
     if (app.inert) return;
     app.inert = true;
@@ -1245,7 +1073,7 @@
     $('#profile-extra').hidden = !role;
     $('#profile-extra').innerHTML = role ? `<h3 class="section-title">首屏信息卡</h3>
       <div class="form-grid">${fieldHTML('design.profile.panelTitle','标题',80,{wide:true})}
-      ${fieldHTML('design.profile.panel','内容（每行一项）',1200,{multiline:true,rows:7,wide:true})}</div>` : '';
+      ${fieldHTML('design.profile.panel','内容（每行一项）',1200,{rows:7})}</div>` : '';
   }
 
   function syncCoverMode() {
@@ -1287,7 +1115,7 @@
         ${fieldHTML('design.copy.nav-' + id,'导航名称',16)}
         ${fieldHTML('design.copy.sub-' + id,'栏目小字',24)}
         ${fieldHTML(prefix+'.title','栏目标题',120,{wide:true})}
-        ${fieldHTML(prefix+'.intro','栏目介绍',500,{multiline:true,rows:2,wide:true})}
+        ${fieldHTML(prefix+'.intro','栏目介绍',500,{rows:2})}
       </div></div>
       <div class="role-count"><h3>内容列表 <small>${block.items.length} / 36</small></h3>
         <button type="button" class="btn btn-small" data-block-action="add" ${block.items.length >= 36?'disabled':''}>＋ 新增条目</button></div>
@@ -1301,7 +1129,7 @@
             <button type="button" class="btn btn-small remove-item" data-block-action="delete">删除</button>
           </div>
           <div class="form-grid">${labels.map((name,j) => fieldHTML(path+'.'+j, name, 1000, {
-            wide:j===2 || j===3, multiline:j===2, rows:3, placeholder:placeholder[j-4] || '',
+            wide:j===2 || j===3, rows:j===2 ? 3 : 0, placeholder:placeholder[j-4] || '',
           })).join('')}</div>
           <p class="hint">网址请填写完整的 https:// 或 http:// 链接。无效或留空的链接不会显示。</p>
           <div class="slots">${slotHTML({pathStr:path+'.8',specKey:'profile.image',baseName:'profile-'+d.theme+'-'+blockIndex+'-'+i})}</div>
@@ -1388,20 +1216,9 @@
   const fileInput = $('#file-input');
   const cropCanvas = $('#crop-canvas');
 
-  function requestImageChange(slotEl) {
-    if (!state) return;
-    const specKey = slotEl.dataset.spec;
-    if (!SLOT_SPECS[specKey]) { showToast('未知的图片位置。', 'error'); return; }
-    fileRequest = {
-      slotEl,
-      pathStr: slotEl.dataset.slotPath,
-      baseName: slotEl.dataset.baseName,
-      specKey,
-      label: slotEl.dataset.label || SLOT_SPECS[specKey].label,
-      position: slotEl.dataset.position || SLOT_SPECS[specKey].position,
-    };
-    fileInput.value = '';
-    fileInput.click();
+  function imageRequest(slotEl) {
+    const { spec: specKey, slotPath: pathStr, baseName, label, position } = slotEl.dataset;
+    return { slotEl, pathStr, baseName, specKey, label, position };
   }
 
   function isHeicFile(file) {
@@ -1480,42 +1297,33 @@
     await processPickedFile(file, req);
   }
 
-  function cropMinScale() {
-    if (!crop) return 1;
-    return Math.max(cropCanvas.width / crop.img.naturalWidth, cropCanvas.height / crop.img.naturalHeight);
-  }
+  // 中心坐标使用旋转后的原图像素。预览和导出采用同一组裁剪边界，
+  // 只改变最终绘制尺寸，旋转时不再创建全分辨率中间图片。
   function cropScale() {
-    return cropMinScale() * crop.zoom;
+    return Math.max(crop.spec.w / crop.width, crop.spec.h / crop.height) * crop.zoom;
   }
-  function clampCrop() {
-    if (!crop) return;
-    const s = cropScale();
-    const halfW = cropCanvas.width / (2 * s);
-    const halfH = cropCanvas.height / (2 * s);
-    const iw = crop.img.naturalWidth;
-    const ih = crop.img.naturalHeight;
-    if (!Number.isFinite(crop.cx)) crop.cx = iw / 2;
-    if (!Number.isFinite(crop.cy)) crop.cy = ih / 2;
-    crop.cx = Math.min(Math.max(crop.cx, halfW), iw - halfW);
-    crop.cy = Math.min(Math.max(crop.cy, halfH), ih - halfH);
-  }
-  function drawCrop() {
-    if (!crop) return;
-    const ctx = cropCanvas.getContext('2d');
-    if (!ctx) return;
-    clampCrop();
-    const s = cropScale();
-    const cw = cropCanvas.width;
-    const ch = cropCanvas.height;
+
+  function drawCrop(canvas = cropCanvas) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('无法创建画布。');
+    const { width, height, spec, turns, img } = crop;
+    const halfW = spec.w / (2 * cropScale());
+    const halfH = spec.h / (2 * cropScale());
+    crop.cx = clamp(crop.cx, halfW, width - halfW);
+    crop.cy = clamp(crop.cy, halfH, height - halfH);
+    const { width: cw, height: ch } = canvas;
     ctx.fillStyle = '#16130f';
     ctx.fillRect(0, 0, cw, ch);
+    ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    const dw = crop.img.naturalWidth * s;
-    const dh = crop.img.naturalHeight * s;
-    const dx = cw / 2 - crop.cx * s;
-    const dy = ch / 2 - crop.cy * s;
-    ctx.drawImage(crop.img, dx, dy, dw, dh);
+    ctx.translate(cw / 2, ch / 2);
+    ctx.scale(cw / (2 * halfW), ch / (2 * halfH));
+    ctx.translate(width / 2 - crop.cx, height / 2 - crop.cy);
+    ctx.rotate(turns * Math.PI / 2);
+    ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+    ctx.restore();
+    if (canvas !== cropCanvas) return;
     // 首屏背景图的文字安全区参考（仅预览，导出画布不会绘制）
     if (crop.req.specKey === 'hero.image' && crop.showGuide) {
       ctx.save();
@@ -1537,170 +1345,81 @@
     }
   }
 
-  function openCropDialog(req, img, url, file) {
-    const spec = SLOT_SPECS[req.specKey];
-    crop = {
-      req, spec, img, url,
-      zoom: 1,
-      cx: img.naturalWidth / 2,
-      cy: img.naturalHeight / 2,
-      dragging: false,
-      pointerId: null,
-      startX: 0, startY: 0, startCx: 0, startCy: 0,
-      saving: false,
-      showGuide: req.specKey === 'hero.image' && state.design.theme === 'dark' && state.design.look === 'auto',
-      fileName: file.name,
-      fileSizeMB: (file.size / 1024 / 1024).toFixed(1),
-      rotated: false,
-      rotating: false,
-    };
-    cropCanvas.width = 1200;
-    cropCanvas.height = Math.max(1, Math.round((1200 * spec.h) / spec.w));
-    $('#crop-title').textContent = `为「${req.label}」裁剪图片`;
-    $('#crop-where').textContent = '显示位置：' + req.position;
-    $('#crop-size').textContent = `目标尺寸：${spec.w} × ${spec.h} 像素（${spec.ratio}）· 保存时自动压缩为 WebP`;
-    updateCropSource();
-    const small = img.naturalWidth < spec.w || img.naturalHeight < spec.h;
-    const warn = $('#crop-warning');
-    warn.hidden = !small;
-    warn.textContent = small ? `原图（${img.naturalWidth} × ${img.naturalHeight}）小于目标尺寸（${spec.w} × ${spec.h}），放大后清晰度可能下降，但仍可继续使用。` : '';
-    const guideToggle = $('#crop-guide-toggle');
-    const guideCheckbox = $('#crop-show-guide');
-    const isHero = req.specKey === 'hero.image' && state.design.theme === 'dark' && state.design.look === 'auto';
-    guideToggle.hidden = !isHero;
-    guideCheckbox.checked = true;
-    guideCheckbox.disabled = false;
+  function resetCrop() {
+    crop.dragging = false;
+    crop.zoom = 1;
+    crop.cx = crop.width / 2;
+    crop.cy = crop.height / 2;
     $('#crop-zoom').value = '100';
-    $('#crop-zoom').disabled = false;
     $('#crop-zoom-value').textContent = '100%';
-    $('#crop-reset').disabled = false;
-    $('#crop-rotate').disabled = false;
-    $('#crop-confirm').disabled = false;
-    $('#crop-confirm').textContent = '裁剪并保存';
-    $('#crop-cancel').disabled = false;
-    const errEl = $('#crop-error');
-    errEl.hidden = true;
-    errEl.textContent = '';
     drawCrop();
-    $('#crop-dialog').showModal();
-    setTimeout(() => {
-      if (crop && cropCanvas.isConnected) {
-        try { cropCanvas.focus({ preventScroll: true }); } catch (_) { /* noop */ }
-      }
-    }, 30);
-  }
-
-  function closeCrop() {
-    if (crop && crop.saving) return;
-    const dialog = $('#crop-dialog');
-    if (dialog.open) dialog.close();
-    if (crop && crop.url) {
-      try { URL.revokeObjectURL(crop.url); } catch (_) { /* noop */ }
-    }
-    crop = null;
-  }
-
-  function canvasToBlob(canvas, type, quality) {
-    return new Promise((resolve, reject) => {
-      try {
-        canvas.toBlob((blob) => resolve(blob), type, quality);
-      } catch (err) {
-        reject(err);
-      }
-    });
-  }
-  function canvasToWebpBlob(canvas) {
-    return canvasToBlob(canvas, 'image/webp', 0.9);
   }
 
   function updateCropSource() {
-    if (!crop) return;
-    const dims = `${crop.img.naturalWidth} × ${crop.img.naturalHeight} 像素`;
-    $('#crop-source').textContent = crop.rotated
-      ? `已选择：${crop.fileName}（${crop.fileSizeMB} MB；当前画面 ${dims}，已手动旋转）`
-      : `已选择：${crop.fileName}（${dims}，${crop.fileSizeMB} MB）`;
+    const {width, height, spec, turns, fileName, fileSizeMB} = crop;
+    const dims = `${width} × ${height} 像素`;
+    $('#crop-source').textContent = turns
+      ? `已选择：${fileName}（${fileSizeMB} MB；当前画面 ${dims}，已手动旋转）`
+      : `已选择：${fileName}（${dims}，${fileSizeMB} MB）`;
+    const warning = $('#crop-warning');
+    warning.hidden = width >= spec.w && height >= spec.h;
+    warning.textContent = warning.hidden ? '' :
+      `原图（${width} × ${height}）小于目标尺寸（${spec.w} × ${spec.h}），放大后清晰度可能下降，但仍可继续使用。`;
   }
 
-  async function rotateCrop() {
-    if (!crop || crop.saving || crop.rotating) return;
-    const c = crop;
-    c.rotating = true;
-    c.dragging = false;
-    const rotateBtn = $('#crop-rotate');
-    const errEl = $('#crop-error');
-    rotateBtn.disabled = true;
-    errEl.hidden = true;
-    errEl.textContent = '';
-    try {
-      const oldImg = c.img;
-      const rotated = document.createElement('canvas');
-      rotated.width = oldImg.naturalHeight;
-      rotated.height = oldImg.naturalWidth;
-      const rctx = rotated.getContext('2d');
-      if (!rctx) throw new Error('无法创建画布。');
-      rctx.translate(rotated.width, 0);
-      rctx.rotate(Math.PI / 2);
-      rctx.drawImage(oldImg, 0, 0);
-      const blob = await canvasToBlob(rotated, 'image/png', undefined);
-      if (!blob) throw new Error('图片旋转失败，请重试。');
-      const newUrl = URL.createObjectURL(blob);
-      const newImg = new Image();
-      await new Promise((resolve, reject) => {
-        newImg.onload = resolve;
-        newImg.onerror = () => reject(new Error('旋转后的图片无法读取，请重试。'));
-        newImg.src = newUrl;
-      });
-      if (crop !== c) {
-        URL.revokeObjectURL(newUrl);
-        return;
-      }
-      const oldUrl = c.url;
-      c.img = newImg;
-      c.url = newUrl;
-      c.rotated = true;
-      c.zoom = 1;
-      c.cx = newImg.naturalWidth / 2;
-      c.cy = newImg.naturalHeight / 2;
-      try { URL.revokeObjectURL(oldUrl); } catch (_) { /* noop */ }
-      c.rotating = false;
-      rotateBtn.disabled = false;
-      $('#crop-zoom').value = '100';
-      $('#crop-zoom-value').textContent = '100%';
-      updateCropSource();
-      drawCrop();
-      showToast('已顺时针旋转 90°，可继续拖动或缩放', 'info', 2500);
-    } catch (err) {
-      if (crop === c) {
-        c.rotating = false;
-        rotateBtn.disabled = false;
-        errEl.textContent = (err && err.message) || '旋转失败，请重试。';
-        errEl.hidden = false;
-      }
-    }
+  function setCropSaving(saving, error = '') {
+    crop.saving = saving;
+    crop.dragging = false;
+    for (const el of $$('#crop-dialog input, #crop-dialog button')) el.disabled = saving;
+    $('#crop-confirm').textContent = saving ? '正在处理…' : '裁剪并保存';
+    $('#crop-error').hidden = !error;
+    $('#crop-error').textContent = error;
+  }
+
+  function openCropDialog(req, img, url, file) {
+    const spec = SLOT_SPECS[req.specKey];
+    crop = {
+      req, spec, img, url, turns: 0, width: img.naturalWidth, height: img.naturalHeight,
+      showGuide: req.specKey === 'hero.image' && state.design.theme === 'dark' && state.design.look === 'auto',
+      fileName: file.name,
+      fileSizeMB: (file.size / 1024 / 1024).toFixed(1),
+    };
+    cropCanvas.width = 1200;
+    cropCanvas.height = Math.round(1200 * spec.h / spec.w);
+    $('#crop-title').textContent = `为「${req.label}」裁剪图片`;
+    $('#crop-where').textContent = '显示位置：' + req.position;
+    $('#crop-size').textContent = `目标尺寸：${spec.w} × ${spec.h} 像素（${spec.ratio}）· 保存时自动压缩为 WebP`;
+    $('#crop-guide-toggle').hidden = !crop.showGuide;
+    $('#crop-show-guide').checked = true;
+    updateCropSource();
+    setCropSaving(false);
+    resetCrop();
+    $('#crop-dialog').showModal();
+    cropCanvas.focus({preventScroll: true});
+  }
+
+  function closeCrop() {
+    if (!crop || crop.saving) return;
+    $('#crop-dialog').close();
+    URL.revokeObjectURL(crop.url);
+    crop = null;
+  }
+
+  function rotateCrop() {
+    if (!crop || crop.saving) return;
+    crop.turns = (crop.turns + 1) % 4;
+    [crop.width, crop.height] = [crop.height, crop.width];
+    setCropSaving(false);
+    updateCropSource();
+    resetCrop();
+    showToast('已顺时针旋转 90°，可继续拖动或缩放', 'info', 2500);
   }
 
   async function confirmCrop() {
-    if (!crop || crop.saving || crop.rotating) return;
-    const c = crop;
-    const spec = c.spec;
-    c.saving = true;
-    c.dragging = false;
-    const confirmBtn = $('#crop-confirm');
-    const cancelBtn = $('#crop-cancel');
-    const resetBtn = $('#crop-reset');
-    const zoomInput = $('#crop-zoom');
-    const guideCheckbox = $('#crop-show-guide');
-    const rotateBtn = $('#crop-rotate');
-    const errEl = $('#crop-error');
-    confirmBtn.disabled = true;
-    confirmBtn.textContent = '正在处理…';
-    cancelBtn.disabled = true;
-    resetBtn.disabled = true;
-    zoomInput.disabled = true;
-    guideCheckbox.disabled = true;
-    rotateBtn.disabled = true;
-    errEl.hidden = true;
-    errEl.textContent = '';
+    if (!crop || crop.saving) return;
+    const { spec, req } = crop;
+    const { pathStr } = req;
+    setCropSaving(true);
     try {
       const problem = preSaveProblem(state);
       if (problem) throw new Error(problem.message + '请取消裁剪，修正后再换图。');
@@ -1708,64 +1427,40 @@
       const out = document.createElement('canvas');
       out.width = spec.w;
       out.height = spec.h;
-      const ctx = out.getContext('2d');
-      if (!ctx) throw new Error('无法创建画布。');
-      const sOut = Math.max(spec.w / c.img.naturalWidth, spec.h / c.img.naturalHeight) * c.zoom;
-      const dw = c.img.naturalWidth * sOut;
-      const dh = c.img.naturalHeight * sOut;
-      const dx = spec.w / 2 - c.cx * sOut;
-      const dy = spec.h / 2 - c.cy * sOut;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.fillStyle = '#16130f';
-      ctx.fillRect(0, 0, spec.w, spec.h);
-      ctx.drawImage(c.img, dx, dy, dw, dh);
-      const blob = await canvasToWebpBlob(out);
+      drawCrop(out);
+      const blob = await new Promise(resolve => out.toBlob(resolve, 'image/webp', 0.9));
       if (!blob) throw new Error('没能生成 WebP 图片，请换一张图片或重试。');
       if (blob.type && blob.type !== 'image/webp') throw new Error('当前环境不支持 WebP 压缩，无法保存。');
       const buffer = await blob.arrayBuffer();
-      const saved = await api.saveImage({ baseName: c.req.baseName, buffer });
+      const saved = await api.saveImage({ baseName: req.baseName, buffer });
       if (!saved || saved.ok === false || !saved.path) {
         throw new Error((saved && saved.error) || '保存图片失败。');
       }
-      const oldPath = getByPath(state, c.req.pathStr);
-      setByPath(state, c.req.pathStr, saved.path);
+      const oldPath = getByPath(state, pathStr);
+      setByPath(state, pathStr, saved.path);
       revision += 1;
       setStatus('saving');
       const ok = await flushSave();
       if (!ok) {
         // 内容文件写入失败：恢复内存中的旧路径，避免界面与磁盘不一致
-        setByPath(state, c.req.pathStr, oldPath);
+        setByPath(state, pathStr, oldPath);
         revision += 1;
         setStatus('error', lastSaveError || '保存内容失败');
         throw new Error('图片已裁剪，但写入内容文件失败：' + (lastSaveError || '未知错误') + '。请取消裁剪，检查后重试保存。');
       }
-      const pathStr = c.req.pathStr;
-      const newPath = saved.path;
-      c.saving = false;
+      crop.saving = false;
       closeCrop();
       if (pathStr.startsWith('design.profile.')) renderProfileBlock(Number(pathStr.split('.')[5]));
-      else updateSlotThumb(pathStr, newPath);
+      else loadSlotImage(req.slotEl);
       showToast('图片已更新并保存', 'ok');
     } catch (err) {
-      if (crop === c) {
-        c.saving = false;
-        errEl.textContent = (err && err.message) || String(err);
-        errEl.hidden = false;
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = '裁剪并保存';
-        cancelBtn.disabled = false;
-        resetBtn.disabled = false;
-        zoomInput.disabled = false;
-        guideCheckbox.disabled = false;
-        rotateBtn.disabled = false;
-      }
+      setCropSaving(false, err.message || String(err));
     }
   }
 
   function bindCropEvents() {
     cropCanvas.addEventListener('pointerdown', (event) => {
-      if (!crop || crop.saving || crop.rotating) return;
+      if (!crop || crop.saving) return;
       event.preventDefault();
       crop.dragging = true;
       crop.pointerId = event.pointerId;
@@ -1779,158 +1474,91 @@
       if (!crop || !crop.dragging || event.pointerId !== crop.pointerId) return;
       const rect = cropCanvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const s = cropScale();
-      const pxScale = cropCanvas.width / rect.width;
-      crop.cx = crop.startCx - ((event.clientX - crop.startX) * pxScale) / s;
-      crop.cy = crop.startCy - ((event.clientY - crop.startY) * pxScale) / s;
+      const scale = cropScale();
+      crop.cx = crop.startCx - (event.clientX - crop.startX) * crop.spec.w / rect.width / scale;
+      crop.cy = crop.startCy - (event.clientY - crop.startY) * crop.spec.h / rect.height / scale;
       drawCrop();
     });
-    const endDrag = (event) => {
-      if (!crop) return;
-      if (event && crop.pointerId != null && event.pointerId !== crop.pointerId) return;
-      crop.dragging = false;
-      crop.pointerId = null;
-    };
-    cropCanvas.addEventListener('pointerup', endDrag);
-    cropCanvas.addEventListener('pointercancel', endDrag);
-    cropCanvas.addEventListener('lostpointercapture', () => {
-      if (crop) { crop.dragging = false; crop.pointerId = null; }
-    });
-    cropCanvas.addEventListener('keydown', (event) => {
-      if (!crop || crop.saving || crop.rotating) return;
-      const step = 28;
-      const s = cropScale();
-      let handled = true;
-      switch (event.key) {
-        case 'ArrowLeft': crop.cx -= step / s; break;
-        case 'ArrowRight': crop.cx += step / s; break;
-        case 'ArrowUp': crop.cy -= step / s; break;
-        case 'ArrowDown': crop.cy += step / s; break;
-        default: handled = false;
-      }
-      if (handled) {
-        event.preventDefault();
-        drawCrop();
-      }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      cropCanvas.addEventListener(type, event => {
+        if (crop && event.pointerId === crop.pointerId) crop.dragging = false;
+      });
+    }
+    cropCanvas.addEventListener('keydown', event => {
+      const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!crop || crop.saving || !direction) return;
+      event.preventDefault();
+      const step = 28 / cropScale();
+      crop.cx += direction[0] * step * crop.spec.w / cropCanvas.width;
+      crop.cy += direction[1] * step * crop.spec.h / cropCanvas.height;
+      drawCrop();
     });
     $('#crop-zoom').addEventListener('input', () => {
-      if (!crop || crop.saving || crop.rotating) return;
+      if (!crop || crop.saving) return;
       const value = Number($('#crop-zoom').value);
       crop.zoom = clamp(value / 100, 1, 3);
       $('#crop-zoom-value').textContent = Math.round(crop.zoom * 100) + '%';
       drawCrop();
     });
     $('#crop-show-guide').addEventListener('change', () => {
-      if (!crop || crop.saving || crop.rotating) return;
+      if (!crop || crop.saving) return;
       crop.showGuide = $('#crop-show-guide').checked;
       drawCrop();
     });
-    $('#crop-reset').addEventListener('click', () => {
-      if (!crop || crop.saving || crop.rotating) return;
-      crop.zoom = 1;
-      crop.cx = crop.img.naturalWidth / 2;
-      crop.cy = crop.img.naturalHeight / 2;
-      $('#crop-zoom').value = '100';
-      $('#crop-zoom-value').textContent = '100%';
-      drawCrop();
-    });
+    $('#crop-reset').addEventListener('click', resetCrop);
     $('#crop-rotate').addEventListener('click', rotateCrop);
     $('#crop-confirm').addEventListener('click', confirmCrop);
     $('#crop-cancel').addEventListener('click', closeCrop);
-    const cropDialog = $('#crop-dialog');
-    cropDialog.addEventListener('cancel', (event) => {
+    $('#crop-dialog').addEventListener('cancel', event => {
       event.preventDefault();
-      if (!crop || crop.saving || crop.rotating) return;
       closeCrop();
     });
-    cropDialog.addEventListener('close', () => {
-      // 防御：确保任何关闭路径都释放 blob URL
-      if (crop) {
-        try { URL.revokeObjectURL(crop.url); } catch (_) { /* noop */ }
-        crop = null;
-      }
+    $('#crop-dialog').addEventListener('close', event => {
+      if (!event.target.open && crop) closeCrop();
     });
   }
 
   /* ---------------- 配置与部署 ---------------- */
-  function defaultConfig() {
-    return {
-      host: '', port: 22, username: '', authMethod: 'password', privateKeyPath: '',
-      remoteDir: '/var/www/maozi-blog', siteUrl: '',
-      hasPassword: false, hasPassphrase: false,
-      security: { encryptionAvailable: false, storedInPlainText: false, message: '密码只保存在本机。' },
-    };
-  }
-
-  function applyConfig(cfg) {
-    config = { ...defaultConfig(), ...(cfg || {}) };
-    $('#cfg-host').value = config.host || '';
-    $('#cfg-port').value = config.port == null ? '22' : String(config.port);
-    $('#cfg-username').value = config.username || '';
-    $('#cfg-auth').value = config.authMethod === 'key' ? 'key' : 'password';
-    $('#cfg-key-path').value = config.privateKeyPath || '';
-    $('#cfg-remote-dir').value = config.remoteDir || '/var/www/maozi-blog';
-    $('#cfg-site-url').value = config.siteUrl || '';
-    $('#cfg-password').value = '';
-    $('#cfg-passphrase').value = '';
-    updateAuthBlocks();
-    updateSecretHints();
-    updateSecurityNote();
-    refreshDeployButtons();
-  }
-
-  function updateAuthBlocks() {
-    const isKey = $('#cfg-auth').value === 'key';
-    $('#auth-password-block').hidden = isKey;
-    $('#auth-key-block').hidden = !isKey;
-  }
-
-  function updateSecretHints() {
-    const pw = $('#cfg-password');
-    const pp = $('#cfg-passphrase');
-    pw.placeholder = config.hasPassword ? '已保存，留空则保持不变' : '请输入服务器 SSH 密码';
-    pp.placeholder = config.hasPassphrase ? '已保存，留空则保持不变' : '没有设置口令就留空';
-    $('#cfg-password-hint').textContent = config.hasPassword
-      ? '已保存过密码：留空表示继续使用已保存的密码；输入新密码会覆盖它。'
-      : '填写服务器登录密码。保存后会在本机加密保存，下次打开软件不需要重新输入。';
-    $('#cfg-passphrase-hint').textContent = config.hasPassphrase
-      ? '已保存过私钥口令：留空表示继续使用；输入新口令会覆盖它。'
-      : '如果生成密钥时设置了口令，请填写在这里；没有设置就留空。';
-    $('#btn-clear-secrets').hidden = !(config.hasPassword || config.hasPassphrase);
-  }
-
-  function updateSecurityNote() {
-    const security = config.security || {};
-    let text = security.message || '密码只保存在本机。';
-    if (security.storedInPlainText) {
-      text = '提示：当前保存的密码以明文形式存放在仅本机可读的配置文件中（系统未提供可用的钥匙串加密）。请确保这台电脑只有您本人使用。';
-    }
-    $('#security-note').textContent = text;
-  }
-
-  function setConfigStatus(text, kind) {
-    const el = $('#config-status');
-    el.textContent = text;
-    el.className = 'inline-status' + (kind ? ' is-' + kind : '');
-  }
-  function setTestResult(text, kind) {
-    const el = $('#test-result');
-    el.textContent = text;
-    el.className = 'inline-status' + (kind ? ' is-' + kind : '');
+  const configFields = $$('#panel-deploy [data-cfg]');
+  const serverFields = ['host', 'port', 'username'];
+  function sameServer(cfg) {
+    return cfg.host === config.host && +cfg.port === +config.port && cfg.username === config.username;
   }
 
   function readConfigForm() {
-    return {
-      host: $('#cfg-host').value.trim(),
-      port: $('#cfg-port').value.trim() === '' ? 22 : $('#cfg-port').value.trim(),
-      username: $('#cfg-username').value.trim(),
-      authMethod: $('#cfg-auth').value === 'key' ? 'key' : 'password',
-      password: $('#cfg-password').value,
-      passphrase: $('#cfg-passphrase').value,
-      privateKeyPath: $('#cfg-key-path').value.trim(),
-      remoteDir: $('#cfg-remote-dir').value.trim(),
-      siteUrl: $('#cfg-site-url').value.trim(),
-    };
+    const cfg = {};
+    for (const el of configFields) cfg[el.dataset.cfg] = el.type === 'password' ? el.value : el.value.trim();
+    cfg.port ||= 22;
+    return cfg;
+  }
+
+  function applyConfig(cfg) {
+    config = { port: 22, authMethod: 'password', remoteDir: '/var/www/maozi-blog', ...cfg };
+    for (const el of configFields) el.value = el.type === 'password' ? '' : config[el.dataset.cfg] ?? '';
+    updateSecretHints();
+    refreshDeployButtons();
+  }
+
+  function updateSecretHints() {
+    const cfg = readConfigForm();
+    const isKey = cfg.authMethod === 'key';
+    const canReuse = sameServer(cfg);
+    const password = canReuse && config.hasPassword;
+    const passphrase = canReuse && cfg.privateKeyPath === config.privateKeyPath && config.hasPassphrase;
+    const saved = config.security?.encryptionAvailable === false ? '本次会话可用' : '已保存';
+    $('#auth-password-block').hidden = isKey;
+    $('#auth-key-block').hidden = !isKey;
+    $('#cfg-password').placeholder = password ? saved + '，留空则保持不变' : '请输入服务器 SSH 密码';
+    $('#cfg-passphrase').placeholder = passphrase ? saved + '，留空则保持不变' : '没有设置口令就留空';
+    $('#cfg-password-hint').textContent = password
+      ? '留空会继续使用此服务器和账号的密码，输入新密码会覆盖它。'
+      : '请填写当前服务器的登录密码。更换服务器、端口或账号后需重新输入。';
+    $('#cfg-passphrase-hint').textContent = passphrase
+      ? '留空会继续使用此私钥的口令，输入新口令会覆盖它。'
+      : '如果生成密钥时设置了口令，请填写在这里。没有设置就留空。';
+    $('#btn-clear-secrets').hidden = !(config.hasPassword || config.hasPassphrase);
+    const legacy = config.security?.storedInPlainText ? '旧版配置中仍有未加密的凭据，请重新保存设置或清除密码。' : '';
+    $('#security-note').textContent = legacy + (config.security?.message || '密码只保存在本机。');
   }
 
   function validateConfigForm(cfg) {
@@ -1940,7 +1568,7 @@
     if (!Number.isInteger(port) || port < 1 || port > 65535) return 'SSH 端口应为 1–65535 的整数（默认 22）。';
     if (!cfg.username) return '请填写 SSH 用户名。';
     if (cfg.authMethod === 'password') {
-      if (!cfg.password && !(config && config.hasPassword)) return '请填写 SSH 密码。';
+      if (!cfg.password && !(sameServer(cfg) && config.hasPassword)) return '请填写 SSH 密码。';
     } else if (!cfg.privateKeyPath) {
       return '请选择 SSH 私钥文件。';
     }
@@ -1958,53 +1586,36 @@
       if (!silent) showToast(bad, 'error');
       return false;
     }
-    let res;
-    try {
-      res = await api.saveConfig(payload);
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    }
-    if (!res || res.ok === false || !res.config) {
-      setConfigStatus('保存失败：' + ((res && res.error) || '未知错误'), 'error');
+    const res = await request('saveConfig', payload);
+    if (res.ok === false || !res.config) {
+      setConfigStatus('保存失败：' + (res.error || '未知错误'), 'error');
       if (!silent) showToast('保存服务器设置失败', 'error');
       return false;
     }
-    config = { ...defaultConfig(), ...res.config };
-    applyConfigFieldsOnly(res.config);
+    applyConfig(res.config);
     setConfigStatus('设置已保存 ' + timeText(new Date()), 'ok');
     return true;
   }
 
-  /* 保存成功后把规范化后的字段写回表单（不递归刷新按钮，不改变测试状态） */
-  function applyConfigFieldsOnly(cfg) {
-    $('#cfg-host').value = cfg.host || '';
-    $('#cfg-port').value = cfg.port == null ? '22' : String(cfg.port);
-    $('#cfg-username').value = cfg.username || '';
-    const auth = cfg.authMethod === 'key' ? 'key' : 'password';
-    if ($('#cfg-auth').value !== auth) {
-      $('#cfg-auth').value = auth;
+  async function runServerOperation(action, task) {
+    if (serverOperation) return;
+    serverOperation = action;
+    refreshDeployButtons();
+    try {
+      await task();
+    } finally {
+      serverOperation = '';
+      refreshDeployButtons();
     }
-    $('#cfg-key-path').value = cfg.privateKeyPath || '';
-    $('#cfg-remote-dir').value = cfg.remoteDir || '/var/www/maozi-blog';
-    $('#cfg-site-url').value = cfg.siteUrl || '';
-    $('#cfg-password').value = '';
-    $('#cfg-passphrase').value = '';
-    updateAuthBlocks();
-    updateSecretHints();
-    updateSecurityNote();
-    updateClearSecretsVisibility();
-  }
-
-  function updateClearSecretsVisibility() {
-    $('#btn-clear-secrets').hidden = !(config.hasPassword || config.hasPassphrase);
   }
 
   function refreshDeployButtons() {
-    const busy = testing || savingConfig || deploying;
-    $$('#panel-deploy [data-cfg]').forEach((el) => { el.disabled = busy; });
-    $('#btn-choose-key').disabled = busy;
-    $('#btn-save-config').disabled = busy;
-    $('#btn-test').disabled = busy;
+    const busy = Boolean(serverOperation);
+    const deploying = serverOperation === 'deploy';
+    const testing = serverOperation === 'test';
+    const savingConfig = serverOperation === 'save';
+    for (const el of [...configFields, ...$$('#btn-choose-key, #btn-save-config, #btn-test, #btn-load-releases')]) el.disabled = busy;
+    $('#release-list').inert = busy;
     $('#btn-clear-secrets').disabled = busy || !(config && (config.hasPassword || config.hasPassphrase));
     $('#btn-deploy').disabled = busy || !testPassed;
     $('#btn-deploy').textContent = deploying ? '正在发布…' : '一键发布到服务器';
@@ -2017,78 +1628,47 @@
     else gate.textContent = '请先保存服务器设置并测试连接。';
   }
 
-  function isConnectionField(name) {
-    return ['host', 'port', 'username', 'authMethod', 'password', 'passphrase', 'privateKeyPath', 'remoteDir'].includes(name);
-  }
-
   function handleConfigEdited(name) {
-    if (isConnectionField(name)) {
+    if (serverFields.includes(name)) $('#cfg-password').value = '';
+    if (serverFields.includes(name) || name === 'privateKeyPath') $('#cfg-passphrase').value = '';
+    updateSecretHints();
+    if (name !== 'siteUrl') {
       testPassed = false;
       setTestResult('连接信息有修改，请重新测试连接。', 'pending');
       renderChecks($('#test-checks'), []);
+      $('#release-list').replaceChildren();
+      setReleaseStatus('连接信息已修改，请保存后重新读取服务器版本。', 'pending');
     }
     setConfigStatus('有修改尚未保存（点击「测试连接」或「一键发布」时会自动保存）', 'pending');
     refreshDeployButtons();
   }
 
   async function testConnectionFlow() {
-    if (testing || savingConfig || deploying) return;
     const payload = readConfigForm();
     const bad = validateConfigForm(payload);
+    testPassed = false;
+    renderChecks($('#test-checks'), []);
     if (bad) {
       setConfigStatus(bad, 'error');
       setTestResult('连接信息还需修正，请查看上方的提示。', 'error');
-      renderChecks($('#test-checks'), []);
       return;
     }
-    testing = true;
-    testPassed = false;
     setTestResult('正在检查 SSH 登录、网站目录与线上版本状态，请稍候……', 'pending');
-    renderChecks($('#test-checks'), []);
-    refreshDeployButtons();
-    try {
-      let res;
-      try {
-        res = await api.testConnection(payload);
-      } catch (err) {
-        res = { ok: false, error: (err && err.message) || String(err) };
-      }
-      if (!res || res.ok === false) {
-        testPassed = false;
-        renderChecks($('#test-checks'), res && res.checks);
-        // 失败时不把本次输入的密码/口令写入配置，避免覆盖之前能用的已保存密码
-        $('#cfg-password').value = '';
-        $('#cfg-passphrase').value = '';
-        updateSecretHints();
-        setConfigStatus('连接检查未通过：本次修改尚未保存。', 'pending');
-        const detail = res && res.error ? res.error : '未知错误';
-        const prefix = res && res.message ? res.message + ' ' : '';
-        setTestResult('连接检查未通过：' + prefix + detail + ' 本次输入的密码/口令没有保存；如之前已有保存，留空即可继续使用之前保存的密码。', 'error');
-        return;
-      }
-      // 检查通过后才保存设置（含新输入的密码/口令）
-      const saved = await saveConfigFromForm({ silent: true });
-      if (!saved) {
-        testPassed = false;
-        renderChecks($('#test-checks'), res.checks);
-        setTestResult('检查已通过，但设置保存失败，请修正上方提示后重试。', 'error');
-        return;
-      }
-      testPassed = true;
-      renderChecks($('#test-checks'), res.checks);
-      setTestResult(`✓ ${res.message || '检查通过'} 现在可以点击下方「一键发布到服务器」。`, 'ok');
-    } catch (err) {
-      testPassed = false;
-      renderChecks($('#test-checks'), []);
+    const res = await request('testConnection', payload);
+    renderChecks($('#test-checks'), res.checks);
+    if (res.ok === false) {
+      // 测试失败时不能覆盖之前能用的密码。
       $('#cfg-password').value = '';
       $('#cfg-passphrase').value = '';
       updateSecretHints();
       setConfigStatus('连接检查未通过：本次修改尚未保存。', 'pending');
-      setTestResult('连接检查未通过：' + ((err && err.message) || String(err)), 'error');
-    } finally {
-      testing = false;
-      refreshDeployButtons();
+      setTestResult('连接检查未通过：' + (res.message || '') + ' ' + (res.error || '未知错误') +
+        ' 本次输入的密码或口令没有保存。', 'error');
+      return;
     }
+    testPassed = await saveConfigFromForm();
+    if (!testPassed) setTestResult('检查已通过，但设置保存失败，请修正上方提示后重试。', 'error');
+    else setTestResult(`✓ ${res.message || '检查通过'} 现在可以点击下方「一键发布到服务器」。`, 'ok');
   }
 
   function addDeployLog(message) {
@@ -2120,103 +1700,63 @@
     addDeployLog(payload.message);
   }
 
-  function revealDeployResult() {
-    try { $('#deploy-result').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
+  // 来自服务器的内容始终以文本插入。
+  function append(parent, tag, className, text = '') {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    parent.append(element);
+    return element;
   }
 
-  function renderChecks(listEl, checks) {
-    if (!listEl) return;
-    listEl.textContent = '';
-    if (!checks || !checks.length) {
-      listEl.hidden = true;
-      return;
-    }
-    listEl.hidden = false;
-    for (const check of checks) {
+  function renderChecks(list, checks = []) {
+    list.replaceChildren();
+    list.hidden = !checks?.length;
+    for (const check of checks || []) {
       const status = check.ok === true ? 'ok' : check.ok === false ? 'bad' : 'neutral';
-      const li = document.createElement('li');
-      li.className = 'is-' + status;
-      const icon = document.createElement('span');
-      icon.className = 'check-icon';
-      icon.textContent = status === 'ok' ? '✓' : status === 'bad' ? '✗' : '•';
-      const label = document.createElement('span');
-      label.className = 'check-label';
-      label.textContent = check.label || '';
-      li.appendChild(icon);
-      li.appendChild(label);
-      if (check.detail) {
-        const detail = document.createElement('span');
-        detail.className = 'check-detail';
-        detail.textContent = check.detail;
-        li.appendChild(detail);
-      }
-      listEl.appendChild(li);
+      const li = append(list, 'li', 'is-' + status);
+      append(li, 'span', 'check-icon', {ok:'✓', bad:'✗', neutral:'•'}[status]);
+      append(li, 'span', 'check-label', check.label || '');
+      if (check.detail) append(li, 'span', 'check-detail', check.detail);
     }
   }
 
   function showDeployResult(kind, data) {
     const box = $('#deploy-result');
-    if (kind === 'clear') {
-      box.hidden = true;
-      box.textContent = '';
-      return;
-    }
-    box.hidden = false;
-    box.className = 'deploy-result ' + (kind === 'ok' ? 'is-ok' : kind === 'error' ? 'is-error' : 'is-pending');
-    box.textContent = '';
-    const strong = document.createElement('strong');
-    const addLine = (text) => {
-      const div = document.createElement('div');
-      div.textContent = text;
-      box.appendChild(div);
-    };
-    if (kind === 'ok') {
-      strong.textContent = '✓ 发布成功';
-      box.appendChild(strong);
-      addLine(`新版本 ${data.release} 已上线${data.url ? '：' + data.url : '。'}`);
-      addLine(`本次共上传 ${data.files} 个文件，服务器保留最近 ${data.keptReleases || 5} 个版本。`);
-      if (data.checks && data.checks.length) {
-        const ul = document.createElement('ul');
-        ul.className = 'check-list';
-        renderChecks(ul, data.checks);
-        box.appendChild(ul);
-      }
-      if (data.warnings && data.warnings.length) addLine('提示：' + data.warnings.join(' '));
-      if (data.url) {
-        const actions = document.createElement('div');
-        actions.className = 'result-actions';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn';
-        btn.textContent = '在浏览器打开网站 ↗';
-        btn.addEventListener('click', async () => {
-          const res = await api.openExternal(data.url);
-          if (res && res.ok === false) showToast('无法打开网站：' + (res.error || ''), 'error');
-        });
-        actions.appendChild(btn);
-        box.appendChild(actions);
-      }
-    } else if (kind === 'error') {
-      strong.textContent = '✗ 发布失败';
-      box.appendChild(strong);
-      addLine((data && data.error) || '未知错误');
-      if (data && data.online === false) addLine('线上旧版本没有被改动，访客仍然可以正常访问网站。可修正后重试。');
-      else if (data && data.online === true) addLine('请根据上面的说明检查网站；如有需要请联系服务器管理员。');
+    box.replaceChildren();
+    box.hidden = kind === 'clear';
+    if (box.hidden) return;
+    box.className = 'deploy-result is-' + kind;
+    const line = text => append(box, 'div', '', text);
+    append(box, 'strong', '', {ok:'✓ 发布成功', error:'✗ 发布失败', pending:'正在发布…'}[kind]);
+    if (kind === 'pending') return line(data);
+    if (kind === 'error') {
+      line(data.error || '未知错误');
+      if (data.online === false) line('线上旧版本没有被改动，访客仍然可以正常访问网站。可修正后重试。');
+      else if (data.online === true) line('请根据上面的说明检查网站；如有需要请联系服务器管理员。');
     } else {
-      strong.textContent = '正在发布…';
-      box.appendChild(strong);
-      addLine(typeof data === 'string' ? data : '请稍候，不要关闭软件或断开网络。');
+      line(`新版本 ${data.release} 已上线${data.url ? '：' + data.url : '。'}`);
+      line(`本次共上传 ${data.files} 个文件，服务器保留最近 ${data.keptReleases || 5} 个版本。`);
+      if (data.checks?.length) renderChecks(append(box, 'ul', 'check-list'), data.checks);
+      if (data.warnings?.length) line('提示：' + data.warnings.join(' '));
+      if (data.url) {
+        const button = append(append(box, 'div', 'result-actions'), 'button', 'btn', '在浏览器打开网站 ↗');
+        button.type = 'button';
+        button.addEventListener('click', async () => {
+          const res = await request('openExternal', data.url);
+          if (res.ok === false) showToast('无法打开网站：' + res.error, 'error');
+        });
+      }
     }
+    box.scrollIntoView({block:'nearest', behavior:'smooth'});
   }
 
   async function deployNow() {
-    if (!state || deploying || testing || savingConfig) return;
+    if (!state) return;
     if (!testPassed) {
       showToast('请先点击「测试连接」并确认连接成功。', 'error');
       return;
     }
-    deploying = true;
-    refreshDeployButtons();
     $('#deploy-progress-wrap').hidden = true;
     showDeployResult('clear');
     deployLogLines = [];
@@ -2234,7 +1774,6 @@
         throw new Error('服务器设置未能保存，请检查「第一步」中的红色提示。');
       }
       // 3. 发布前内容体检：示例内容、占位图、未命名作品等提醒并二次确认
-      updateDemoBanner();
       const risks = collectDemoRisks();
       if (risks.length) {
         const proceed = await askConfirm({
@@ -2262,197 +1801,102 @@
       setConfigStatus('正在准备发布……', 'pending');
       addDeployLog('开始发布……');
       if (risks.length) addDeployLog('已在发布前确认示例内容提醒，继续发布。');
-      let res;
-      try {
-        res = await api.deploy(readConfigForm());
-      } catch (err) {
-        res = { ok: false, error: (err && err.message) || String(err) };
-      }
-      if (res && res.ok) {
-        if (typeof res.url === 'string' && res.url) setConfigStatus('发布成功 ' + timeText(new Date()), 'ok');
-        else setConfigStatus('发布成功 ' + timeText(new Date()), 'ok');
-        $("#deploy-bar").style.width = '100%';
-        $('#deploy-progress').setAttribute('aria-valuenow', '100');
-        $('#deploy-stage').textContent = '发布成功！新版本已上线。';
-        addDeployLog(`发布成功，版本 ${res.release}`);
-        showDeployResult('ok', res);
-        revealDeployResult();
-        showToast('发布成功，网站已更新。', 'ok');
-      } else {
-        const fail = res || { ok: false, error: '未知错误' };
-        addDeployLog('发布失败：' + (fail.error || '未知错误'));
-        $('#deploy-stage').textContent = '发布失败';
-        setConfigStatus('发布失败', 'error');
-        showDeployResult('error', fail);
-        revealDeployResult();
-        showToast('发布失败：' + (fail.error || '未知错误'), 'error', 6000);
-      }
+      const res = await request('deploy', readConfigForm());
+      if (!res.ok) return deployFailed(res);
+      setConfigStatus('发布成功 ' + timeText(new Date()), 'ok');
+      $('#deploy-bar').style.width = '100%';
+      $('#deploy-progress').setAttribute('aria-valuenow', '100');
+      $('#deploy-stage').textContent = '发布成功！新版本已上线。';
+      addDeployLog(`发布成功，版本 ${res.release}`);
+      showDeployResult('ok', res);
+      showToast('发布成功，网站已更新。', 'ok');
     } catch (err) {
-      const message = (err && err.message) || String(err);
-      addDeployLog('发布失败：' + message);
-      if (!$('#deploy-progress-wrap').hidden) $('#deploy-stage').textContent = '发布失败';
-      setConfigStatus('发布失败', 'error');
-      showDeployResult('error', { ok: false, error: message, online: false });
-      revealDeployResult();
-      showToast('发布失败：' + message, 'error', 6000);
-    } finally {
-      deploying = false;
-      refreshDeployButtons();
+      deployFailed({error: err.message || String(err)});
     }
+  }
+
+  function deployFailed(result) {
+    const message = '发布失败：' + (result.error || '未知错误');
+    addDeployLog(message);
+    $('#deploy-stage').textContent = '发布失败';
+    setConfigStatus('发布失败', 'error');
+    showDeployResult('error', result);
+    showToast(message, 'error', 6000);
   }
 
   /* ---------------- 顶部按钮 ---------------- */
   async function openDataFolder() {
-    try {
-      const res = await api.openDataFolder();
-      if (res && res.ok === false) showToast('无法打开数据文件夹：' + (res.error || ''), 'error');
-    } catch (err) {
-      showToast('无法打开数据文件夹：' + ((err && err.message) || err), 'error');
-    }
+    const res = await request('openDataFolder');
+    if (res.ok === false) showToast('无法打开数据文件夹：' + res.error, 'error');
   }
 
-  async function onPreview() {
+  async function useSavedContent(method, label) {
     if (!state) return;
-    const ok = await flushSave();
-    if (!ok) {
-      showToast('还有内容没有保存成功，暂时无法打开预览：' + (lastSaveError || '未知错误'), 'error');
+    if (!await flushSave()) {
+      showToast(`还有内容没有保存成功，暂时无法${label}：${lastSaveError || '未知错误'}`, 'error');
       return;
     }
-    const res = await api.preview();
-    if (res && res.ok === false) showToast('打开预览失败：' + (res.error || '未知错误'), 'error');
-    else showToast('已在浏览器中打开电脑版预览（只有这台电脑能看到）', 'ok');
-  }
-
-  async function onPreviewMobile() {
-    if (!state) return;
-    const ok = await flushSave();
-    if (!ok) {
-      showToast('还有内容没有保存成功，暂时无法打开手机预览：' + (lastSaveError || '未知错误'), 'error');
-      return;
+    const res = await request(method);
+    if (res.ok === false) return showToast(label + '失败：' + (res.error || '未知错误'), 'error', 6000);
+    if (res.canceled) return;
+    if (method === 'exportZip') {
+      return showNotice('导出成功', `网站已导出为 ZIP 文件：\n${res.path}\n\n共 ${res.files} 个文件。\n可交给服务器管理员。要保留草稿和历史备份，请另行复制完整的 workspace 文件夹。`);
     }
-    let res;
-    try {
-      res = await api.previewMobile();
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    }
-    if (!res || res.ok === false) {
-      showToast('打开手机预览失败：' + ((res && res.error) || '未知错误'), 'error');
-      return;
-    }
+    if (method === 'preview') return showToast('已在浏览器中打开电脑版预览（只有这台电脑能看到）', 'ok');
     showToast(res.reused
       ? '手机宽度预览已刷新（约 390px 宽）'
       : '已打开手机宽度预览窗口（约 390px 宽）；修改内容后再次点击「手机预览」可刷新', 'ok', 5200);
   }
 
-  async function onExport() {
-    if (!state) return;
-    const ok = await flushSave();
-    if (!ok) {
-      showToast('还有内容没有保存成功，暂时无法导出：' + (lastSaveError || '未知错误'), 'error');
-      return;
-    }
-    let res;
-    try {
-      res = await api.exportZip();
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    }
-    if (!res || res.ok === false) {
-      showToast('导出失败：' + ((res && res.error) || '未知错误'), 'error', 6000);
-      return;
-    }
-    if (res.canceled) return;
-    await showNotice('导出成功', `网站已导出为 ZIP 文件：\n${res.path}\n\n共 ${res.files} 个文件。\n可以把 ZIP 交给服务器管理员，或留作备份。`);
-  }
-
   /* ---------------- 备份、历史版本与线上回滚 ---------------- */
   function formatSavedTime(ms) {
     const d = new Date(ms);
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }
-  function setBackupStatus(text, kind) {
-    const el = $('#backup-status');
-    el.textContent = text || '';
-    el.className = 'inline-status' + (kind ? ' is-' + kind : '');
-  }
-  function setReleaseStatus(text, kind) {
-    const el = $('#release-status');
-    el.textContent = text || '';
-    el.className = 'inline-status' + (kind ? ' is-' + kind : '');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${timeText(d)}`;
   }
 
-  function renderBackupList(wrap = $('#backup-list'), entries = backupList) {
-    if (!wrap) return;
-    wrap.textContent = '';
-    if (!entries.length) {
-      const p = document.createElement('p');
-      p.className = 'history-empty';
-      p.textContent = state ? '还没有可用的备份。保存前会自动保留上一份内容，也可以点上方「立即备份当前内容」。' : '没有找到可读取的本机备份或草稿。';
-      wrap.appendChild(p);
+  function renderHistory(wrap, entries, empty, describe, buttonText, action) {
+    wrap.replaceChildren();
+    if (!entries.length) return append(wrap, 'p', 'history-empty', empty);
+    for (const entry of entries) {
+      const item = append(wrap, 'div', 'history-item' + (entry.current ? ' is-current' : ''));
+      const main = append(item, 'div', 'history-item-main');
+      const title = append(main, 'div', 'history-item-title', entry.label);
+      append(main, 'div', 'history-item-meta', describe(entry));
+      if (entry.current) append(title, 'span', 'history-badge', '当前线上版本');
+      else {
+        const button = append(append(item, 'div', 'history-item-actions'), 'button', 'btn btn-small', buttonText);
+        button.type = 'button';
+        button.disabled = !action;
+        if (action) button.addEventListener('click', () => action(entry));
+      }
+    }
+  }
+
+  function describeBackup(backup) {
+    const summary = backup.role ? `${window.BlogRoles[backup.role].title} · ${backup.entries} 个条目`
+      : `图文博客 · ${backup.works} 个作品`;
+    const name = [...new Set([backup.siteName, backup.title].filter(Boolean))].join(' · ');
+    return `${formatSavedTime(backup.savedAt)} · ${summary} / ${backup.notes} 篇文章 · ${name || '（空）'}`;
+  }
+
+  async function loadBackupsList(fatal = false) {
+    const wrap = $(fatal ? '#fatal-backup-list' : '#backup-list');
+    const res = await request('listBackups', fatal);
+    if (res.ok === false) {
+      if (fatal) wrap.textContent = '读取备份失败。' + res.error;
+      else setBackupStatus('读取备份列表失败：' + res.error, 'error');
       return;
     }
-    for (const backup of entries) {
-      const item = document.createElement('div');
-      item.className = 'history-item';
-      const main = document.createElement('div');
-      main.className = 'history-item-main';
-      const title = document.createElement('div');
-      title.className = 'history-item-title';
-      title.textContent = backup.label;
-      const meta = document.createElement('div');
-      meta.className = 'history-item-meta';
-      const summary = backup.role ? `${window.BlogRoles[backup.role].title} · ${backup.entries} 个条目`
-        : `图文博客 · ${backup.works} 个作品`;
-      meta.textContent = `${formatSavedTime(backup.savedAt)} · ${summary} / ${backup.notes} 篇文章 · ${[...new Set([backup.siteName, backup.title].filter(Boolean))].join(' · ') || '（空）'}`;
-      main.appendChild(title);
-      main.appendChild(meta);
-      const actions = document.createElement('div');
-      actions.className = 'history-item-actions';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-small';
-      btn.textContent = '恢复此版本';
-      btn.addEventListener('click', () => restoreBackupFlow(backup));
-      actions.appendChild(btn);
-      item.appendChild(main);
-      item.appendChild(actions);
-      wrap.appendChild(item);
-    }
-  }
-
-  async function loadBackupsList() {
-    if (!state) return;
-    try {
-      const res = await api.listBackups();
-      if (!res || res.ok === false) {
-        setBackupStatus('读取备份列表失败：' + ((res && res.error) || '未知错误'), 'error');
-        return;
-      }
-      backupList = Array.isArray(res.backups) ? res.backups : [];
-      renderBackupList();
-    } catch (err) {
-      setBackupStatus('读取备份列表失败：' + ((err && err.message) || String(err)), 'error');
-    }
+    const empty = fatal ? '没有找到可读取的本机备份或草稿。'
+      : '还没有可用的备份。保存前会自动保留上一份内容，也可以点上方「立即备份当前内容」。';
+    renderHistory(wrap, res.backups || [], empty, describeBackup, '恢复此版本', restoreBackupFlow);
   }
 
   async function createSnapshotFlow() {
     if (!state) return;
-    const saved = await flushSave();
-    if (!saved) {
-      setBackupStatus('当前还有内容未保存成功，无法创建备份：' + (lastSaveError || '请先修正提示。'), 'error');
-      return;
-    }
-    let res;
-    try {
-      res = await api.snapshotContent();
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    }
-    if (!res || res.ok === false || !res.backup) {
-      setBackupStatus('备份失败：' + ((res && res.error) || '未知错误'), 'error');
-      return;
-    }
+    if (!await flushSave()) return setBackupStatus('当前还有内容未保存成功，无法创建备份：' + lastSaveError, 'error');
+    const res = await request('snapshotContent');
+    if (!res.backup) return setBackupStatus('备份失败：' + (res.error || '未知错误'), 'error');
     setBackupStatus('已备份当前内容：' + res.backup.label, 'ok');
     showToast('已备份当前内容', 'ok');
     await loadBackupsList();
@@ -2471,22 +1915,14 @@
       setBackupStatus('有修改未保存，请先修正后再恢复。' + lastSaveError, 'error');
       return;
     }
-    let res;
-    try {
-      res = await api.restoreBackup(backup.name);
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    }
-    if (!res || res.ok === false || !res.content) {
-      setBackupStatus('恢复失败：' + ((res && res.error) || '未知错误'), 'error');
-      showToast('恢复失败：' + ((res && res.error) || '未知错误'), 'error', 6000);
+    const res = await request('restoreBackup', backup.name);
+    if (!res.content || res.ok === false) {
+      const message = '恢复失败：' + (res.error || '未知错误');
+      setBackupStatus(message, 'error');
+      showToast(message, 'error', 6000);
       return;
     }
-    state = res.content;
-    showApp();
-    hydrateContent();
-    selectTab('history');
-    await loadBackupsList();
+    openContent(res.content, 'history');
     const missing = res.missingImages || [];
     const restored = res.restoredImages || [];
     const note = missing.length
@@ -2496,90 +1932,24 @@
     showToast(note, missing.length ? 'info' : 'ok', 6000);
   }
 
-  function renderReleaseList() {
-    const wrap = $('#release-list');
-    if (!wrap) return;
-    wrap.textContent = '';
-    if (!releaseList.length) {
-      const p = document.createElement('p');
-      p.className = 'history-empty';
-      p.textContent = releaseCurrentState === 'notlink'
-        ? '服务器上的 current 不是软件管理的版本链接，请让服务器管理员检查后再试。'
-        : '还没有读取到可回滚的发布版本。请确认服务器设置已保存，然后点击上方「读取服务器版本」。';
-      wrap.appendChild(p);
-      return;
-    }
-    for (const release of releaseList) {
-      const item = document.createElement('div');
-      item.className = 'history-item' + (release.current ? ' is-current' : '');
-      const main = document.createElement('div');
-      main.className = 'history-item-main';
-      const title = document.createElement('div');
-      title.className = 'history-item-title';
-      title.textContent = release.label;
-      if (release.current) {
-        const badge = document.createElement('span');
-        badge.className = 'history-badge';
-        badge.textContent = '当前线上版本';
-        title.appendChild(badge);
-      }
-      const meta = document.createElement('div');
-      meta.className = 'history-item-meta';
-      meta.textContent = `版本号 ${release.name}${release.current ? ' · 访客现在看到的就是这个版本' : ' · 切换后访客会立即看到该版本'}`;
-      main.appendChild(title);
-      main.appendChild(meta);
-      item.appendChild(main);
-      if (!release.current) {
-        const actions = document.createElement('div');
-        actions.className = 'history-item-actions';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-small';
-        btn.textContent = '回滚到此版本';
-        btn.disabled = releaseCurrentState === 'notlink';
-        btn.addEventListener('click', () => rollbackReleaseFlow(release, btn));
-        actions.appendChild(btn);
-        item.appendChild(actions);
-      }
-      wrap.appendChild(item);
-    }
-  }
-
   async function loadReleasesList() {
     if (!state) return;
-    const btn = $('#btn-load-releases');
-    btn.disabled = true;
     setReleaseStatus('正在连接服务器并读取版本列表……', 'pending');
-    let res;
-    try {
-      res = await api.listReleases();
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    } finally {
-      btn.disabled = false;
-    }
-    if (!res || res.ok === false) {
-      releaseList = [];
-      releaseCurrent = '';
-      releaseCurrentState = 'absent';
-      renderReleaseList();
-      setReleaseStatus('读取失败：' + ((res && res.error) || '未知错误'), 'error');
-      return;
-    }
-    releaseList = Array.isArray(res.releases) ? res.releases : [];
-    releaseCurrent = res.current || '';
-    releaseCurrentState = res.currentState || 'absent';
-    renderReleaseList();
-    if (releaseCurrentState === 'notlink') {
-      setReleaseStatus('服务器上的 current 不是软件管理的版本链接，暂时不能回滚。', 'error');
-    } else if (!releaseList.length) {
-      setReleaseStatus('服务器上还没有可回滚的发布版本。', 'pending');
-    } else {
-      setReleaseStatus(`已读取到 ${releaseList.length} 个保留版本（当前线上：${releaseCurrent || '无'}）。`, 'ok');
-    }
+    const res = await request('listReleases');
+    const releases = res.releases || [];
+    const blocked = res.currentState === 'notlink';
+    const empty = blocked ? '服务器上的 current 不是软件管理的版本链接，请让服务器管理员检查后再试。'
+      : '还没有读取到可回滚的发布版本。请确认服务器设置已保存，然后点击上方「读取服务器版本」。';
+    renderHistory($('#release-list'), releases, empty, release =>
+      `版本号 ${release.name}${release.current ? ' · 访客现在看到的就是这个版本' : ' · 切换后访客会立即看到该版本'}`,
+      '回滚到此版本', blocked ? null : rollbackReleaseFlow);
+    if (res.ok === false) setReleaseStatus('读取失败：' + res.error, 'error');
+    else if (blocked) setReleaseStatus('服务器上的 current 不是软件管理的版本链接，暂时不能回滚。', 'error');
+    else if (!releases.length) setReleaseStatus('服务器上还没有可回滚的发布版本。', 'pending');
+    else setReleaseStatus(`已读取到 ${releases.length} 个保留版本（当前线上：${res.current || '无'}）。`, 'ok');
   }
 
-  async function rollbackReleaseFlow(release, button) {
+  async function rollbackReleaseFlow(release) {
     const ok = await askConfirm({
       title: '回滚线上版本',
       message: `确定要把线上网站切换到「${release.label}」吗？\n\n访客打开网站时会立即看到这个版本。回滚不会修改这台电脑上的内容，也不会删除其他保留版本。`,
@@ -2588,37 +1958,41 @@
       danger: true,
     });
     if (!ok) return;
-    if (button) button.disabled = true;
-    setReleaseStatus('正在把线上网站切换回所选版本……', 'pending');
-    let res;
-    try {
-      res = await api.rollbackRelease(release.name);
-    } catch (err) {
-      res = { ok: false, error: (err && err.message) || String(err) };
-    }
-    if (!res || res.ok === false) {
-      setReleaseStatus('回滚失败：' + ((res && res.error) || '未知错误'), 'error');
-      showToast('回滚失败：' + ((res && res.error) || '未知错误'), 'error', 6000);
+    await runServerOperation('rollback', async () => {
+      setReleaseStatus('正在把线上网站切换回所选版本……', 'pending');
+      const res = await request('rollbackRelease', release.name);
       await loadReleasesList();
-      return;
-    }
-    await loadReleasesList();
-    setReleaseStatus('✓ ' + (res.message || '已回滚到所选版本。') + ' 服务器上的其他版本仍保留。', 'ok');
-    showToast('已回滚到 ' + release.label, 'ok', 5000);
+      if (res.ok === false) {
+        const message = '回滚失败：' + (res.error || '未知错误');
+        setReleaseStatus(message, 'error');
+        showToast(message, 'error', 6000);
+        return;
+      }
+      setReleaseStatus('✓ ' + (res.message || '已回滚到所选版本。') + ' 服务器上的其他版本仍保留。', 'ok');
+      showToast('已回滚到 ' + release.label, 'ok', 5000);
+    });
+  }
+
+  async function recoverContent(reset) {
+    if (reset && !await askConfirm({
+      title: '恢复为初始示例内容',
+      message: '软件会先备份当前内容文件，再用自带示例覆盖当前所有作品、文字和图片设置。\n\n确定要继续吗？',
+      okLabel: '恢复示例内容',
+      danger: true,
+    })) return;
+    const res = reset ? await request('resetContent') : await request('recoverContent', 'previous');
+    if (!res.content || res.ok === false) return showToast('恢复失败：' + (res.error || '未知错误'), 'error', 6000);
+    openContent(res.content);
+    showToast(reset ? '已恢复为初始示例内容' : '已恢复上一次保存的内容', 'ok');
   }
 
   /* ---------------- 事件绑定 ---------------- */
   function editEntry(tab, index) {
     if (!['works', 'notes', 'frames', 'hero', 'about', 'site'].includes(tab)) return;
     if (state.design.profile && profileTabs.includes(tab)) return selectTab(tab, index);
-    if (tab === 'works' && state.works[index]) {
-      $('#works-search').value = '';
-      selectedWork = index;
-      renderWorks();
-    } else if (tab === 'notes' && state.notes[index]) {
-      $('#notes-search').value = '';
-      selectedNote = index;
-      renderNotes();
+    if ((tab === 'works' || tab === 'notes') && state[tab][index]) {
+      $('#' + tab + '-search').value = '';
+      renderEntry(tab.slice(0, -1), index);
     } else if (tab === 'frames' && state.frames[index]) {
       framePage = Math.floor(index / FRAMES_PER_PAGE);
       renderFrames();
@@ -2662,11 +2036,10 @@
 
     $('#btn-data-folder-side').addEventListener('click', openDataFolder);
     $('#fatal-folder').addEventListener('click', openDataFolder);
-    $('#btn-preview').addEventListener('click', onPreview);
-    $('#btn-preview-mobile').addEventListener('click', onPreviewMobile);
-    $('#btn-export').addEventListener('click', onExport);
+    $('#btn-preview').addEventListener('click', () => useSavedContent('preview', '打开预览'));
+    $('#btn-preview-mobile').addEventListener('click', () => useSavedContent('previewMobile', '打开手机预览'));
+    $('#btn-export').addEventListener('click', () => useSavedContent('exportZip', '导出'));
     $('#btn-snapshot').addEventListener('click', createSnapshotFlow);
-    $('#btn-load-releases').addEventListener('click', loadReleasesList);
     $('#btn-retry-save').addEventListener('click', async () => {
       const ok = await flushSave();
       if (ok) showToast('保存成功', 'ok');
@@ -2674,7 +2047,7 @@
 
     $('#panels').addEventListener('input', handleContentInput);
     $('#panels').addEventListener('focusout', (event) => {
-      const el = event.target && event.target.closest ? event.target.closest('[data-path]') : null;
+      const el = event.target.closest('[data-path]');
       if (el && state) flushSave();
     });
     $('#panels').addEventListener('click', (event) => {
@@ -2682,7 +2055,9 @@
       const imageBtn = event.target.closest('[data-change-image]');
       if (imageBtn) {
         const slotEl = imageBtn.closest('[data-slot]');
-        if (slotEl) requestImageChange(slotEl);
+        fileRequest = imageRequest(slotEl);
+        fileInput.value = '';
+        fileInput.click();
         return;
       }
       const actionEl = event.target.closest('[data-action]');
@@ -2691,9 +2066,9 @@
       const index = Number(actionEl.dataset.index);
       if (kind === 'select' && (action === 'work' || action === 'note')) {
         showCollectionItem(action, index);
-      } else if (kind === 'add' && Object.hasOwn(addItem, action)) {
-        addItem[action]();
-      } else if (Object.hasOwn(addItem, kind)) {
+      } else if (kind === 'add' && Object.hasOwn(COLLECTION_MAX, action)) {
+        addItem(action);
+      } else if (Object.hasOwn(COLLECTION_MAX, kind)) {
         if (action === 'up') moveItem(kind, index, index - 1);
         if (action === 'down') moveItem(kind, index, index + 1);
         if (action === 'delete') deleteItem(kind, index);
@@ -2701,7 +2076,7 @@
     });
     $('#panels').addEventListener('change', (event) => {
       if (state && event.target.id === 'note-hide-image') {
-        state.notes[selectedNote].hideImage = event.target.checked;
+        state.notes[selected.note].hideImage = event.target.checked;
         syncNoteImageVisibility();
         afterStructureChange();
         return;
@@ -2710,11 +2085,10 @@
       if (!state || !select) return;
       moveItem(select.dataset.reposition, Number(select.dataset.index), Number(select.value));
     });
-    $('#btn-add-work').addEventListener('click', addWork);
-    $('#btn-add-note').addEventListener('click', addNote);
-    $('#btn-add-frame').addEventListener('click', addFrame);
-    $('#works-search').addEventListener('input', () => filterList('work'));
-    $('#notes-search').addEventListener('input', () => filterList('note'));
+    for (const kind of ['work', 'note', 'frame']) {
+      $('#btn-add-' + kind).addEventListener('click', () => addItem(kind));
+      if (kind !== 'frame') $('#' + kind + 's-search').addEventListener('input', () => filterList(kind));
+    }
     $('#frames-prev').addEventListener('click', () => showCollectionItem('frame', (framePage - 1) * FRAMES_PER_PAGE));
     $('#frames-next').addEventListener('click', () => showCollectionItem('frame', (framePage + 1) * FRAMES_PER_PAGE));
 
@@ -2732,7 +2106,7 @@
     // 也可以把图片直接拖到某个图片槽位上
     const clearDragHint = () => { $$('#panels .slot.is-dragover').forEach((el) => el.classList.remove('is-dragover')); };
     $('#panels').addEventListener('dragover', (event) => {
-      const slot = event.target && event.target.closest ? event.target.closest('[data-slot]') : null;
+      const slot = event.target.closest('[data-slot]');
       if (!slot || !state) return;
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
@@ -2740,26 +2114,15 @@
       slot.classList.add('is-dragover');
     });
     $('#panels').addEventListener('dragleave', (event) => {
-      const slot = event.target && event.target.closest ? event.target.closest('[data-slot]') : null;
+      const slot = event.target.closest('[data-slot]');
       if (slot && (!event.relatedTarget || !slot.contains(event.relatedTarget))) slot.classList.remove('is-dragover');
     });
     $('#panels').addEventListener('drop', (event) => {
-      const slot = event.target && event.target.closest ? event.target.closest('[data-slot]') : null;
+      const slot = event.target.closest('[data-slot]');
       if (!slot || !state) return;
       event.preventDefault();
       clearDragHint();
-      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-      if (!file) return;
-      const specKey = slot.dataset.spec;
-      if (!SLOT_SPECS[specKey]) { showToast('未知的图片位置。', 'error'); return; }
-      processPickedFile(file, {
-        slotEl: slot,
-        pathStr: slot.dataset.slotPath,
-        baseName: slot.dataset.baseName,
-        specKey,
-        label: slot.dataset.label || SLOT_SPECS[specKey].label,
-        position: slot.dataset.position || SLOT_SPECS[specKey].position,
-      });
+      processPickedFile(event.dataTransfer?.files[0], imageRequest(slot));
     });
     window.addEventListener('dragover', (event) => event.preventDefault());
     window.addEventListener('drop', (event) => { event.preventDefault(); clearDragHint(); });
@@ -2778,47 +2141,27 @@
     api.onDeployProgress(handleDeployProgress);
 
     // 发布部署表单
-    $('#panel-deploy').addEventListener('input', (event) => {
-      const el = event.target.closest ? event.target.closest('[data-cfg]') : null;
-      if (!el) return;
-      if (el.id === 'cfg-auth') updateAuthBlocks();
-      handleConfigEdited(el.dataset.cfg);
+    $('#panel-deploy').addEventListener('input', event => {
+      if (event.target.dataset.cfg) handleConfigEdited(event.target.dataset.cfg);
     });
-    $('#panel-deploy').addEventListener('change', (event) => {
-      const el = event.target.closest ? event.target.closest('[data-cfg]') : null;
-      if (!el) return;
-      if (el.id === 'cfg-auth') updateAuthBlocks();
-      handleConfigEdited(el.dataset.cfg);
+    const bindOperation = (id, action, task) => {
+      $(id).addEventListener('click', () => runServerOperation(action, task));
+    };
+    bindOperation('#btn-load-releases', 'list', loadReleasesList);
+    bindOperation('#btn-test', 'test', testConnectionFlow);
+    bindOperation('#btn-deploy', 'deploy', deployNow);
+    bindOperation('#btn-save-config', 'save', async () => {
+      if (await saveConfigFromForm({ silent: false })) showToast('服务器设置已保存', 'ok');
     });
-    $('#btn-save-config').addEventListener('click', async () => {
-      if (savingConfig || testing || deploying) return;
-      savingConfig = true;
-      refreshDeployButtons();
-      try {
-        const ok = await saveConfigFromForm({ silent: false });
-        if (ok) showToast('服务器设置已保存', 'ok');
-      } finally {
-        savingConfig = false;
-        refreshDeployButtons();
-      }
-    });
-    $('#btn-test').addEventListener('click', testConnectionFlow);
-    $('#btn-deploy').addEventListener('click', deployNow);
-    $('#btn-choose-key').addEventListener('click', async () => {
-      if (testing || savingConfig || deploying) return;
-      let res;
-      try { res = await api.chooseKeyFile(); } catch (err) { res = { ok: false, error: (err && err.message) || String(err) }; }
-      if (res && res.ok === false) {
-        showToast('选择私钥文件失败：' + (res.error || '未知错误'), 'error');
-        return;
-      }
-      if (res && res.path) {
+    bindOperation('#btn-choose-key', 'choose', async () => {
+      const res = await request('chooseKeyFile');
+      if (res.ok === false) return showToast('选择私钥文件失败：' + res.error, 'error');
+      if (res.path) {
         $('#cfg-key-path').value = res.path;
         handleConfigEdited('privateKeyPath');
       }
     });
-    $('#btn-clear-secrets').addEventListener('click', async () => {
-      if (testing || savingConfig || deploying) return;
+    bindOperation('#btn-clear-secrets', 'clear', async () => {
       const ok = await askConfirm({
         title: '清除已保存的密码',
         message: '确定要清除保存在这台电脑上的服务器密码和私钥口令吗？\n清除后，再次测试或发布时需要重新输入密码。',
@@ -2826,20 +2169,17 @@
         danger: true,
       });
       if (!ok) return;
-      let res;
-      try { res = await api.clearSecrets(); } catch (err) { res = { ok: false, error: (err && err.message) || String(err) }; }
+      const res = await request('clearSecrets');
       if (!res || res.ok === false || !res.config) {
         showToast('清除失败：' + ((res && res.error) || '未知错误'), 'error');
         return;
       }
-      config = { ...defaultConfig(), ...res.config };
+      config = res.config;
       $('#cfg-password').value = '';
       $('#cfg-passphrase').value = '';
       testPassed = false;
       setTestResult('已清除保存的密码，请重新测试连接。', 'pending');
       updateSecretHints();
-      updateSecurityNote();
-      updateClearSecretsVisibility();
       setConfigStatus('已清除保存的密码和口令。', 'ok');
       refreshDeployButtons();
       showToast('已清除保存的密码', 'ok');
@@ -2854,45 +2194,10 @@
       toggle.setAttribute('aria-expanded', String(!list.hidden));
       if (list.hidden) return;
       list.textContent = '正在查找备份和草稿…';
-      try {
-        const res = await api.listBackups(true);
-        if (res.ok === false) throw new Error(res.error);
-        renderBackupList(list, res.backups);
-      } catch (err) {
-        list.textContent = '读取备份失败。' + err.message;
-      }
+      await loadBackupsList(true);
     });
-    $('#fatal-recover').addEventListener('click', async () => {
-      const res = await api.recoverContent('previous');
-      if (res && res.ok !== false && res.content) {
-        state = res.content;
-        showApp();
-        hydrateContent();
-        selectTab(currentTab);
-        showToast('已恢复上一次保存的内容', 'ok');
-      } else {
-        showToast('恢复失败：' + ((res && res.error) || '未知错误'), 'error', 6000);
-      }
-    });
-    $('#fatal-reset').addEventListener('click', async () => {
-      const ok = await askConfirm({
-        title: '恢复为初始示例内容',
-        message: '这会用软件自带的示例内容覆盖当前所有作品、文字和图片设置；您原来的内容文件会先备份到数据文件夹的 backups 里。\n\n确定要继续吗？',
-        okLabel: '恢复示例内容',
-        danger: true,
-      });
-      if (!ok) return;
-      const res = await api.resetContent();
-      if (res && res.ok !== false && res.content) {
-        state = res.content;
-        showApp();
-        hydrateContent();
-        selectTab(currentTab);
-        showToast('已恢复为初始示例内容', 'ok');
-      } else {
-        showToast('恢复失败：' + ((res && res.error) || '未知错误'), 'error', 6000);
-      }
-    });
+    $('#fatal-recover').addEventListener('click', () => recoverContent(false));
+    $('#fatal-reset').addEventListener('click', () => recoverContent(true));
   }
 
   async function boot() {

@@ -1,10 +1,8 @@
 /* 毛子个人博客 · SSH 发布集成测试
  *
- * 默认连接本机 127.0.0.1:2223 的测试 SSH 服务器（asyncssh 模拟，支持密码 +
- * 公钥认证、shell exec 与 SFTP）。可用环境变量覆盖：
- *   MAOZI_TEST_HOST / MAOZI_TEST_PORT / MAOZI_TEST_USER / MAOZI_TEST_PASS
- *
- * 运行：node tests/deploy.integration.js
+ * 在本机随机端口启动一次性 SSH 服务，使用临时密码和密钥。
+ * 安装 asyncssh 后运行 MAOZI_PYTHON=/path/to/python node tests/deploy.integration.js
+ * 已有本机测试服务器可用 MAOZI_TEST_PORT、MAOZI_TEST_USER、MAOZI_TEST_PASS 和 MAOZI_TEST_KEY 指定。
  */
 'use strict';
 
@@ -14,15 +12,35 @@ const path = require('path');
 const crypto = require('crypto');
 const http = require('http');
 const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const deploy = require('../app/deploy');
 
-const HOST = process.env.MAOZI_TEST_HOST || '127.0.0.1';
-const PORT = Number(process.env.MAOZI_TEST_PORT || 2223);
+const HOST = '127.0.0.1';
+const PORT = Number(process.env.MAOZI_TEST_PORT || 0);
 const USERNAME = process.env.MAOZI_TEST_USER || 'deploy';
-const PASSWORD = process.env.MAOZI_TEST_PASS || 'maozi-test-pass';
-const KEY_PATH = process.env.MAOZI_TEST_KEY || '/tmp/maozi-sshd/client_ed25519';
+const PASSWORD = PORT ? process.env.MAOZI_TEST_PASS : crypto.randomUUID();
+
 const SITE = path.join(__dirname, '..', 'app', 'site');
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-deploy-test-'));
+
+const KEY_PATH = PORT ? process.env.MAOZI_TEST_KEY : path.join(ROOT, 'client');
+let server;
+async function startSSH() {
+  if (PORT) return;
+  server = spawn(process.env.MAOZI_PYTHON || 'python3', [path.join(__dirname, 'test_ssh_server.py'), '0'], {
+    env: { ...process.env, MAOZI_TEST_PASS: PASSWORD, MAOZI_TEST_KEY: KEY_PATH },
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  const [data] = await Promise.race([
+    once(server.stdout, 'data'),
+    once(server, 'exit').then(() => { throw new Error('本地 SSH 服务启动失败，请确认 Python 已安装 asyncssh。'); }),
+  ]);
+  const [port, expected] = data.toString().trim().split(' ');
+  base.port = Number(port);
+  assert.match(expected, /^SHA256:/);
+  base.verifyHost = async ({ host, port, fingerprint }) => host === HOST && port === base.port && fingerprint === expected;
+}
 
 const base = {
   host: HOST,
@@ -74,6 +92,7 @@ function verifySiteMatches(dir) {
 
 async function main() {
   console.log('测试根目录:', ROOT);
+  await startSSH();
   // 本地 HTTP 服务：用于发布后的网站地址检查（避免测试依赖外网域名）
   const webServer = http.createServer((req, res) => {
     if (req.url === '/ok') {
@@ -85,6 +104,7 @@ async function main() {
     }
   });
   await new Promise((resolve) => webServer.listen(0, '127.0.0.1', resolve));
+  webServer.unref();
   const webPort = webServer.address().port;
   base.siteUrl = `http://127.0.0.1:${webPort}/ok`;
 
@@ -98,6 +118,11 @@ async function main() {
   ok('非法配置与缺失本地文件会在连接前被拦截');
 
   console.log('\n[2] 连接测试');
+  await assert.rejects(deploy.testConnection({ ...base, verifyHost: () => false }), /未确认服务器身份/);
+  await assert.rejects(deploy.testConnection({
+    ...base, verifyHost: async () => { throw new Error('主机指纹发生变化'); },
+  }), /主机指纹发生变化/);
+  ok('首次拒绝及已保存指纹变更均会阻断认证，显示具体原因');
   const t = await deploy.testConnection(base);
   assert.equal(t.ok, true);
   assert.ok(Array.isArray(t.checks) && t.checks.length >= 4, '应返回逐项检查结果');
@@ -279,12 +304,63 @@ async function main() {
   await assert.rejects(deploy.rollbackRelease({ ...base, remoteDir: plain }, '20260101-000000'), /不是软件管理的版本链接/);
   ok('回滚拒绝不存在的版本、非法版本号与 current 为普通目录的情况');
 
+  console.log('\n[11] 并发保护、取消与清理范围');
+  const previous = currentTarget(base.remoteDir);
+  const abort = new AbortController();
+  await expectDeployError(deploy.deploy(base, SITE, {
+    signal: abort.signal,
+    onProgress(event) { if (event.uploaded === 1) abort.abort(); },
+  }), /已取消/, 'upload');
+  assert.equal(currentTarget(base.remoteDir), previous);
+  assert.deepEqual(releases(base.remoteDir), list);
+  ok('上传中断只清理本次暂存，保留所有旧版本');
+
+  const lock = path.join(base.remoteDir, '.maozi-lock');
+  fs.mkdirSync(lock);
+  await assert.rejects(deploy.rollbackRelease(base, list[0]), /无法锁定/);
+  assert.equal(currentTarget(base.remoteDir), previous);
+  fs.rmdirSync(lock);
+  ok('另一个客户端正在切换时拒绝回滚，保留对方的锁');
+
+  const replacement = 'releases/' + list[0];
+  await expectDeployError(deploy.deploy(base, SITE, {
+    onProgress({ stage }) {
+      if (stage !== 'switch') return;
+      const link = path.join(base.remoteDir, 'current');
+      fs.unlinkSync(link);
+      fs.symlinkSync(replacement, link);
+    },
+  }), /其他操作已更改/, 'switch');
+  assert.equal(currentTarget(base.remoteDir), replacement);
+  assert.deepEqual(releases(base.remoteDir), list);
+  ok('上传期间线上版本已改变时保留新指向，阻止过期的发布覆盖它');
+
+  const dest = path.join(base.remoteDir, 'releases');
+  const unmanaged = path.join(dest, 'archive');
+  const alias = path.join(dest, '20000101-000000');
+  fs.mkdirSync(unmanaged);
+  fs.writeFileSync(path.join(unmanaged, 'index.html'), 'archive');
+  fs.writeFileSync(path.join(unmanaged, 'content.js'), 'keep');
+  fs.utimesSync(unmanaged, 1, 1);
+  fs.symlinkSync('archive', alias);
+  await assert.rejects(deploy.rollbackRelease(base, path.basename(alias)), /没有完整可用/);
+  await deploy.deploy(base, SITE);
+  assert.equal(fs.readFileSync(path.join(unmanaged, 'content.js'), 'utf8'), 'keep');
+  assert.equal(fs.readlinkSync(alias), 'archive');
+  assert.equal((await deploy.listReleases(base)).releases.length, 5);
+  ok('不清理非版本目录和符号链接，回滚拒绝转向符号链接');
+
   console.log(`\n全部通过：${passed} 项断言组。测试目录 ${ROOT}`);
   await new Promise((resolve) => webServer.close(resolve));
-  fs.rmSync(ROOT, { recursive: true, force: true });
 }
 
 main().catch((err) => {
   console.error('\n测试失败:', err && err.stack ? err.stack : err);
   process.exitCode = 1;
+}).finally(async () => {
+  if (server?.pid && server.exitCode === null) {
+    server.stdin.end();
+    await once(server, 'exit');
+  }
+  fs.rmSync(ROOT, { recursive: true, force: true });
 });

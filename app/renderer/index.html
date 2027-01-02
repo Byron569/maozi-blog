@@ -33,33 +33,33 @@
           <span class="tab-label">外观与布局</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="hero" aria-selected="false" aria-controls="panel-hero" id="tab-hero" disabled>
-          <span class="tab-no">01</span><span class="tab-label">首页首屏</span>
+          <span class="tab-label">首页首屏</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="works" aria-selected="false" aria-controls="panel-works" id="tab-works" disabled>
-          <span class="tab-no">02</span><span class="tab-label">作品集</span>
+          <span class="tab-label">作品集</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="frames" aria-selected="false" aria-controls="panel-frames" id="tab-frames" disabled>
-          <span class="tab-no">03</span><span class="tab-label">印相墙</span>
+          <span class="tab-label">印相墙</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="about" aria-selected="false" aria-controls="panel-about" id="tab-about" disabled>
-          <span class="tab-no">04</span><span class="tab-label">关于我</span>
+          <span class="tab-label">关于我</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="notes" aria-selected="false" aria-controls="panel-notes" id="tab-notes" disabled>
-          <span class="tab-no">05</span><span class="tab-label">博客手记</span>
+          <span class="tab-label">博客手记</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="site" aria-selected="false" aria-controls="panel-site" id="tab-site" disabled>
-          <span class="tab-no">06</span><span class="tab-label">站点与联系</span>
+          <span class="tab-label">站点与联系</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="deploy" aria-selected="false" aria-controls="panel-deploy" id="tab-deploy" disabled>
-          <span class="tab-no">07</span><span class="tab-label">发布部署</span>
+          <span class="tab-label">发布部署</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="history" aria-selected="false" aria-controls="panel-history" id="tab-history" disabled>
-          <span class="tab-no">08</span><span class="tab-label">备份与回滚</span>
+          <span class="tab-label">备份与回滚</span>
         </button>
       </nav>
 
       <div class="sidebar-foot">
-        <p>修改会自动保存在这台电脑上。<br>只有点击「一键发布」后，网站访客才能看到更新。</p>
+        <p>草稿自动保存在本机。<br>发布后，访客才能看到更新。</p>
         <button class="btn-link" type="button" id="btn-data-folder-side">打开数据文件夹</button>
         <span class="version" id="app-version"></span>
       </div>
@@ -68,18 +68,17 @@
     <div class="main">
       <header class="topbar">
         <div class="topbar-title">
-          <h1 id="tab-title">外观与布局</h1>
+          <div><h1 id="tab-title">外观与布局</h1><span id="draft-name" aria-live="polite"></span></div>
           <button type="button" id="start-blog" hidden>示例项目 · 快速开始 →</button>
-          <p class="topbar-sub">改动自动保存在本机 · 发布后访客才能看到</p>
         </div>
         <div class="topbar-actions">
           <div class="save-state" id="save-state" data-kind="idle" role="status" aria-live="polite">
             <span class="dot" aria-hidden="true"></span><span id="save-text">正在读取内容…</span>
           </div>
           <button class="btn btn-small" type="button" id="btn-retry-save" hidden>重试保存</button>
-          <button class="btn" type="button" id="btn-preview" disabled title="在默认浏览器中打开电脑版网站预览">在电脑上预览</button>
-          <button class="btn" type="button" id="btn-preview-mobile" disabled title="打开约 390 像素宽的手机版预览窗口">手机预览</button>
-          <button class="btn" type="button" id="btn-export" disabled>导出网站 ZIP</button>
+          <button class="btn" type="button" id="btn-preview" disabled title="在默认浏览器中打开电脑版网站预览">浏览器预览</button>
+          <button class="btn" type="button" id="btn-preview-mobile" disabled title="在独立窗口以 390 像素宽度预览网站">手机预览</button>
+          <button class="btn" type="button" id="btn-export" title="导出当前网站的公开内容。换电脑请复制完整工作区。" disabled>导出网站 ZIP</button>
         </div>
       </header>
 
@@ -109,15 +108,48 @@
                 <button type="button" data-mode="theme" aria-pressed="true">模板</button>
                 <button type="button" data-mode="layout" aria-pressed="false">栏目</button>
                 <button type="button" data-mode="text" aria-pressed="false">文字</button>
+                <button type="button" data-mode="position" aria-pressed="false">位置</button>
               </nav>
               <div id="design-options"></div>
+              <div id="place-panel" hidden>
+                <div class="line-head"><h2>位置微调</h2><span id="place-area"></span></div>
+                <p class="design-help">拖动预览中的文字、按钮或图片。电脑与手机分别保存，其他版式不受影响。</p>
+                <label for="place-element">选中元素</label>
+                <select id="place-element"><option value="">在画布点选，或从列表选择</option></select>
+                <fieldset id="place-coordinates" disabled>
+                  <legend>相对原位 <small>px</small></legend>
+                  <div class="place-row">
+                    <label>X<input id="place-x" aria-label="水平位移" type="number" min="-2000" max="2000" step="1"></label>
+                    <label>Y<input id="place-y" aria-label="垂直位移" type="number" min="-2000" max="2000" step="1"></label>
+                  </div>
+                  <div class="place-row" aria-label="微调位置">
+                    <button type="button" data-nudge="-1,0" title="左移" aria-label="左移">←</button>
+                    <button type="button" data-nudge="0,-1" title="上移" aria-label="上移">↑</button>
+                    <button type="button" data-nudge="0,1" title="下移" aria-label="下移">↓</button>
+                    <button type="button" data-nudge="1,0" title="右移" aria-label="右移">→</button>
+                  </div>
+                </fieldset>
+                <div class="place-row">
+                  <button type="button" id="place-undo">↶ 撤销</button>
+                  <button type="button" id="place-redo">↷ 重做</button>
+                  <button type="button" id="place-reset">恢复原位</button>
+                </div>
+                <div class="place-keys">
+                  <p>微移 1 像素 <kbd>方向键</kbd></p>
+                  <p>微移 10 像素 <kbd>Shift + 方向键</kbd></p>
+                  <p>忽略吸附 <kbd>Alt / ⌥ + 拖动</kbd></p>
+                  <p>取消拖动 <kbd>Esc</kbd></p>
+                </div>
+                <p class="design-help">移动会保留原来的排版空间。发布前请用两个预览窗口检查遮挡和边缘裁切。</p>
+              </div>
             </div>
             <div id="canvas">
               <div class="canvas-bar">
                 <select id="jump" aria-label="预览栏目"></select>
-                <div class="devices">
-                  <button type="button" data-device="desktop" title="电脑视图" aria-label="电脑视图" aria-pressed="true"></button>
-                  <button type="button" data-device="mobile" title="手机视图" aria-label="手机视图" aria-pressed="false"></button>
+                <div class="devices" role="group" aria-label="画布宽度">
+                  <span>画布宽度</span>
+                  <button type="button" data-device="desktop" title="电脑画布 · 1280 像素" aria-label="电脑视图" aria-pressed="true"></button>
+                  <button type="button" data-device="mobile" title="手机画布 · 390 像素" aria-label="手机视图" aria-pressed="false"></button>
                 </div>
                 <button type="button" id="pick" aria-pressed="true">点选编辑</button>
               </div>
@@ -361,12 +393,12 @@
           <section class="panel" id="panel-deploy" data-panel="deploy" role="tabpanel" aria-labelledby="tab-deploy" hidden>
             <div class="panel-intro">
               <h2>发布部署</h2>
-              <p>在这里填写一次服务器的 SSH 信息，之后只要点击「一键发布到服务器」，网站就会更新。发布过程中请不要关闭软件；本机上的修改不会自动出现在网站上，必须完成一次发布。</p>
+              <p>发布会更新访客看到的网站。只想把网页交给他人时，直接用右上角的「导出网站 ZIP」，无需设置服务器。</p>
             </div>
 
             <div class="card">
               <h3 class="section-title">第一步 · 服务器连接信息</h3>
-              <p class="card-note">以下信息由服务器或主机服务商提供。密码只会保存在这台电脑上（优先使用系统钥匙串加密），不会上传到任何地方。</p>
+              <p class="card-note">请向管理员获取连接信息和 SSH 主机指纹。首次连接时，核对弹窗中的指纹再选择信任。</p>
               <div class="form-grid cfg-grid">
                 <div class="field">
                   <label for="cfg-host">服务器地址 <span class="req">*</span></label>
@@ -395,7 +427,7 @@
                 <div class="field field--wide" id="auth-password-block">
                   <label for="cfg-password">SSH 密码</label>
                   <input id="cfg-password" type="password" data-cfg="password" maxlength="200" autocomplete="new-password">
-                  <p class="hint" id="cfg-password-hint">填写服务器登录密码。保存后会加密保存在本机，下次打开软件不需要重新输入。</p>
+                  <p class="hint" id="cfg-password-hint">请输入服务器登录密码。保存方式见本页下方的安全提示。</p>
                 </div>
 
                 <div class="field field--wide" id="auth-key-block" hidden>
@@ -441,7 +473,7 @@
 
             <section class="card deploy-card">
               <h3 class="section-title">第三步 · 发布到服务器</h3>
-              <p class="card-note">点击后，软件会先检查是否还有示例内容或占位图，再询问确认；然后把当前内容完整上传到服务器上的一个新版本文件夹，全部成功并检查无误后，才把线上切换到新版本。中途任何时候失败，访客看到的仍然是旧版本。服务器会保留最近 5 个版本。</p>
+              <p class="card-note">只上传当前草稿的公开内容。文件传完后切换网站版本，默认保留最近 5 版。若切换时断网，请在「备份与回滚」核对线上版本。</p>
               <div class="deploy-actions">
                 <button class="btn btn-primary btn-deploy" type="button" id="btn-deploy" disabled>一键发布到服务器</button>
                 <span id="deploy-gate" class="hint">请先保存服务器设置并测试连接。</span>
@@ -461,8 +493,8 @@
               <h3 class="section-title">第一次使用这个软件？</h3>
               <ul class="help-list">
                 <li>服务器需要先做一次性准备：由服务器管理员安装网站服务（Nginx），把网站目录指向 <code>/var/www/maozi-blog/current</code>，并给 SSH 账号写入该目录的权限。可以直接把随附的《服务器准备说明》交给管理员。</li>
-                <li>日常使用只需要：修改内容 → 用「在电脑上预览」「手机预览」确认 → 回到「发布部署」→ 点击「一键发布到服务器」。</li>
-                <li>所有内容都保存在这台电脑上；换电脑前请先到「导出网站 ZIP」备份，或到「备份与回滚」手动备份。误删、误改可以在「备份与回滚」恢复。</li>
+                <li>日常使用只需要：修改内容 → 用「浏览器预览」「手机预览」确认 → 回到「发布部署」→ 点击「一键发布到服务器」。</li>
+                <li>换电脑前点「打开数据文件夹」，退出软件后复制整个 workspace 文件夹。网站 ZIP 只含公开内容，不能恢复全部草稿。</li>
                 <li>手机照片中的 HEIC/HEIF 可以直接拖入或选择，软件会先自动转换再进入裁剪。</li>
               </ul>
             </div>
@@ -498,7 +530,7 @@
             <div class="card help-card">
               <h3 class="section-title">提示</h3>
               <ul class="help-list">
-                <li>「上一次保存前的内容」只保留一份，会被下一次保存覆盖；需要长期保留某个版本时，请使用「立即备份当前内容」。</li>
+                <li>手动备份保留最近 20 份，每日备份保留最近 14 份。需要长期保存时，请另行复制整个工作区。</li>
                 <li>如果某个很早的备份引用的图片在旧版本里已被直接删除、没有进入本机归档，恢复时会提示缺失图片的位置，相关位置会显示占位图。</li>
                 <li>读取服务器版本前，请先在「发布部署」里保存好服务器 SSH 设置并至少完成过一次「测试连接」。</li>
               </ul>
@@ -596,6 +628,7 @@
   <script src="../site/tutor.js" defer></script>
   <script src="../site/roles.js" defer></script>
   <script src="lookbook.js" defer></script>
+  <script src="position.js" defer></script>
   <script src="designer.js" defer></script>
   <script src="renderer.js" defer></script>
 </body>

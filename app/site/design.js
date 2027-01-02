@@ -150,12 +150,25 @@
     links: ['contact', '社交与友情链接', ['名称', '网址（https://…）'], []],
   };
 
+  // 带路径的输入框同时定义编辑器和主进程的长度限制。
+  const definitions = Object.values(fields).flat();
+  const limits = {
+    work: { title:40, titleEn:60, category:80, location:40, year:20, frames:20, excerpt:300, story:5000, quote:200, credit:400 },
+    frame: { caption:60, location:40, meta:80 },
+    note: { category:40, title:40, meta:80, excerpt:300, body:5000, quote:200 },
+  };
+  for (const [path, , initial, max] of definitions) {
+    if (initial !== null) continue;
+    const [section, name] = path.split('.');
+    (limits[section] ??= {})[name] = max;
+  }
+
   const defaults = {
     theme: 'dark', look:'auto', coverMode:'art', accent: '', font: 'auto', order: Object.keys(sections), hidden: [],
     primaryTarget: 'stories', secondaryTarget: 'contact', showForm: true, motion: true, textNotes: false,
-    copy: {},
+    copy: {}, offsets: {},
   };
-  for (const [key, , value] of Object.values(fields).flat()) {
+  for (const [key, , value] of definitions) {
     if (value !== null) defaults.copy[key] = value;
   }
   for (const [key, [, , , rows]] of Object.entries(lists)) defaults[key] = rows;
@@ -177,10 +190,26 @@
     try { return /^https?:\/\//i.test(s) && Boolean(new URL(s).hostname); } catch { return false; }
   };
 
+  const layoutKey = (d, mobile) => (d.look === 'auto' ? d.theme : d.look) + (mobile ? '-mobile' : '-desktop');
+  const validPosition = xy => Array.isArray(xy) && xy.length === 2 &&
+    xy.every(n => Number.isInteger(n) && Math.abs(n) <= 2000);
+  const validTarget = key => typeof key === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(key);
+  function validOffsets(value) {
+    const record = v => v && typeof v === 'object' && !Array.isArray(v);
+    return record(value) && Object.entries(value).every(([key, map]) => {
+      const [look, device] = key.split('-');
+      return (device === 'desktop' || device === 'mobile') && key === look + '-' + device &&
+        (Object.hasOwn(looks,look) || Object.hasOwn(themes,look) || jobs.includes(look)) &&
+        record(map) && Object.keys(map).length <= 2048 &&
+        Object.entries(map).every(([target,xy]) => validTarget(target) && validPosition(xy));
+    });
+  }
+
   function problem(input) {
     if (input === undefined) return '';
     if (!input || typeof input !== 'object' || Array.isArray(input)) return '外观设置格式不正确。';
-    const d = create(input);
+    const d = { ...defaults, ...input };
+    if (!validOffsets(d.offsets)) return '请检查元素位置，X 和 Y 必须是 ±2000 以内的整数。';
     const ids = Object.keys(sections);
     const idsOnly = (v) => Array.isArray(v) && v.every(id => ids.includes(id)) && new Set(v).size === v.length;
     if (!idsOnly(d.order) || d.order.length !== ids.length || !idsOnly(d.hidden)) return '栏目顺序或显示设置无效。';
@@ -199,7 +228,7 @@
         typeof d.accent !== 'string' || (d.accent !== '' && !/^#[a-f0-9]{6}$/i.test(d.accent)) ||
         ![d.showForm, d.motion, d.textNotes].every(v => typeof v === 'boolean')) return '模板、配色或排版设置无效。';
     if (input.copy !== undefined && (!input.copy || typeof input.copy !== 'object' || Array.isArray(input.copy))) return '网页文字格式不正确。';
-    for (const [key, label, initial, max = 80] of Object.values(fields).flat()) {
+    for (const [key, label, initial, max = 80] of definitions) {
       if (initial === null || input.copy?.[key] === undefined) continue;
       if (typeof input.copy[key] !== 'string' || input.copy[key].length > max) return '请检查「' + label + '」的格式和字数。';
     }
@@ -211,7 +240,10 @@
     return '';
   }
 
-  const api = { themes, jobs, editions, looks, supportsArt, usesPhoto, sections, fields, groups, lists, create, problem, validLink };
+  const api = { layoutKey, validPosition, validTarget, limits, themes, jobs, editions, looks, supportsArt, usesPhoto, sections, fields, groups, lists, create, problem, validLink };
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.BlogDesign = api;
+  else {
+    root.BlogDesign = api;
+    root.document?.documentElement.classList.replace('no-js', 'js');
+  }
 })(globalThis);

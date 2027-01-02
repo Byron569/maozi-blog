@@ -1,180 +1,98 @@
 /* 手机共用的文章和联系方式。在各主题之后加载，只调整信息排列，保留各自的字形、纸张和色彩。 */
 @media (max-width: 760px) {
-  :root {
-    --mobile-gutter: clamp(10px, 3.1vw, 18px);
-    --mobile-columns: repeat(2, minmax(0, 1fr));
-  }
+  :root { --mobile-gutter: clamp(10px, 3.1vw, 18px); --mobile-columns: repeat(2, minmax(0, 1fr)); }
 
   /* 卡片改成双列后同步减小栏目之间的留白，图文博客依然保持通栏导语。 */
-  html[data-role=""] :is(#stories, #contact-sheet, #about, #journal, #contact) {
-    padding-block: clamp(28px, 7vw, 42px);
-  }
+  html[data-role=""] :is(#stories, #contact-sheet, #about, #journal, #contact) { padding-block: clamp(28px, 7vw, 42px); }
   html[data-role=""] :is(#stories, #contact-sheet, #journal) :is(.stories-head, .sheet-head, .journal-head) {
-    margin-bottom: clamp(16px, 4vw, 22px);
-    gap: 9px;
+    margin-bottom: clamp(16px, 4vw, 22px); gap: 9px;
   }
-  #journal .journal-head .journal-aside:empty { display: none }
-
+  #journal .journal-head .journal-aside:empty { display: none; }
   #notes-grid {
     display: grid;
     grid-template-columns: var(--mobile-columns);
     gap: clamp(16px, 4.5vw, 24px) var(--mobile-gutter);
     align-items: stretch;
+
+    & > .note-card { min-width: 0; grid-column: auto; }
+    & .note-open, & .note-body {
+      display: flex; flex-direction: column; align-items: stretch; gap: 0;
+      width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere;
+    }
+    & .note-open { height: 100%; padding: 0; }
+    & .note-media { flex: none; width: 100%; margin: 0; aspect-ratio: 3 / 2; }
+    & .note-index { inset: 7px auto auto 7px; font-size: .68rem; padding: 3px 6px; color: white; background: rgb(26 24 20 / 62%); }
+    & .note-body { flex: 1; padding: 10px 0 0; }
+    & .note-meta {
+      justify-content: flex-start; gap: 2px 8px; margin: 0 0 5px; font-size: .69rem; line-height: 1.45; letter-spacing: .02em;
+    }
+    & .note-meta span { min-width: 0; overflow-wrap: anywhere; }
+    & .note-body h3 {
+      display: block; font-size: clamp(.94rem, 3.96vw, 1.14rem); line-height: 1.48; margin: 0 0 8px;
+      letter-spacing: 0; text-wrap: pretty; overflow: visible; -webkit-line-clamp: unset;
+    }
+    & .note-excerpt {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+      font-size: clamp(.8rem, 3.35vw, .9rem); line-height: 1.65; margin: 0 0 10px; text-align: left;
+    }
+    & :is(.note-meta, .note-excerpt):empty { display: none; }
+    & .note-read {
+      align-self: flex-start; max-width: 100%; margin: auto 0 0; gap: 5px;
+      font-size: .75rem; line-height: 1.45; letter-spacing: .02em; overflow-wrap: anywhere;
+    }
+
+    /* 有图时目录突出封面和标题。文本稿保留摘要，点击整张卡片可阅读全文。 */
+    & .note-card:not(.no-image) .note-excerpt { display: none; }
+    & .note-card:not(.no-image) .note-meta span:nth-child(n+3) { display: none; }
+
+    /* 奇数末篇横排，插图和文字各占一侧。纯文本末篇不留半行空白。 */
+    & > .note-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    & .note-card:last-child:nth-child(odd):not(.no-image) .note-open {
+      flex-direction: row; align-items: center; gap: var(--mobile-gutter);
+    }
+    & .note-card:last-child:nth-child(odd) .note-media { flex: 0 0 38%; aspect-ratio: 6 / 5; }
+    & .note-card:last-child:nth-child(odd):not(.no-image) .note-body { padding-block: 0; }
   }
-  #notes-grid > .note-card { min-width: 0; grid-column: auto }
-  #notes-grid .note-open,
-  #notes-grid .note-body {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    width: 100%;
-    min-width: 0;
-    text-align: left;
-    overflow-wrap: anywhere;
-  }
-  #notes-grid .note-open { height: 100%; padding: 0 }
-  #notes-grid .note-media {
-    flex: none;
-    width: 100%;
-    margin: 0;
-    aspect-ratio: 3 / 2;
-  }
-  #notes-grid .note-index {
-    inset: 7px auto auto 7px;
-    font-size: .68rem;
-    padding: 3px 6px;
-    color: white;
-    background: rgb(26 24 20 / 62%);
-  }
-  #notes-grid .note-body { flex: 1; padding: 10px 0 0 }
-  #notes-grid .note-meta {
-    justify-content: flex-start;
-    gap: 2px 8px;
-    margin: 0 0 5px;
-    font-size: .69rem;
-    line-height: 1.45;
-    letter-spacing: .02em;
-  }
-  #notes-grid .note-meta span { min-width: 0; overflow-wrap: anywhere }
-  #notes-grid .note-body h3 {
-    display: block;
-    font-size: clamp(.94rem, 3.96vw, 1.14rem);
-    line-height: 1.48;
-    margin: 0 0 8px;
-    letter-spacing: 0;
-    text-wrap: pretty;
-    overflow: visible;
-    -webkit-line-clamp: unset;
-  }
-  #notes-grid .note-excerpt {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-    font-size: clamp(.8rem, 3.35vw, .9rem);
-    line-height: 1.65;
-    margin: 0 0 10px;
-    text-align: left;
-  }
-  #notes-grid :is(.note-meta, .note-excerpt):empty { display: none }
-  #notes-grid .note-read {
-    align-self: flex-start;
-    max-width: 100%;
-    margin: auto 0 0;
-    gap: 5px;
-    font-size: .75rem;
-    line-height: 1.45;
-    letter-spacing: .02em;
-    overflow-wrap: anywhere;
-  }
-  /* 有图时目录突出封面和标题。文本稿保留摘要，点击整张卡片可阅读全文。 */
-  #notes-grid .note-card:not(.no-image) .note-excerpt { display: none }
-  #notes-grid .note-card:not(.no-image) .note-meta span:nth-child(n+3) { display: none }
-  /* 奇数末篇横排，插图和文字各占一侧。纯文本末篇不留半行空白。 */
-  #notes-grid > .note-card:last-child:nth-child(odd) { grid-column: 1 / -1 }
-  #notes-grid .note-card:last-child:nth-child(odd):not(.no-image) .note-open {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--mobile-gutter);
-  }
-  #notes-grid .note-card:last-child:nth-child(odd) .note-media {
-    flex: 0 0 38%;
-    aspect-ratio: 6 / 5;
-  }
-  #notes-grid .note-card:last-child:nth-child(odd):not(.no-image) .note-body { padding-block: 0 }
 
   /* 收窄装帧边距，给小屏留出正文宽度。 */
-  html:is([data-theme="stamp"],[data-theme="coast"],[data-theme="orbit"]) #notes-grid .note-open {
-    padding: clamp(9px, 2.6vw, 14px);
-  }
+  html:is([data-theme="stamp"],[data-theme="coast"],[data-theme="orbit"]) #notes-grid .note-open { padding: clamp(9px, 2.6vw, 14px); }
   html:is([data-theme="stamp"],[data-theme="coast"],[data-theme="orbit"],[data-theme="diary"],[data-theme="campus"]) #notes-grid .no-image .note-body {
     padding: 0;
   }
-  html[data-theme="campus"] #notes-grid .note-body { padding: 10px }
-  html[data-theme="campus"] #notes-grid .no-image .note-open { padding: 11px }
-  html[data-theme="campus"] #notes-grid .note-card:last-child:nth-child(odd):not(.no-image) .note-open { gap: 0; padding: 9px 0 9px 9px }
-  html[data-theme="gridpress"] #notes-grid .note-open { border-inline: 0; padding: 0 0 10px }
-  html[data-theme="gridpress"] #notes-grid .no-image .note-body { padding: 0 }
-  html[data-theme="bloom"] #notes-grid .note-open { padding-top: 10px }
-  html[data-theme="engineer"] #notes-grid { padding-bottom: 14px }
+  html[data-theme="campus"] #notes-grid .note-body { padding: 10px; }
+  html[data-theme="campus"] #notes-grid .no-image .note-open { padding: 11px; }
+  html[data-theme="campus"] #notes-grid .note-card:last-child:nth-child(odd):not(.no-image) .note-open { gap: 0; padding: 9px 0 9px 9px; }
+  html[data-theme="gridpress"] #notes-grid .note-open { border-inline: 0; padding: 0 0 10px; }
+  html[data-theme="gridpress"] #notes-grid .no-image .note-body { padding: 0; }
+  html[data-theme="bloom"] #notes-grid .note-open { padding-top: 10px; }
+  html[data-theme="engineer"] #notes-grid { padding-bottom: 14px; }
 
   /* 课程时间表和打开作品后的选帧也并排，阅读正文保持通栏。 */
-  html[data-theme="tutor"] #top .profile-panel ol:not([hidden]),
-  #reading-dialog .reading-gallery,
-  #reading-dialog .reading-facts dl,
+  html[data-theme="tutor"] #top .profile-panel ol:not([hidden]), #reading-dialog .reading-gallery, #reading-dialog .reading-facts dl,
   #contact :is(.contact-details,.social-links):not([hidden]) {
-    display: grid;
-    grid-template-columns: var(--mobile-columns);
-    gap: 0 var(--mobile-gutter);
+    display: grid; grid-template-columns: var(--mobile-columns); gap: 0 var(--mobile-gutter);
   }
-  #contact .contact-details > div {
-    min-width: 0;
-    grid-template-columns: minmax(0,1fr);
-    align-content: start;
-    gap: 3px;
-    padding: 9px 0;
-  }
-  #contact .contact-details > div:last-child:nth-child(odd),
-  #contact .social-links > a:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  #contact .contact-details > div { min-width: 0; grid-template-columns: minmax(0,1fr); align-content: start; gap: 3px; padding: 9px 0; }
+  #contact .contact-details > div:last-child:nth-child(odd), #contact .social-links > a:last-child:nth-child(odd) { grid-column: 1 / -1; }
   #contact .contact-details :is(dt,dd,dd span) {
-    min-width: 0;
-    margin-left: 0;
-    overflow-wrap: anywhere;
-    font-size: .74rem;
-    line-height: 1.5;
-    letter-spacing: .02em;
+    min-width: 0; margin-left: 0; overflow-wrap: anywhere; font-size: .74rem; line-height: 1.5; letter-spacing: .02em;
   }
-  #contact .contact-details dd,
-  #contact .contact-details dd span[id] { font-size: .85rem }
-  #contact .social-links a { padding-block: 7px; min-width: 0; overflow-wrap: anywhere }
-  #contact .field :is(input,textarea)::placeholder { color: var(--muted); opacity: 1 }
-  #contact :is(.field label,.form-kicker,.form-note) { font-size: .72rem; line-height: 1.5 }
-  #contact .copy-btn { font-size: .72rem; min-height: 32px; max-width: 100%; white-space: normal }
-
+  #contact .contact-details dd, #contact .contact-details dd span[id] { font-size: .85rem; }
+  #contact .social-links a { padding-block: 7px; min-width: 0; overflow-wrap: anywhere; }
+  #contact .field :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
+  #contact :is(.field label,.form-kicker,.form-note) { font-size: .72rem; line-height: 1.5; }
+  #contact .copy-btn { font-size: .72rem; min-height: 32px; max-width: 100%; white-space: normal; }
   html[data-theme="tutor"] #top .profile-panel li {
-    min-width: 0;
-    font-size: clamp(.8rem, 3.5vw, .95rem);
-    word-spacing: normal;
-    letter-spacing: 0;
-    overflow-wrap: anywhere;
+    min-width: 0; font-size: clamp(.8rem, 3.5vw, .95rem); word-spacing: normal; letter-spacing: 0; overflow-wrap: anywhere;
   }
-  html[data-theme="tutor"] #top .profile-panel li:last-child:nth-child(odd),
-  #reading-dialog .reading-fact:last-child:nth-child(odd) { grid-column: 1 / -1 }
-  #reading-dialog .reading-fact { grid-template-columns: minmax(0,1fr); align-content: start; gap: 4px }
-  #reading-dialog .reading-fact dt { font-size: .7rem }
-  #reading-dialog .reading-fact dd { font-size: .81rem; text-align: left; color: var(--cream-soft) }
-  #reading-dialog .reading-gallery {
-    margin-inline: 0;
-    padding: 0;
-    overflow: visible;
-    scroll-snap-type: none;
-    row-gap: 18px;
+  html[data-theme="tutor"] #top .profile-panel li:last-child:nth-child(odd), #reading-dialog .reading-fact:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
-  #reading-dialog .reading-gallery figcaption { margin-top: 7px; font-size: .73rem; color: var(--muted) }
-  #reading-dialog .reading-gallery figure:last-child:nth-child(odd) { grid-column: 1 / -1 }
-  #reading-dialog .reading-gallery figure:last-child:nth-child(odd) img {
-    aspect-ratio: 16 / 10;
-    max-height: 48svh;
-  }
+  #reading-dialog .reading-fact { grid-template-columns: minmax(0,1fr); align-content: start; gap: 4px; }
+  #reading-dialog .reading-fact dt { font-size: .7rem; }
+  #reading-dialog .reading-fact dd { font-size: .81rem; text-align: left; color: var(--cream-soft); }
+  #reading-dialog .reading-gallery { margin-inline: 0; padding: 0; overflow: visible; scroll-snap-type: none; row-gap: 18px; }
+  #reading-dialog .reading-gallery figcaption { margin-top: 7px; font-size: .73rem; color: var(--muted); }
+  #reading-dialog .reading-gallery figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #reading-dialog .reading-gallery figure:last-child:nth-child(odd) img { aspect-ratio: 16 / 10; max-height: 48svh; }
 }

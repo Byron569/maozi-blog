@@ -14,6 +14,7 @@
 'use strict';
 
 const fs = require('fs');
+const { createHash } = require('node:crypto');
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
@@ -35,6 +36,12 @@ const ICON = path.join(APP_DIR, 'assets', PLATFORM === 'darwin' ? 'icon.icns' : 
 const SITE_DIR = path.join(APP_DIR, 'site');
 
 function log(msg) { console.log(`[package:${PLATFORM}-${ARCH}] ${msg}`); }
+
+async function sha256(file) {
+  const hash = createHash('sha256');
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
 
 async function main() {
   if (!['darwin', 'win32'].includes(PLATFORM)) {
@@ -59,7 +66,7 @@ async function main() {
     appCategoryType: 'public.app-category.productivity',
     appCopyright: '© 2026 Maozi Photography',
     icon: ICON,
-    extraResource: [SITE_DIR],
+    extraResource: [SITE_DIR, path.join(PROJECT_DIR, 'THIRD_PARTY_NOTICES.txt')].filter(fs.existsSync),
     asar: true,
     overwrite: true,
     prune: true,
@@ -80,6 +87,10 @@ async function main() {
     },
   };
   if (fs.existsSync(ELECTRON_ZIP)) {
+    const expected = require('electron/checksums.json')[path.basename(ELECTRON_ZIP)];
+    if (!expected || await sha256(ELECTRON_ZIP) !== expected) {
+      throw new Error('本地 Electron ZIP 的 SHA-256 未通过校验，请重新获取匹配版本的运行时。');
+    }
     options.electronZipDir = ZIP_DIR;
     log(`使用本地 Electron 运行时：${ELECTRON_ZIP}`);
   } else {
@@ -99,6 +110,8 @@ async function main() {
   log(`打包完成（${((Date.now() - started) / 1000).toFixed(1)}s）：${appPaths.join(', ')}`);
 
   const outDir = appPaths[0];
+  const platformName = PLATFORM === 'darwin' ? 'macOS' : 'Windows';
+  const zipPath = path.join(DIST_DIR, `${APP_NAME}-${pkg.version}-${platformName}-${ARCH}.zip`);
   if (PLATFORM === 'darwin') {
     const appPath = path.join(outDir, `${APP_NAME}.app`);
     if (!fs.existsSync(appPath)) throw new Error('未找到打包后的 .app：' + appPath);
@@ -110,30 +123,25 @@ async function main() {
     } catch (err) {
       throw new Error('macOS 应用签名或校验失败，已停止打包。', { cause: err });
     }
-    const zipPath = path.join(DIST_DIR, `${APP_NAME}-${pkg.version}-macOS-${ARCH}.zip`);
     fs.rmSync(zipPath, { force: true });
     // --norsrc/--noextattr：不把扩展属性打成 __MACOSX 垃圾文件；ditto 会保留符号链接与权限
     execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--keepParent', appPath, zipPath]);
-    const fix = fixZipUtf8Flags(zipPath);
-    log(`已为 ZIP 中 ${fix.patched}/${fix.entries} 个条目补写 UTF-8 文件名标记。`);
     const appSize = execFileSync('du', ['-sh', appPath]).toString().split('\t')[0];
     log(`macOS 产物：${appPath}（${appSize}）`);
-    log(`ZIP 产物：${zipPath}（${(fs.statSync(zipPath).size / 1024 / 1024).toFixed(1)} MB）`);
   } else {
     const exePath = path.join(outDir, `${APP_NAME}.exe`);
     if (!fs.existsSync(exePath)) throw new Error('未找到打包后的 exe：' + exePath);
-    const zipPath = path.join(DIST_DIR, `${APP_NAME}-${pkg.version}-Windows-${ARCH}.zip`);
     fs.rmSync(zipPath, { force: true });
     const zip = new AdmZip();
     zip.addLocalFolder(outDir, path.basename(outDir));
     zip.writeZip(zipPath);
-    const fix = fixZipUtf8Flags(zipPath);
-    log(`已为 ZIP 中 ${fix.patched}/${fix.entries} 个条目补写 UTF-8 文件名标记。`);
     log(`Windows 目录：${outDir}`);
-    log(`Windows ZIP：${zipPath}（${(fs.statSync(zipPath).size / 1024 / 1024).toFixed(1)} MB）`);
     log('此包未签名，仍需在 Windows 上检查启动和编辑流程。');
   }
-  log('完成。');
+  const fix = fixZipUtf8Flags(zipPath);
+  log(`已为 ZIP 中 ${fix.patched}/${fix.entries} 个条目补写 UTF-8 文件名标记。`);
+  fs.writeFileSync(zipPath + '.sha256', `${await sha256(zipPath)}  ${path.basename(zipPath)}\n`);
+  log(`ZIP 产物：${zipPath}（${(fs.statSync(zipPath).size / 1024 / 1024).toFixed(1)} MB）及同名 .sha256 校验文件。`);
 }
 
 main().catch((err) => {

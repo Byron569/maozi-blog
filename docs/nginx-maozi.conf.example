@@ -33,8 +33,8 @@ server {
         try_files $uri $uri/ =404;
     }
 
-    # 静态样式、脚本、图片、字体可缓存一周（content.js 已被上面的精确匹配排除）
-    location ~* \.(?:css|js|webp|avif|png|jpe?g|gif|svg|ico|woff2?|ttf)$ {
+    # 同名脚本和样式在发布或回滚时可能变化，沿用上方 no-cache。图片和字体缓存一周。
+    location ~* \.(?:webp|avif|png|jpe?g|gif|svg|ico|woff2?|ttf)$ {
         expires 7d;
         add_header Cache-Control "public" always;
         access_log off;

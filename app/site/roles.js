@@ -64,7 +64,7 @@
       </div>
       ${d.look === 'landscape' ? `<img class="landscape-photo" data-edit="profileImage" src="${esc(hero.image)}" alt="">` : ''}
       <aside class="profile-panel" data-cover="${coverMode}" ${withArt ? 'data-edit="profileImage"' : ''} ${hasPanel ? '' : 'hidden'}>
-        ${coverMode === 'art' && d.look !== 'auto' ? '<div class="edition-art" data-edit="profileImage" aria-hidden="true"></div>' : ''}
+        ${coverMode === 'art' ? `<div class="${d.look === 'auto' ? 'profile-art' : 'edition-art'}" data-edit="profileImage" aria-hidden="true"></div>` : ''}
         ${coverMode === 'photo' ? `<img class="profile-photo" src="${esc(hero.image)}" alt="">` : ''}
         ${text('h2','',d.profile ? 'profile.panelTitle' : 'hero.topRight',p.panelTitle)}
         <ol data-edit="${d.profile ? 'profile.panel' : 'roll'}" ${p.panel.trim() ? '' : 'hidden'}>${p.panel.split('\n').filter(s => s.trim()).map(s => `<li>${esc(s)}</li>`).join('')}</ol>

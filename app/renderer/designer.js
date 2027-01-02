@@ -56,7 +56,6 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   };
   const svg = id => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[id]}"/></svg>`;
   for (const btn of document.querySelectorAll('.tab')) {
-    btn.querySelector('.tab-no')?.remove();
     btn.insertAdjacentHTML('afterbegin', svg(btn.dataset.tab));
   }
   for (const btn of panel.querySelectorAll('[data-device]')) btn.innerHTML = svg(btn.dataset.device);
@@ -64,12 +63,13 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   let mode = 'theme', group = 'hero', mobile = false, picking = true;
   let origin, ready = false, timer, pendingSection;
   const send = obj => { if (ready) frame.contentWindow.postMessage(obj, origin); };
+  const position = window.createPositionEditor({ read, send, markDirty, mobile:() => mobile });
   function refresh(section, delay = 0) {
     if (section) pendingSection = section;
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!ready || panel.hidden || !read()) return;
-      send({content: read(), section: pendingSection, pick: picking});
+      send({content: read(), section: pendingSection, pick: picking, arrange:mode === 'position'});
       pendingSection = undefined;
     }, delay);
   }
@@ -88,10 +88,16 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   new ResizeObserver(resize).observe($('stage'));
 
   function updatePick() {
+    if (mode === 'position') {
+      $('pick').setAttribute('aria-pressed', 'true');
+      $('pick').innerHTML = svg('check') + '完成微调';
+      $('canvas-tip').textContent = '拖动调整位置 · 粉色线表示对齐 · 完成后自动保存在本机';
+      return;
+    }
     $('pick').setAttribute('aria-pressed', String(picking));
     $('pick').innerHTML = svg(picking ? 'pick' : 'eye') + (picking ? '点选编辑' : '浏览模式');
     $('canvas-tip').textContent = picking ? '点预览中的文字或图片，即可编辑对应内容' : '可浏览网页和打开文章，点「浏览模式」恢复编辑';
-    send({pick: picking});
+    send({pick: picking, arrange:false});
   }
   function locate(section) {
     if (!section || ![...jump.options].some(opt => opt.value === section)) return;
@@ -129,18 +135,19 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       .filter(([id]) => d.profile || id === 'auto' || Object.hasOwn(editions,id))
       .map(([id,[title]]) => [id, !d.profile && id === 'auto' ? classic[d.theme][0] : title]));
     return `<div class="style-shelf">
+      <h2>更换外观</h2>
       <button type="button" class="open-book" data-lookbook aria-haspopup="dialog">
-        <span>十款新风格<small>查看缩略图　↗</small></span>
+        <span>十款风格<small>预览全部版式　↗</small></span>
         <span class="book-stack" aria-hidden="true">${['bloom','orbit','coast'].map(k=>`<img src="themes/${k}.jpg" alt="">`).join('')}</span>
       </button>
       <label class="font-choice" for="design-look">页面版式${select('look',labels)}</label>
-      <p class="design-help">当前为${d.profile ? themes[d.theme][0] : '图文博客'}草稿，切换版式保留内容。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
+      <p class="design-help">更换版式会保留文字、图片和栏目顺序。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
       ${d.look !== 'folio' ? `<button type="button" class="subtle" data-editor="hero">${supportsArt(d) ? '设置首屏插画或图片' : '更换首屏图片'}　→</button>` : ''}
       </div>
-      <hr><h2>按身份选择</h2>
+      <hr><h2>切换草稿</h2>
+      <p class="design-help">每种身份有独立内容。切回来可继续编辑。</p>
       ${choices(jobThemes, d)}
-      <p class="design-help">每种身份有独立草稿，切回后可继续编辑。</p>
-      <hr><h2>摄影与图文博客</h2>
+      <hr><h2>图文博客草稿</h2>
       ${choices(classic,d)}
       <p class="design-help">这四种版式共用一份图文博客内容。</p><hr>
       <div class="line-head"><h2>强调色</h2><button type="button" class="subtle" data-color="">跟随模板</button></div>
@@ -212,6 +219,10 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     const offset = keepScroll ? options.scrollTop : 0;
     const state = read();
     for (const el of $('design-mode').children) el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
+    options.hidden = mode === 'position';
+    $('place-panel').hidden = !options.hidden;
+    updatePick();
+    if (options.hidden) return position.open();
     options.innerHTML = mode === 'theme' ? themePane(state.design) : mode === 'layout' ? layoutPane(state.design) : textPane(state);
     options.scrollTop = offset;
   }
@@ -247,6 +258,8 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       ready = true;
       $('preview-status').hidden = true;
       refresh();
+    } else if (mode === 'position' && !panel.hidden && e.data) {
+      position.message(e.data);
     } else if (e.data?.type === 'pick' && !panel.hidden && picking) {
       if (typeof e.data.field === 'string') pickField(e.data.field);
       else if (Array.isArray(e.data.entry)) editEntry(...e.data.entry);
@@ -283,8 +296,13 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     } else if (a.device) {
       mobile = a.device === 'mobile';
       resize();
+      if (mode === 'position') {
+        position.open();
+        return refresh(jump.value);
+      }
       locate(jump.value);
     } else if (btn.id === 'pick') {
+      if (mode === 'position') { mode = 'theme'; picking = true; return draw(); }
       picking = !picking;
       updatePick();
     } else if (a.editor) {
@@ -374,12 +392,11 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     }
   });
   return {
-    reset() { mode = "theme"; group = "hero"; picking = true; updatePick(); draw(); updateJump(); refresh("top"); },
+    reset() { mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
     async open() {
       setVocabulary(read().design);
       draw();
       updateJump();
-      updatePick();
       resize();
       if (origin) return refresh();
       try {

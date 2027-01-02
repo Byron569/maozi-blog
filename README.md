@@ -2,6 +2,18 @@
 
 一款在电脑上制作个人网站的可视化编辑器。点一下预览里的标题就能改字，选一张照片就能裁成封面。你可以用它写博客、整理课程项目，或给工作室做一个案例展示页。
 
+## 2.1.0-rc.1 · 在预览里拖动文字和图片
+
+打开「外观与布局 → 位置」，选中标题、图片或按钮就能拖动。比如要把标题往右挪 12 像素、往上挪 4 像素，把 X 设为 12、Y 设为 -4。电脑和手机各自保存位置。重新导出网站或发布后，访客就能看到你的改动。
+
+[看 12 秒操作演示](previews/位置微调演示.mp4)　·　[如何微调与恢复](docs/USER_GUIDE.md#position)　·　[候选版验证与商用发布清单](docs/RELEASE_2.1.md)
+
+![在墨色远山模板中调整首屏标题和配图](previews/位置微调.jpg)
+
+这是本地构建的候选版。桌面包可从 `dist/2.1.0-rc.1/` 取得或按下方开发者指南构建。首次运行前请退出旧版，备份完整的 `workspace` 文件夹。
+
+### 旧版下载 · 2.0.0 不含位置微调
+
 **[下载 Mac 版](https://github.com/Byron569/maozi-blog/releases/download/v2.0.0/maozi-blog-2.0.0-macOS-arm64.zip)**　·　**[下载 Windows 版](https://github.com/Byron569/maozi-blog/releases/download/v2.0.0/maozi-blog-2.0.0-Windows-x64.zip)**　·　[看十款风格](previews/十款新版式.jpg)　·　[看手机效果](previews/十款手机版.jpg)　·　[使用指南](docs/USER_GUIDE.md)
 
 ![毛子个人博客 2.0.0 编辑器，左侧选择模板，右侧预览软件工程师的墨色远山主页](previews/编辑器.jpg)
@@ -18,12 +30,12 @@
 
 ## 第一次打开
 
-| 电脑 | 如何运行 2.0.0 |
+| 电脑 | 如何运行桌面版 |
 | --- | --- |
 | Apple 芯片 Mac，macOS 13 及以上 | 解压 Mac 版，打开「毛子个人博客.app」。也可以把它拖到「应用程序」。 |
 | Windows x64 | 完整解压 Windows 版，进入文件夹，双击「毛子个人博客.exe」。请把旁边的文件和文件夹留在原处。 |
 
-下载桌面版就能开始编辑，无需安装编程工具或准备服务器。Mac 版已在 Apple 芯片上测试，使用本地临时签名，未经 Apple 公证。Windows 版未签名，已校验文件、版本和架构，尚未在 Windows 实机上运行。系统可能显示安全提示。[版本说明与校验文件](https://github.com/Byron569/maozi-blog/releases/tag/v2.0.0)
+下载桌面版就能开始编辑，无需安装编程工具或准备服务器。Mac 版已在 Apple 芯片上测试，使用本地临时签名，未经 Apple 公证。Windows 版未签名，已校验文件、版本和架构，尚未在 Windows 实机上运行。系统可能显示安全提示。[旧版 2.0.0 说明与校验文件](https://github.com/Byron569/maozi-blog/releases/tag/v2.0.0)
 
 ### 从示例到自己的第一篇文章
 
@@ -35,7 +47,7 @@
 
 ## 同一份内容，十种风格
 
-想看看同一篇介绍放进山水画、唱片封套或独立报刊会是什么样？在「外观与布局 → 模板 → 十款新风格」点缩略图即可切换。**文字、图片、栏目顺序和显隐设置都会保留**，强调色会跟随新风格。
+想看看同一篇介绍放进山水画、唱片封套或独立报刊会是什么样？在「外观与布局 → 模板 → 十款风格」点缩略图即可切换。**文字、图片、栏目顺序和显隐设置都会保留**，强调色会跟随新风格。
 
 ![同一份工程师介绍在十款风格中的对照，从墨色远山到柑橘果园](previews/风格选择.jpg)
 
@@ -62,7 +74,7 @@
 | 教师与讲师 | 课程、资料库、常见问题 |
 | 摄影与图文博客 | 作品集、印相墙、关于我、博客手记 |
 
-前四类各有专属版式，也可以切换「留白专栏」和「山间来信」。图文博客的「暗房电影」「纸上来信」「大幅海报」「微光手帐」共用第五份草稿。十款新风格对五类草稿全部开放。
+前四类各有专属版式，也可以切换「留白专栏」和「山间来信」。图文博客的「暗房电影」「纸上来信」「大幅海报」「微光手帐」共用第五份草稿。十款风格对五类草稿全部开放。
 
 [四种身份主页对照](previews/身份模板.jpg)　·　[同一份工程师简历的三种排版](previews/工程师三种版式.jpg)　·　[手机预览](previews/手机预览.jpg)
 
@@ -109,24 +121,26 @@ npm start
 
 ### 验证
 
-安装 `app` 的依赖后，回到仓库根目录。浏览器测试默认使用本机 Chrome，也可用 `CHROME_PATH` 指定 Chromium。编辑器和恢复测试会创建临时工作区。
+安装 `app` 的依赖后，回到仓库根目录。浏览器测试默认使用本机 Chrome，也可用 `CHROME_PATH` 指定 Chromium。编辑器测试使用临时工作区。部署测试在本机启动临时 SSH 服务，需要装有 asyncssh 的 Python 环境。
 
 ```sh
-node --test tests/public-site.cjs
-npm install --no-save --package-lock=false playwright-core@1.66.1
-node tests/site.design.cjs
-node tests/profiles.cjs
-node tests/editions.cjs
-node tests/mobile-grid.cjs
-node tests/editor.cjs
-node tests/recovery.cjs
+npm ci --prefix tests
+npm --prefix app test
+npm --prefix app run test:site
+node tests/placement-matrix.cjs
+npm --prefix app run test:desktop
+python3 -m venv /tmp/maozi-test-env
+/tmp/maozi-test-env/bin/python3 -m pip install asyncssh==2.26.0
+MAOZI_PYTHON=/tmp/maozi-test-env/bin/python3 npm --prefix app run test:deploy
 ```
 
-2.0.0 的手机测试覆盖 66 种组合在 320、390、430、760 像素下的常规页面，另测 320、760 像素下的长标题、长链接、图文混排和奇数条目，共 396 组。手机样式只在视口宽度不超过 760 像素时生效。发布与回滚在本机模拟 SSH 服务上验证。正式域名、HTTPS 和服务器权限需在实际环境中验收，详见 [Nginx 配置示例](docs/nginx-maozi.conf.example)。
+`tests/placement-matrix.cjs` 单独检查所有身份与模板组合的首屏命中、位移与复原。
+
+2.1 候选版的手机测试覆盖 66 种组合在 320、390、430、760 像素下的常规页面，另测 320、760 像素下的长标题、长链接、图文混排和奇数条目，共 396 组。手机样式只在视口宽度不超过 760 像素时生效。发布与回滚在本机模拟 SSH 服务上验证。正式域名、HTTPS 和服务器权限需在实际环境中验收，详见 [Nginx 配置示例](docs/nginx-maozi.conf.example)。
 
 ### 构建桌面版
 
-下面的命令在 macOS 上执行，分别生成 Apple 芯片 Mac 和 Windows x64 版本，输出到 `dist/2.0.0/`。如已准备好匹配版本的 Electron ZIP，可设置 `MAOZI_ELECTRON_ZIP_DIR` 指向所在目录。
+下面的命令在 macOS 上执行，分别生成 Apple 芯片 Mac 和 Windows x64 版本，输出到 `dist/2.1.0-rc.1/`。如已准备好匹配版本的 Electron ZIP，可设置 `MAOZI_ELECTRON_ZIP_DIR` 指向所在目录。
 
 ```sh
 cd app
@@ -136,7 +150,7 @@ cd ..
 node tests/package.cjs
 ```
 
-设置 `MAOZI_TEST_EXECUTABLE` 为打包后主程序的绝对路径，可以对成品运行 `tests/editor.cjs` 和 `tests/recovery.cjs`。设置 `MAOZI_TEST_HEIC` 为测试照片的绝对路径可额外检查 HEIC 转换、旋转和裁剪。
+设置 `MAOZI_TEST_EXECUTABLE` 为打包后主程序的绝对路径，再运行 `npm --prefix app run test:desktop`，即可对该成品检查编辑、微调、恢复与隐私。部分交互与失败场景用 Chrome 模拟。设置 `MAOZI_TEST_HEIC` 为测试照片的绝对路径可额外检查 HEIC 转换、旋转和裁剪。
 
 </details>
 
@@ -145,3 +159,5 @@ node tests/package.cjs
 [应用清单](app/package.json)标注代码许可为 MIT。示例摄影图片来自 Unsplash，示例人物与品牌用于演示。发布自己的站点前，请换成有权使用的作品和真实资料。
 
 本地字体子集来自 Google Fonts 的 Bodoni Moda、Manrope、Noto Serif SC、Noto Sans SC 和 Ma Shan Zheng，字体内嵌许可指向 SIL Open Font License。Electron、ssh2、heic-convert 等依赖各自的许可信息见[依赖清单](app/package-lock.json)及对应软件包。
+
+[运行依赖及素材声明](THIRD_PARTY_NOTICES.txt)　·　[字体许可](app/site/fonts/OFL.txt)　·　[商用前需确认的事项](docs/RELEASE_2.1.md)

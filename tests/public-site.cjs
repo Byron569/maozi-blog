@@ -170,3 +170,57 @@ test('隐藏表单和全部手记配图，发布失败也清理临时副本', as
   }), /模拟发布失败/);
   assert.equal(fs.existsSync(temporary), false);
 });
+
+test('微调按当前版式分别输出手机和电脑坐标，隐藏作品或手记不暴露其编号', async () => {
+  const data = content(source);
+  const id = data.notes[0].id;
+  data.design = create({look:'ink', hidden:['stories'], offsets:{
+    'ink-desktop':{'top.hero.titleEn':[24,8], 'work.private-test.title':[12,18]},
+    'ink-mobile':{['note.' + id + '.title']:[-4,3], 'note.private-test.image':[9,8]},
+    'bloom-mobile':{cover:[56,9]},
+  }});
+  assert.equal(problem(data.design),'');
+  await withPublicSite(source, data, serialize, dir => {
+    const published = content(dir);
+    assert.deepEqual(published.design.offsets, {
+      'ink-desktop':{'top.hero.titleEn':[24,8]}, 'ink-mobile':{['note.' + id + '.title']:[-4,3]},
+    });
+    assert.ok(fs.existsSync(path.join(dir, 'placement.js')));
+    assert.ok(fs.existsSync(path.join(dir, 'fonts/OFL.txt')));
+    assert.doesNotMatch(read(dir, 'content.js'), /private-test/);
+  });
+  assert.equal(Object.keys(data.design.offsets).length, 3);
+  for (const xy of [[1,2,3], [1.5,0], [3000,0], ['13',5], [null,5]]) {
+    assert.match(problem({offsets:{'ink-desktop':{cover:xy}}}), /位置/);
+  }
+});
+
+test('不公开无效链接，后续有效链接的微调位置仍对应原行号', async () => {
+  const data = content(source);
+  const link = ['工作室', 'https://example.com/studio'];
+  data.design = create({
+    links:[['private-test', ''], link],
+    offsets:{'dark-desktop':{'contact.links.1':[17,52]}},
+  });
+  await withPublicSite(source, data, serialize, dir => {
+    const {design} = content(dir);
+    assert.equal(problem(design), '');
+    assert.deepEqual(design.links, [['',''], link]);
+    assert.deepEqual(design.offsets, data.design.offsets);
+    assert.doesNotMatch(read(dir, 'content.js'), /private-test/);
+  });
+  assert.equal(data.design.links[0][0], 'private-test');
+});
+
+test('职业草稿不公开旧图文模板残留字段和照片', async () => {
+  const data = content(source);
+  data.design = create({theme:'campus',profile:{
+    panelTitle:'校园', panel:'', blocks:Array.from({length:3}, () => ({title:'',intro:'',items:[]})),
+  }});
+  data.design.stats = [['秘密字段','仅限本机']];
+  data.works[0].story = data.about.body = data.frames[0].caption = '秘密字段';
+  await withPublicSite(source, data, serialize, dir => {
+    assert.doesNotMatch(read(dir,'content.js'),/秘密字段/);
+    assert.ok(!images(dir).includes('about.webp'));
+  });
+});

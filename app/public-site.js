@@ -4,13 +4,23 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { create, fields, groups, lists, validLink, jobs, editions, usesPhoto } = require('./site/design');
+const { create, layoutKey, fields, groups, lists, validLink, jobs, editions, usesPhoto } = require('./site/design');
+
+function imagePaths(data) {
+  return [
+    data.hero.image, data.about.portrait, ...data.frames.map(f => f.image), ...data.notes.map(n => n.image),
+    ...data.works.flatMap(w => [w.cover, ...w.gallery]),
+    ...(data.design?.profile?.blocks.flatMap(b => b.items.map(row => row[8])) || []),
+  ].filter(Boolean);
+}
 
 function publicContent(content) {
   const data = structuredClone(content);
   const d = create(data.design);
   if (data.design) data.design = d;
   const hidden = new Set(d.hidden);
+  const active = [layoutKey(d, false), layoutKey(d, true)];
+  d.offsets = Object.fromEntries(Object.entries(d.offsets).filter(([key]) => active.includes(key)));
   // 职业主页和通用版式都替换图文首屏。图文版的信息卡仍使用 topRight 和 roll。
   if (d.profile || Object.hasOwn(editions, d.look)) {
     d.copy.prefix = d.copy.coords = d.copy.scroll = '';
@@ -26,13 +36,13 @@ function publicContent(content) {
     if (hidden.has('contact')) data.site.city = '';
   }
   if (!usesPhoto(d)) data.hero.image = '';
-  if (hidden.has('stories')) data.works = [];
-  if (hidden.has('contact-sheet')) data.frames = [];
+  if (d.profile || hidden.has('stories')) data.works = [];
+  if (d.profile || hidden.has('contact-sheet')) data.frames = [];
   if (hidden.has('journal')) data.notes = [];
   for (const note of data.notes) {
     if (d.textNotes || note.hideImage) note.image = '';
   }
-  if (hidden.has('about')) {
+  if (d.profile || hidden.has('about')) {
     for (const key of Object.keys(data.about)) data.about[key] = '';
   }
   if (hidden.has('contact')) {
@@ -48,14 +58,14 @@ function publicContent(content) {
   if (hidden.has(d.secondaryTarget)) d.copy.secondary = '';
   if (hidden.size === d.order.length) d.copy.scroll = d.copy.menuTitle = d.copy.mark = '';
   for (const [group, [, id]] of Object.entries(groups)) {
-    if (hidden.has(id) || (group === 'form' && (!d.showForm || !data.site.email.trim()))) {
+    if ((d.profile && ['stories','sheet','about'].includes(group)) || hidden.has(id) || (group === 'form' && (!d.showForm || !data.site.email.trim()))) {
       for (const [key, , initial] of fields[group]) {
         if (initial !== null) d.copy[key] = '';
       }
     }
   }
   for (const [key, [group]] of Object.entries(lists)) {
-    if (hidden.has(groups[group][1])) d[key] = [];
+    if ((d.profile && group === 'about') || hidden.has(groups[group][1])) d[key] = [];
   }
   // 与网页的 renderRows 和可选表单项保持一致。空白行不会显示列表。
   for (const key of ['services', 'history', 'clients']) {
@@ -66,7 +76,16 @@ function publicContent(content) {
   }
   if (!d.copy.formPlace.trim()) d.copy.placeHint = '';
   if (!d.copy.formType.trim() || !d.copy.types.trim()) d.copy.formType = d.copy.types = '';
-  d.links = d.links.filter(([, url]) => validLink(url));
+  // renderRows 按原行号匹配微调位置，清空无效链接时保留空位。
+  d.links = d.links.map(row => validLink(row[1]) ? row : ['', '']);
+  // 删稿、隐藏栏目或切换版式后，公开文件不带旧条目的编号和位移。
+  const visible = new Set([...data.works.map(w => 'work.' + w.id), ...data.notes.map(n => 'note.' + n.id)]);
+  for (const map of Object.values(d.offsets)) {
+    for (const key of Object.keys(map)) {
+      const [group, id] = key.split('.');
+      if (hidden.has(group) || (['work','note'].includes(group) && !visible.has(group + '.' + id))) delete map[key];
+    }
+  }
   return data;
 }
 
@@ -87,9 +106,7 @@ async function withPublicSite(source, content, serialize, use) {
   const files = new Set([
     '', 'assets', 'assets/images', 'fonts', 'design.js', 'main.js', 'favicon.svg',
     'assets/images/placeholder-cover.webp', 'assets/images/placeholder-gallery.webp',
-    'roles.js', ...(data.design?.profile?.blocks.flatMap(b => b.items.map(row => row[8])) || []),
-    data.hero.image, data.about.portrait, ...data.frames.map(f => f.image), ...data.notes.map(n => n.image),
-    ...data.works.flatMap(w => [w.cover, ...w.gallery]),
+    'roles.js', 'placement.js', 'fonts/OFL.txt', ...imagePaths(data),
   ]);
   if (Object.hasOwn(editions, data.design?.look)) {
     files.add('art');
@@ -120,4 +137,4 @@ async function withPublicSite(source, content, serialize, use) {
   }
 }
 
-module.exports = { withPublicSite };
+module.exports = { withPublicSite, imagePaths };
