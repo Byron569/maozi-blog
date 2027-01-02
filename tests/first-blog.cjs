@@ -22,7 +22,7 @@ async function run() {
   try {
     await app.evaluate(({dialog, shell}, folder) => {
       dialog.showSaveDialog = async (_, options) => ({filePath:folder + '/blog.' + options.filters[0].extensions[0]});
-      dialog.showOpenDialog = async () => ({filePaths:[folder + '/blog.maozi']});
+      dialog.showOpenDialog = async () => ({filePaths:[folder + '/blog.yeyu']});
       dialog.showMessageBox = async () => ({response:1});
       shell.openExternal = async url => { globalThis.preview = url; };
     },tmp);
@@ -117,12 +117,12 @@ async function run() {
     await click('#confirm-ok');
     const zip = new AdmZip(path.join(tmp,'blog.zip'));
     assert.match(zip.readAsText('content.js'),/初春的山路/);
-    assert.doesNotMatch(zip.readAsText('content.js'),/MAOZI_STUDIO|\.maozi|hello@maozi/);
+    assert.doesNotMatch(zip.readAsText('content.js'),/MAOZI_STUDIO|\.(?:maozi|yeyu)|hello@maozi/);
     console.log('✓ 画布越界提醒、定位和单项恢复，ZIP 仅含新博客的公开内容');
     await click('#tab-history');
     await click('#project-export');
     await click('#confirm-ok');
-    assert.ok(fs.existsSync(path.join(tmp,'blog.maozi')));
+    assert.ok(fs.existsSync(path.join(tmp,'blog.yeyu')));
     await click('#tab-hero');
     await p.fill('#hero-title-cn','备份后的改动');
     await saved();

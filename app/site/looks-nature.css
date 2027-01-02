@@ -71,12 +71,10 @@ html[data-theme="ink"] {
   --gold:#a43d2d;
   --muted:#616c60;
   --container:1240px;
-  & .brand-seal {
-    display:grid; width:34px; height:36px; transform:rotate(-2deg); color:var(--black);
-    font:normal 1.6rem/1 var(--font-hand); border:1px solid var(--gold); background:var(--gold);
-    box-shadow:inset 0 0 0 2px var(--black); border-radius:5px 4px 7px 3px;
-  }
-  & .brand-cn { letter-spacing:.16em }
+  & .brand-seal { display:grid; width:34px; height:36px; transform:rotate(-2deg);
+    color:var(--black); font:normal 1.6rem/1 var(--font-hand);
+    border:1px solid var(--gold); background:var(--gold); box-shadow:inset 0 0 0 2px var(--black); border-radius:5px 4px 7px 3px; }
+  & .brand-cn, & .footer-brand { letter-spacing:.16em }
   & .header-cta, & .btn { border-radius:2px; font-family:var(--font-cn) }
   & .site-header .header-cta { border-color:transparent; padding-inline:0; color:var(--gold); letter-spacing:.14em }
   & .header-cta:hover { background:none; color:var(--cream) }
@@ -94,11 +92,9 @@ html[data-theme="ink"] {
   & .profile-links a { font-family:var(--font-cn) }
   & .profile-lede { max-width:min(25em,100%) }
   & .profile-panel { display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:12px 24px }
-  & .profile-panel .edition-art {
-    flex:0 0 133%; max-width:none; aspect-ratio:940/590;
+  & .profile-panel .edition-art { flex:0 0 133%; max-width:none; aspect-ratio:940/590;
     background:center/contain no-repeat url("art/ink.svg");
-    mask-image:linear-gradient(90deg,transparent 4%,#000 28%,#000 91%,transparent);
-  }
+    mask-image:linear-gradient(90deg,transparent 4%,#000 28%,#000 91%,transparent); }
   & .profile-panel h2 { color:var(--gold); font-weight:600 }
   & .profile-panel ol { justify-content:center }
   & .profile-panel li+li::before { content:""; display:inline-block; width:1px; height:.7em; background:var(--line-strong); margin-right:16px }
@@ -113,7 +109,6 @@ html[data-theme="ink"] {
   & .journal-grid .note-card .note-open { border-color:var(--line-strong) }
   & .journal-grid .note-card .note-body h3 { font-family:var(--font-cn) }
   & .footer-top { border-bottom:none }
-  & .footer-brand { letter-spacing:.16em }
   & .site-footer { border-top:3px double var(--line-strong) }
   @media(max-width:760px) {
     & .profile-hero > .container, & .profile-block > .container { display:block }
@@ -136,7 +131,7 @@ html[data-theme="coast"] {
   --gold:#b5482c;
   & .site-header { border-top:4px solid var(--cream); border-bottom:none }
   & .brand-cn { font-size:1.4rem; font-weight:750 }
-  & .brand-en { color:var(--gold) }
+  & .brand-en, & .profile-panel h2 { color:var(--gold) }
   & .site-header .header-cta { background:var(--cream); color:white; border:none }
   & .site-header .header-cta:hover { background:var(--gold) }
   & .profile-hero > .container { grid-template-columns:minmax(0,1fr) minmax(0,.94fr); gap:8% }
@@ -144,7 +139,6 @@ html[data-theme="coast"] {
   & .profile-panel :is(.edition-art,.profile-photo) { border-radius:50% 50% 2px 2px / 47% 47% 2px 2px; outline:1px solid var(--cream); outline-offset:8px }
   & .edition-art { flex:0 0 100%; aspect-ratio:760/720; background:center/cover no-repeat url("art/coast.svg") }
   & .profile-panel .profile-photo { aspect-ratio:760/720 }
-  & .profile-panel h2 { color:var(--gold) }
   & .profile-panel ol { justify-content:center; gap:5px 18px }
   & .profile-panel li { font-size:.8rem }
   & .profile-kicker { letter-spacing:.16em; text-transform:uppercase; font-weight:700 }

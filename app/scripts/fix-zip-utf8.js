@@ -2,7 +2,7 @@
 /* 为 ZIP 内的文件名補上 UTF-8 标记（general purpose bit 11）。
  *
  * 背景：macOS 的 ditto 打包中文文件名时不设置该标记，部分 Windows / Linux
- * 解压工具会把「毛子个人博客.app」显示成乱码。这里直接修正本地文件头与
+ * 解压工具会把「页屿.app」显示成乱码。这里直接修正本地文件头与
  * 中央目录中的 flags 字段，不改变压缩数据与 CRC，因此不影响代码签名。
  *
  * 用法：node scripts/fix-zip-utf8.js <zip 文件>

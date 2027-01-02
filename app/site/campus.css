@@ -11,7 +11,7 @@ html[data-theme="campus"] {
   color-scheme: light;
 
   & body { font-family: var(--font-ui); }
-  & body::after, & .contact::before, & .eyebrow-line { display: none; }
+  & body::after, & .contact::before, & .eyebrow-line, & .reading-hero::after { display: none; }
   & ::selection { color: var(--ink); background: #c8e7da; }
 
   /* 顶部索引 */
@@ -24,21 +24,17 @@ html[data-theme="campus"] {
   & .brand-en { font-size: .55rem; letter-spacing: .19em; }
   & .header-actions { flex-shrink: 0; }
   & .primary-nav { gap: clamp(14px, 2.3vw, 36px); min-width: 0; }
-  & .primary-nav a {
-    color: var(--ink-soft);
-    font: 550 .73rem/1.6 var(--font-ui); letter-spacing: .055em; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
-  }
+  & .primary-nav a { color: var(--ink-soft);
+    font: 550 .73rem/1.6 var(--font-ui); letter-spacing: .055em; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   & .primary-nav a:is(:hover,.is-current) { color: var(--gold); }
-  & :is(.btn, .header-cta) {
-    max-width: 100%; padding: 13px 24px; border: 1px solid var(--line-strong); border-radius: 99px; font: 560 .87rem/1.4 var(--font-ui);
-    letter-spacing: .05em; box-shadow: none; background: transparent; color: var(--ink); white-space: normal;
-  }
+  & :is(.btn, .header-cta) { max-width: 100%; padding: 13px 24px;
+    border: 1px solid var(--line-strong); border-radius: 99px; font: 560 .87rem/1.4 var(--font-ui); letter-spacing: .05em;
+    box-shadow: none; background: transparent; color: var(--ink); white-space: normal; }
   & .header-cta { padding: 9px 18px; font-size: .77rem; max-width: 18vw; }
   & .btn--gold { background: var(--gold); border-color: var(--gold); color: var(--accent-text, white); }
   & :is(.btn, .header-cta):hover { background: var(--ink); color: white; border-color: var(--ink); box-shadow: none; }
-  & :is(.menu-toggle, .menu-close, .dialog-close, .copy-btn, .contact-avail) {
-    color: var(--ink); border-color: var(--line); background: transparent;
-  }
+  & :is(.menu-toggle, .menu-close, .dialog-close, .copy-btn, .contact-avail) { color: var(--ink);
+    border-color: var(--line); background: transparent; }
   & :is(.menu-toggle, .menu-close, .dialog-close, .copy-btn):hover { background: var(--mint); }
   & .menu-nav a { font: 600 clamp(1.4rem, 6vw, 2.2rem)/1.4 var(--font-cn); }
   & .menu-nav a em { font: 500 .8rem/1.5 var(--font-ui); color: var(--muted); }
@@ -211,10 +207,8 @@ html[data-theme="campus"] {
   & #about { padding-top: 0; }
   & #about .container { border-top: 1px solid var(--line); padding-top: clamp(60px,6vw,90px); }
   & #about .profile-list { display: block; }
-  & #about article {
-    display: grid; grid-template-columns: minmax(0, .6fr) minmax(0, 1fr) minmax(0, 2fr); align-items: baseline; gap: 12px 28px;
-    padding: 24px 0; border-top: 1px solid var(--line);
-  }
+  & #about article { display: grid; grid-template-columns: minmax(0, .6fr) minmax(0, 1fr) minmax(0, 2fr);
+    align-items: baseline; gap: 12px 28px; padding: 24px 0; border-top: 1px solid var(--line); }
   & #about article > * { min-width: 0; margin: 0; }
   & #about article :is(.profile-cover, small) { grid-column: 1; }
   & #about article h3 { grid-column: 2; font-size: clamp(1.05rem,1.4vw,1.28rem); }
@@ -243,7 +237,6 @@ html[data-theme="campus"] {
   & .reading-dialog::backdrop { background: #0c422e80; }
   & .reading-topbar { background: var(--mint); padding: 11px 22px; border-bottom: 1px solid var(--line); }
   & .reading-kicker { color: var(--ink); font-size: .84rem; letter-spacing: .05em; }
-  & .reading-hero::after { display: none; }
   & .note-article h2 { font-weight: 640; letter-spacing: -.025em; margin-top: 8px; font-size: clamp(1.6rem,3.2vw,2.25rem); }
   & .note-article p { color: var(--ink-soft); font-size: 1rem; line-height: 2; }
   & .note-article :is(.note-byline, .eyebrow) { font-size: .78rem; color: var(--muted); }
@@ -295,7 +288,7 @@ html[data-theme="campus"] {
     & :is(.site-header, .site-header.is-scrolled) { padding: 10px 0; }
     & .profile-hero { padding: 102px 0 38px; }
     & .profile-hero > .container { grid-template-columns: minmax(0,1fr); gap: 27px; }
-    & .profile-kicker { font-size: .74rem; }
+    & .profile-kicker, & .profile-panel li { font-size: .74rem; }
     & .profile-intro h1 { font-size: clamp(2rem,10vw,3.4rem); margin: .5em 0 .35em; }
     & .profile-role { font-size: .9rem; }
     & .profile-lede { margin-top: 12px; font-size: .91rem; max-width: 100%; line-height: 1.85; }
@@ -303,15 +296,14 @@ html[data-theme="campus"] {
     & .profile-hero .btn { padding: 11px 17px; font-size: .85rem; }
     & .profile-panel { gap: 6px 10px; align-items: center; }
     & .profile-art { flex-basis: 100%; max-height: 258px; }
-    & .profile-panel h2 { font-size: .76rem; }
-    & .profile-panel li { font-size: .74rem; }
+    & .profile-panel h2, & .profile-list small { font-size: .76rem; }
     & :is(.profile-block, .journal, .contact) { padding: 39px 0; }
     & :is(.profile-block h2, .display-heading, .contact-title) { margin-top: 6px; font-size: 1.65rem; }
     & :is(.profile-summary, .profile-list p, .journal-aside, .contact-lede, .note-excerpt) { font-size: .88rem; }
     & .profile-list { margin-top: 26px; gap: 27px; }
     & .profile-list article { padding: 0; }
     & .profile-list h3 { margin: 8px 0; }
-    & :is(#stories,#about) header { display: block; }
+    & :is(#stories,#about) header, & #contact-sheet > .container { display: block; }
     & :is(#stories,#about) .profile-summary { text-align: left; margin-top: 7px; padding-bottom: 0; }
     & #stories article { padding-top: 19px; }
     & #stories .profile-links { padding-top: 15px; }
@@ -323,9 +315,7 @@ html[data-theme="campus"] {
     & #about article :is(.profile-tags,.profile-links) { margin-top: 12px; }
     & #about article .profile-cover { margin-bottom: 12px; }
     & .profile-panel li + li::before { margin-right: 6px; }
-    & .profile-list small { font-size: .76rem; }
     & .profile-tags, & .profile-links { margin-top: 11px; }
-    & #contact-sheet > .container { display: block; }
     & #contact-sheet .profile-list { margin-top: 24px; padding-left: 8px; }
     & #contact-sheet .profile-summary { max-width: none; }
     & #contact-sheet article { padding-left: 24px; }

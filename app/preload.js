@@ -1,4 +1,4 @@
-/* 毛子个人博客 · 桌面内容管理软件 — 预加载脚本（最小权限桥） */
+/* 页屿 · 桌面内容管理软件 — 预加载脚本（最小权限桥） */
 'use strict';
 
 const { contextBridge, ipcRenderer } = require('electron');

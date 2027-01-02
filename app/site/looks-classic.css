@@ -2,7 +2,7 @@
 html.edition[data-role=""] {
   & :is(.stories,.contact-sheet,.about) { padding-block:clamp(44px,6vw,88px);
     border-top:1px solid var(--line); color:var(--cream); background:var(--black); }
-  & .contact-sheet { background:var(--black-deep) }
+  & .contact-sheet, & :is(.story-media,.roll-img,.portrait-frame,.reading-body .reading-gallery img) { background:var(--black-deep) }
   & :is(.contact-sheet,.about-portrait)::before,
   & :is(.story-media,.reading-dialog:not(.reading-dialog--note) .reading-hero)::after { content:none }
   & :is(.stories-head,.sheet-head) { margin-bottom:clamp(22px,3vw,42px) }
@@ -12,7 +12,6 @@ html.edition[data-role=""] {
   & .stories-aside span { font-size:.7rem; letter-spacing:.09em }
   & .sheet-title { font:500 clamp(1.8rem,3.1vw,3.2rem)/1.35 var(--font-display); color:var(--cream) }
   & :is(.sheet-title em,.sheet-hand,.sheet-head .eyebrow,.story-no) { color:var(--gold) }
-  & :is(.story-media,.roll-img,.portrait-frame,.reading-body .reading-gallery img) { background:var(--black-deep) }
   & :is(.story-media,.roll-img,.portrait-frame,.reading-dialog:not(.reading-dialog--note)) img { filter:none }
   & .stories-list { gap:clamp(32px,6vw,88px) }
   & :is(.story-info p,.stories-aside span,.stories-end p,.sheet-hand,.sheet-hint):empty { display:none }

@@ -2,12 +2,8 @@
 [hidden] { display: none !important }
 body { overflow-wrap: anywhere }
 html.no-motion, html.no-motion * { scroll-behavior: auto !important }
-html.no-motion *, html.no-motion *::before, html.no-motion *::after {
-  animation-duration: .01ms !important;
-  animation-delay: 0ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0ms !important;
-}
+html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation-duration: .01ms !important;
+  animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0ms !important; }
 html.no-motion .reveal { opacity: 1; transform: none }
 html.no-motion #view-cursor { display: none }
 html[data-font="serif"] { --chosen-font: "Noto Serif SC", "Songti SC", Georgia, serif }
@@ -16,28 +12,19 @@ html[data-font="hand"] { --chosen-font: "Ma Shan Zheng", "Noto Serif SC", cursiv
 html[data-font]:not([data-font="auto"]) :is(h1 span, h1 em, h2, h2 em, h3, h3 em, .contact-title, .hero-title-cn, .hero-title-main) {
   font-family: var(--chosen-font) !important;
 }
-html:not([data-theme="studio"]):not([data-theme="paper"]) .single-title .hero-title-cn {
-  font-size: clamp(2.3rem, 6vw, 6rem);
-  line-height: 1.3;
-  letter-spacing: .07em;
-  padding-left: 0;
-  margin-top: 0;
-  color: var(--cream);
-}
-html[data-theme="dark"] .hero-title-main {
-  font-size: clamp(2.8rem, min(10.1vw, 155vw / var(--title-units, 12)), 10.3rem);
-  white-space: normal;
-}
+html:not([data-theme="studio"]):not([data-theme="paper"]) .single-title .hero-title-cn { font-size: clamp(2.3rem, 6vw, 6rem);
+  line-height: 1.3; letter-spacing: .07em; padding-left: 0; margin-top: 0; color: var(--cream); }
+html[data-theme="dark"] .hero-title-main { font-size: clamp(2.8rem, min(10.1vw, 155vw / var(--title-units, 12)), 10.3rem);
+  white-space: normal; }
 html[data-theme="dark"] .btn--gold { color: var(--accent-text, var(--ink)) }
 :is(.header-inner, .menu-nav, .contact-form, .about-grid, .about-stats, .contact-grid, .credentials-grid, .commission-grid, .sheet-head, .stories-head, .journal-head, .footer-top, .form-row, .hero-bottom) > * {
   min-width: 0;
 }
 .brand, .brand-type { min-width: 0 }
-.brand-seal { flex-shrink: 0 }
+.brand-seal, html[data-theme="dark"] .header-actions { flex-shrink: 0 }
 .brand-cn, .brand-en, .header-cta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 html[data-theme="dark"] .brand { max-width: 28% }
 html[data-theme="dark"] .header-cta { max-width: 19vw }
-html[data-theme="dark"] .header-actions { flex-shrink: 0 }
 .primary-nav a { min-width: 0; overflow-wrap: anywhere }
 .menu-nav a { grid-template-columns: 28px minmax(0,1fr) minmax(0,32%) }
 .menu-nav em { text-align: right }

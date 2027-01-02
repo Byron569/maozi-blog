@@ -1,4 +1,4 @@
-// .maozi v1 = 格式标记 + 未压缩的数据块 + UTF-8 清单 + 清单 SHA-256 + 清单长度（4 字节小端）。
+// .yeyu v1 = 格式标记 + 未压缩的数据块 + UTF-8 清单 + 清单 SHA-256 + 清单长度（4 字节小端）。
 // 每次只处理一个文件。包内的稿件一律为 JSON，导入时重新生成内容文件，程序和模板只取本机版本。
 'use strict';
 const fs = require('node:fs');
@@ -7,7 +7,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { jobs } = require('./site/design');
 const { imagePaths } = require('./public-site');
 
-const MAGIC = Buffer.from('MAOZI/1\n');
+const MAGIC = Buffer.from('YEYU/1\n'), LEGACY_MAGIC = Buffer.from('MAOZI/1\n');
 const MiB = 1024 ** 2, LIMIT = 4096 * MiB, COUNT = 20000, INDEX = 8 * MiB;
 const hash = data => createHash('sha256').update(data).digest();
 const decode = data => new TextDecoder('utf-8', {fatal:true}).decode(data);
@@ -16,6 +16,19 @@ const drafts = new Set(['classic', ...jobs].map(key => 'projects/' + key + '.jso
 const picture = /^[a-z0-9][a-z0-9-]{0,159}\.(?:webp|png|jpe?g|gif|avif)$/;
 const invalid = '工程包格式或校验不正确，请重新导出原工程。';
 const fileLimit = group => (group === 'images' ? 30 : 16) * MiB;
+
+// 旧版原地升级，避免复制凭据或让两个版本同时写入同一工作区。空缓存目录不算已有数据。
+function profile(appData, packaged, override) {
+  const oldName = '毛子个人博客', name = require('./package.json').productName;
+  if (override) return {dir:path.resolve(override), storageName:oldName};
+  const suffix = packaged ? '' : '-设计版';
+  const current = path.join(appData, name + suffix), old = path.join(appData, oldName + suffix);
+  const used = dir => ['workspace', 'workspace.importing', 'config.json', 'ssh-hosts.json']
+    .some(file => fs.existsSync(path.join(dir, file)));
+  if (!used(current) && used(old)) return {dir:old, storageName:oldName};
+  return {dir:current, storageName:name};
+}
+
 function check(condition, message = invalid) {
   if (!condition) throw new Error(message);
 }
@@ -151,16 +164,18 @@ async function restore(file, stage, api) {
     }
     return buf;
   }
-  check((await read(MAGIC.length, 0)).equals(MAGIC));
+  const header = await read(LEGACY_MAGIC.length, 0);
+  const magic = [MAGIC, LEGACY_MAGIC].find(tag => header.subarray(0, tag.length).equals(tag));
+  check(magic);
   const footer = await read(36, bytes - 36), length = footer.readUInt32LE(32);
   const end = bytes - length - 36;
-  check(length <= INDEX && end > MAGIC.length);
+  check(length <= INDEX && end > magic.length);
   const index = await read(length, end);
   check(hash(index).equals(footer.subarray(0,32)));
   const {version, files} = readJSON(index) || {};
   check(version === 1 && Array.isArray(files) && files.length <= COUNT && index.equals(Buffer.from(JSON.stringify({version,files}))));
   const seen = new Set(), report = summary();
-  let offset = MAGIC.length;
+  let offset = magic.length;
   for (const {name, size, mtime, sha256} of files) {
     check(typeof name === 'string' && name.length <= 200 && !seen.has(name));
     seen.add(name);
@@ -198,7 +213,7 @@ function recover(root) {
 }
 
 async function unpack(root, source, api, confirm) {
-  check(/\.maozi$/i.test(source) && fs.lstatSync(source).isFile(), '请选择 .maozi 工程包。');
+  check(/\.(yeyu|maozi)$/i.test(source) && fs.lstatSync(source).isFile(), '请选择 .yeyu 工程包或旧版 .maozi 工程包。');
   const id = randomUUID(), stage = root + '.stage-' + id, backupPath = root + '-before-import-' + id;
   recover(root);
   api.atomicWrite(root + '.importing', id);
@@ -216,4 +231,4 @@ async function unpack(root, source, api, confirm) {
   } finally { recover(root); }
 }
 
-module.exports = {pack, unpack, recover};
+module.exports = {profile, pack, unpack, recover};

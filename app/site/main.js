@@ -1,4 +1,4 @@
-/* 毛子个人博客 — 数据驱动的前端展示逻辑
+/* 页屿 — 数据驱动的前端展示逻辑
    内容来源：同目录 content.js 中的 window.MAOZI_CONTENT
    所有文本和图片均由 content.js 提供，不在此文件中硬编码作品内容。 */
 (function () {

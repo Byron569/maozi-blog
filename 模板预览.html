@@ -3,62 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模板预览 · 毛子个人博客</title>
+<title>模板预览 · 页屿</title>
 <link rel="stylesheet" href="app/renderer/lookbook.css">
+<link rel="icon" href="app/renderer/mark.svg" type="image/svg+xml">
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:#262520;background:#eae9e5}
-  header,nav,.controls,.devices,h1{display:flex;align-items:center}
-  header{background:#fff;border-bottom:1px solid #e7e5df;justify-content:space-between;padding:12px clamp(16px,2.5vw,54px);gap:16px}
-  h1{font-size:16px;gap:10px;white-space:nowrap;margin:0;font-weight:600}
-  h1 svg{width:24px;fill:#ae492f}
-  nav,.devices{gap:4px} .controls{gap:18px}
-  button,select{font:inherit;background:none;color:inherit;cursor:pointer;border:0;padding:9px 14px;border-radius:6px;white-space:nowrap}
-  button:hover{background:#f5f3ee} button[aria-pressed=true]{color:#fff;background:#292824}
-  button:focus-visible,select:focus-visible{outline:2px solid #a8462c;outline-offset:2px}
-  select{border:1px solid #d9d8d2;font-size:13px;padding:8px 12px}
-  [hidden]{display:none}
-  .devices{padding:3px;background:#f3f2ef;border-radius:8px}
-  .devices button{padding:6px 11px;color:#65625f;font-size:13px}
-  .devices button[aria-pressed=true]{background:white;color:#23211c;box-shadow:0 1px 3px #312c2226}
-  main{min-height:0;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-  iframe{display:block;border:0;width:100%;height:100%;background:#fff}
-  .mobile iframe{width:min(100%,390px);height:min(844px,calc(100% - 32px));box-shadow:0 4px 24px #3330231f;border-radius:12px}
-  @media(max-width:990px){header{display:grid;grid-template-columns:auto 1fr;gap:10px}nav{grid-area:2/1/3/-1;justify-content:center}.controls{justify-self:end}}
-  @media(max-width:565px){header{padding:10px 8px;gap:8px}h1{font-size:14px;gap:5px}h1 svg{width:18px}nav{gap:2px;justify-content:space-evenly}button{font-size:12px;padding:8px 4px}.controls{gap:5px}.devices{display:none}select{font-size:12px;padding:6px}.mobile iframe{height:100%;border-radius:0}}
-  header { padding:11px clamp(12px,1.8vw,32px); gap:12px }
-  header button { padding:9px 11px }
-  #shelf { padding:8px 13px; display:flex; gap:7px; align-items:center; font-weight:550; border:1px solid #dedcd4; color:#39382f; font-size:13px }
-  #shelf svg { fill:currentColor; width:16px }
-  #shelf:hover { background:#eeeae0 }
-  .controls { gap:10px }
-  .turn { display:flex; align-items:center; gap:2px }
-  .turn button { display:grid; place-items:center; width:28px; height:34px; font:20px/1 system-ui; padding:0 }
-  .turn select { max-width:124px }
-  @media(min-width:991px) and (max-width:1120px){
-    header h1 { font-size:0; gap:0 }
-    header { gap:8px }
-    header button { padding:9px 8px }
+  * { box-sizing:border-box }
+  body {
+    --blue:#3859eb; --tint:#edf1ff; --line:#dce3f0;
+    margin:0; height:100vh; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr);
+    color:#182137; background:#f3f6fc; font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   }
-  @media(max-width:990px){
-    .controls { grid-column:2; grid-row:1 }
-    nav { padding-top:4px }
+  header, h1, nav, .controls, .devices, .turn, header button { display:flex; align-items:center }
+  header { justify-content:space-between; gap:12px; padding:13px clamp(14px,2vw,36px); background:white; border-bottom:1px solid var(--line) }
+  h1 { font-size:20px; gap:9px; white-space:nowrap; margin:0; font-weight:700 }
+  h1 span { margin-left:4px; padding-left:13px; border-left:1px solid var(--line); font-size:15px; font-weight:550 }
+  header svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  header button, select {
+    justify-content:center; gap:7px; padding:8px 11px; border:0; border-radius:8px;
+    color:#47536a; background:none; font:inherit; font-weight:500; white-space:nowrap; cursor:pointer;
   }
-  @media(max-width:565px){
-    header { padding:8px 6px; gap:6px }
-    header h1 { font-size:0; gap:0; padding-left:5px }
-    header button { font-size:12px; padding:8px 4px }
-    #shelf { font-size:12px; padding:7px; gap:4px }
-    .turn select { width:91px; padding:6px 3px }
-    .turn button { width:22px }
-    .controls { gap:5px }
-    .turn { gap:0 }
+  header button:hover { background:#f2f5fb; color:var(--blue) }
+  header button[aria-pressed=true] { color:var(--blue); background:var(--tint); font-weight:650 }
+  header :focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+  nav, .devices { gap:3px }
+  .controls { gap:14px; font-size:13px }
+  #shelf { color:white; background:var(--blue); box-shadow:0 2px 5px #3859eb22 }
+  #shelf:hover { background:#2646cf }
+  .turn { gap:2px; border:1px solid var(--line); border-radius:9px }
+  .turn button { width:30px; height:34px; padding:0 }
+  select { padding:4px; color:#182137; max-width:120px }
+  .devices { padding:3px; background:#f1f4fa; border-radius:10px }
+  .devices button { padding:6px 10px }
+  .devices button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #142a5c18 }
+  main { display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
+  iframe { display:block; border:0; width:100%; height:100%; background:white }
+  @media(min-width:566px) {
+    .mobile { background:radial-gradient(#6481dd24 .75px,transparent .95px) center / 17px 17px }
+    .mobile iframe { width:390px; height:min(844px,calc(100% - 46px)); border-radius:22px;
+      box-shadow:0 0 0 6px #182137,0 16px 40px #1a2e5733 }
+  }
+  @media(max-width:1190px) {
+    h1 span { display:none }
+    nav button { padding-inline:8px }
+    .controls { gap:9px }
+  }
+  @media(max-width:1020px) {
+    header { display:grid; grid-template-columns:auto 1fr; gap:10px }
+    .controls { justify-self:end; grid-area:1 / 2 }
+    nav { grid-area:2 / 1 / 3 / -1; justify-content:center }
+  }
+  @media(max-width:565px) {
+    header { padding:9px 8px 6px; gap:6px }
+    h1 { font-size:0; gap:0 }
+    h1 img { width:30px; height:30px }
+    nav { gap:1px; justify-content:space-between }
+    nav button { padding:9px 3px; font-size:clamp(11px,3.35vw,13px) }
+    .controls { gap:7px; font-size:12px }
+    #shelf { padding:8px; gap:4px }
+    .turn button { width:23px }
+    select { width:90px }
+    .devices { display:none }
   }
 </style>
 </head>
 <body>
   <header>
-    <h1><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M0 0h13v28H0zm15 0h13v13H15zm0 15h13v13H15z"/></svg>模板预览</h1>
+    <h1><img src="app/renderer/mark.svg" alt="" width="35" height="35">页屿<span>模板预览</span></h1>
     <nav aria-label="示例身份">
       <button data-kind="campus">大学生</button>
       <button data-kind="engineer">软件工程师</button>
@@ -68,17 +78,17 @@
     </nav>
     <div class="controls">
       <button id="shelf" aria-haspopup="dialog">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z"/></svg>十款新风格
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>十款新风格
       </button>
       <div class="turn">
-        <button data-step="-1" title="上一款" aria-label="上一款">‹</button>
+        <button data-step="-1" title="上一款" aria-label="上一款"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
         <select id="look" aria-label="页面版式"></select>
         <select id="blog" aria-label="图文博客外观" hidden></select>
-        <button data-step="1" title="下一款" aria-label="下一款">›</button>
+        <button data-step="1" title="下一款" aria-label="下一款"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
       </div>
       <div class="devices" role="group" aria-label="预览宽度">
-        <button data-device="desktop" aria-pressed="true">电脑</button>
-        <button data-device="mobile" aria-pressed="false">手机</button>
+        <button data-device="desktop" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3.5h18v13H3zM12 17v3m-4 0h8"/></svg>电脑</button>
+        <button data-device="mobile" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v20H6zM11 18h2"/></svg>手机</button>
       </div>
     </div>
   </header>

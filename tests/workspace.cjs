@@ -6,13 +6,35 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {_electron} = require('playwright-core');
+const {profile} = require('../app/workspace');
 
 const appDir = path.resolve(__dirname, '../app'), exe = process.env.MAOZI_TEST_EXECUTABLE;
 if (exe) assert.ok(path.isAbsolute(exe));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-migration-'));
-const bundle = path.join(tmp, '跨设备工程.maozi'), secret = randomUUID();
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'yeyu-migration-'));
+const bundle = path.join(tmp, '跨设备工程.yeyu'), legacy = path.join(tmp, '旧版.maozi'), secret = randomUUID();
+const magic = Buffer.from('YEYU/1\n');
 const photo = 'assets/images/original.webp';
 let snapshot, original, active, archive;
+
+function profileTest() {
+  for (const packaged of [true, false]) {
+    const suffix = packaged ? '' : '-设计版';
+    const old = path.join(tmp, '毛子个人博客' + suffix), current = path.join(tmp, '页屿' + suffix);
+    const choose = () => profile(tmp, packaged);
+    assert.deepEqual(choose(), {dir:current, storageName:'页屿'});
+    fs.mkdirSync(old);
+    fs.mkdirSync(current);
+    for (const name of ['workspace', 'workspace.importing', 'config.json', 'ssh-hosts.json']) {
+      fs.writeFileSync(path.join(old, name), secret);
+      assert.deepEqual(choose(), {dir:old, storageName:'毛子个人博客'});
+      fs.unlinkSync(path.join(old, name));
+    }
+    for (const dir of [old,current]) fs.mkdirSync(path.join(dir, 'workspace'));
+    assert.equal(choose().dir, current);
+    assert.equal(profile(tmp, packaged, tmp).dir, tmp);
+  }
+  console.log('✓ 正式版与设计版分离，新装、沿用旧目录、迁移中断、双目录共存和显式路径优先');
+}
 
 async function run(id, check) {
   const dir = path.join(tmp, id), env = {...process.env, MAOZI_USER_DATA:dir};
@@ -24,15 +46,22 @@ async function run(id, check) {
     args:exe ? ['--disable-gpu'] : ['--disable-gpu', appDir],
   });
   try {
-    await app.evaluate(({dialog}, file) => {
+    await app.evaluate(({dialog}, {file, savePath}) => {
       globalThis.prompts = [];
-      dialog.showSaveDialog = async () => ({filePath:file.slice(0,-6)});
-      dialog.showOpenDialog = async () => ({filePaths:[file]});
+      dialog.showSaveDialog = async (_, options) => {
+        const filePath = globalThis.saveOptions ? file : savePath;
+        globalThis.saveOptions = options;
+        return {filePath};
+      };
+      dialog.showOpenDialog = async (_, options) => {
+        globalThis.openOptions = options;
+        return {filePaths:[globalThis.selected || file]};
+      };
       dialog.showMessageBox = async (_, options) => {
         globalThis.prompts.push(options);
         return {response:globalThis.answer ?? options.defaultId};
       };
-    }, bundle);
+    }, {file:bundle, savePath:fs.existsSync(bundle) ? bundle : bundle.slice(0, -'.yeyu'.length)});
     const page = await app.firstWindow();
     page.setDefaultTimeout(9500);
     const ready = () => page.waitForFunction(() => document.documentElement.dataset.appState === 'ready', null,
@@ -41,11 +70,19 @@ async function run(id, check) {
     const call = (...args) => page.evaluate(([name,...values]) => window.maozi[name](...values), args);
     const info = await call('getAppInfo');
     assert.equal(info.dataDir, dir);
+    const ui = await app.evaluate(({app, BrowserWindow, Menu}) => ({
+      name:app.getName(), title:BrowserWindow.getAllWindows()[0].getTitle(),
+      menu:Menu.getApplicationMenu()?.items[0]?.label,
+    }));
+    assert.equal(ui.name, '页屿');
+    assert.match(ui.title, /^页屿/);
+    if (process.platform === 'darwin') assert.equal(ui.menu, '页屿');
     await check({app, page, ready, call, dir, root:path.dirname(info.workspace), site:info.workspace});
   } finally { await app.close(); }
 }
 
-async function exportTest({call, page, dir, root, site}) {
+async function exportTest({app, call, page, dir, root, site}) {
+  assert.equal((await call('loadConfig')).config.remoteDir, '/var/www/yeyu-blog');
   const {content} = await call('loadContent');
   original = fs.readFileSync(path.join(site, content.hero.image));
   fs.writeFileSync(path.join(site, photo), original);
@@ -69,10 +106,16 @@ async function exportTest({call, page, dir, root, site}) {
   const result = await call('exportProject');
   assert.ok(result.ok, result.error);
   assert.equal(result.path, bundle);
+  const save = await app.evaluate(() => globalThis.saveOptions);
+  assert.match(path.basename(save.defaultPath), /^页屿-工程-.+\.yeyu$/);
+  assert.deepEqual(save.filters[0].extensions, ['yeyu']);
   assert.equal(result.drafts, 5);
   assert.equal(result.skipped, 1);
   assert.equal(result.missing, 0);
   archive = fs.readFileSync(bundle);
+  assert.deepEqual(archive.subarray(0, magic.length), magic);
+  // 旧版 v1 使用相同清单与数据块，只有格式标记不同。
+  fs.writeFileSync(legacy, Buffer.concat([Buffer.from('MAOZI/1\n'), archive.subarray(magic.length)]));
   assert.equal(result.bytes, archive.length);
   assert.ok(!archive.includes(secret) && !archive.includes('window.MAOZI_CONTENT ='));
   assert.deepEqual(fs.readFileSync(path.join(root,'image-archive/original.webp')), original);
@@ -96,8 +139,12 @@ function changed(edit) {
 }
 
 async function importTest({app, page, ready, call, dir, root, site}) {
-  const userConfig = JSON.stringify({username:'本机配置'});
+  const userConfig = JSON.stringify({username:'本机配置', remoteDir:'/var/www/maozi-blog',
+    passwordStored:{scheme:'safeStorage', data:'ZW5jcnlwdGVk'}});
   fs.writeFileSync(path.join(dir,'config.json'), userConfig);
+  const {config} = await call('loadConfig');
+  assert.equal(config.remoteDir, '/var/www/maozi-blog');
+  assert.equal(config.hasPassword, true);
   const initial = fs.readFileSync(path.join(site,'content.js'));
   const checkUntouched = () => {
     assert.deepEqual(fs.readFileSync(path.join(site,'content.js')), initial);
@@ -105,6 +152,7 @@ async function importTest({app, page, ready, call, dir, root, site}) {
   };
   for (const data of [
     archive.subarray(0,-1),
+    changed((_, payload) => { payload[0] ^= 1; }),
     changed((_, payload) => { payload[10] ^= 1; }),
     changed(files => { files[1].name = files[0].name; }),
     changed(files => { files[0].name = '../config.json'; }),
@@ -113,7 +161,7 @@ async function importTest({app, page, ready, call, dir, root, site}) {
     changed(files => { files.find(f => f.name.endsWith('.webp')).name = 'site/assets/images/unsupported.jpg'; }),
     changed(files => { files.find(f => f.name.endsWith('/classic.json')).name = 'projects/engineer.json'; }),
     changed(([file], payload) => {
-      const json = payload.subarray(8, 8 + file.size);
+      const json = payload.subarray(magic.length, magic.length + file.size);
       json.write('window.MAOZI_CONTENT = ');
       file.sha256 = hash(json).toString('hex');
     }),
@@ -135,8 +183,9 @@ async function importTest({app, page, ready, call, dir, root, site}) {
   assert.match(prompt.detail,/草稿-engineer/);
   const mobile = await call('previewMobile');
   const oldUrl = (await call('designer')).url;
-  await app.evaluate(() => { globalThis.answer = 1; });
+  await app.evaluate((_, file) => { globalThis.answer = 1; globalThis.selected = file; }, legacy);
   const result = await call('importProject');
+  assert.deepEqual(await app.evaluate(() => globalThis.openOptions.filters[0].extensions), ['yeyu','maozi']);
   assert.ok(result.ok, result.error);
   assert.equal(result.drafts, 5);
   assert.deepEqual(fs.readFileSync(path.join(result.backupPath, 'site/content.js')), initial);
@@ -153,7 +202,7 @@ async function importTest({app, page, ready, call, dir, root, site}) {
   assert.equal(recovered.site.name,'我的图文草稿');
   assert.equal(recovered.notes[0].draft,true);
   assert.deepEqual(fs.readFileSync(path.join(site,photo)),original);
-  console.log('✓ 默认取消与确认替换、旧工程留存、隔离预览、重建内置模板、历史恢复和图片找回');
+  console.log('✓ 新版默认取消，旧版 .maozi 导入、凭据与路径保留、隔离预览、模板、历史与图片恢复');
   for (const theme of ['campus','agency','tutor','engineer']) {
     const {content} = await call('switchProject',theme);
     assert.equal(content.site.name,'草稿-' + theme);
@@ -162,6 +211,7 @@ async function importTest({app, page, ready, call, dir, root, site}) {
 }
 
 async function main() {
+  profileTest();
   await run('first', exportTest);
   await run('second', importTest);
   const root = path.join(tmp,'second/workspace'), id = randomUUID();

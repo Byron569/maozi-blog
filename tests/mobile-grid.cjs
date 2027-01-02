@@ -169,8 +169,10 @@ async function inspect({role, look, width, custom}) {
 
 async function tap(page, selector) {
   // 用真实触摸事件检验点击位置，避免直接调用元素 click() 跳过遮挡问题。
-  const point = await page.locator(selector).first().evaluate(el => {
+  const point = await page.locator(selector).first().evaluate(async el => {
     el.scrollIntoView({block:'center', behavior:'instant'});
+    // 等滚动和弹窗的合成层完成绘制，再按实际坐标触摸。保留元素命中检查。
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     const r = el.getBoundingClientRect();
     const x = r.left + r.width/2, y = r.top + r.height/2;
     if (!el.contains(document.elementFromPoint(x,y))) throw Error('触控位置被遮挡 ' + el.className);

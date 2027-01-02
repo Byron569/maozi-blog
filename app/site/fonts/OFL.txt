@@ -1,4 +1,4 @@
-Offline subsets shipped with Maozi Blog
+Offline subsets shipped with Yeyu
 
 Bodoni Moda
 Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)

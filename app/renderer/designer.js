@@ -1,4 +1,4 @@
-/* 左侧设置与右侧实际网页共用同一份内容。只有已知字段能从预览定位到表单。 */
+/* 设计面板与实际网页共用同一份内容。只有已知字段能从预览定位到表单。 */
 window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape: esc, markDirty, askConfirm, editEntry, changeField }) => {
   const { themes: classic, jobs, lists, validLink, editions, looks, supportsArt } = window.BlogDesign;
   const jobThemes = Object.fromEntries(jobs.map(key => {
@@ -39,7 +39,14 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   const options = $('design-options');
   const jump = $('jump');
   const icons = {
-    design: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    design: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M17.5 14v7 M14 17.5h7',
+    rail: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM9 4v16',
+    expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+    shrink: 'M9 4v5H4m11-5v5h5m-5 11v-5h5M9 20v-5H4',
+    download: 'M12 3v12m-5-5 5 5 5-5M4 15v3q0 2 2 2h12q2 0 2-2v-3',
+    folder: 'M3 6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v9q0 2-2 2H5q-2 0-2-2ZM3 10h18',
+    pen: 'M15 5l4 4M5 15 17 3q1-1 2 0l2 2q1 1 0 2L9 19l-5 1z',
+    checklist: 'M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12q2 0 2-2V7q0-2-2-2h-3M9 3h6v4H9zM8 14l3 3 5-6',
     hero: 'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
     works: 'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 5 18 0 M12 13v3',
     frames: 'M3 4h18v16H3z M3 17l5-6 5 5 3-4 5 5 M15 8h1',
@@ -49,16 +56,44 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     deploy: 'M12 16V3m-6 6 6-6 6 6 M4 15v5h16v-5',
     history: 'M4 6v5h5 M4 11a8 8 0 1 1 2 7 M12 8v5l3 2',
     desktop: 'M2 4h20v13H2z M12 17v4m-5 0h10',
-    mobile: 'M6 2h12v20H6z M11 19h2',
+    mobile: 'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2ZM11 19h2',
     pick: 'M5 3l15 9-7 1 4 6-3 2-4-7-4 5z',
     up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7', remove: 'M5 5l14 14M19 5 5 19',
     check: 'M4 12l6 6L20 6', eye: 'M2 12q10-16 20 0-10 16-20 0 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   };
   const svg = id => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[id]}"/></svg>`;
-  for (const btn of document.querySelectorAll('.tab')) {
-    btn.insertAdjacentHTML('afterbegin', svg(btn.dataset.tab));
+  for (const btn of document.querySelectorAll('.tab,[data-icon],[data-device]')) {
+    const {tab,icon,device} = btn.dataset;
+    btn.insertAdjacentHTML('afterbegin', svg(tab || icon || device));
   }
-  for (const btn of panel.querySelectorAll('[data-device]')) btn.innerHTML = svg(btn.dataset.device);
+  const shell = panel.closest('.app'), rail = $('rail-toggle'), expand = $('expand-canvas');
+  function labelButton(button, title) {
+    button.title = title;
+    button.setAttribute('aria-label',title);
+  }
+  function setRail(collapsed) {
+    shell.classList.toggle('rail',collapsed);
+    rail.setAttribute('aria-expanded',String(!collapsed));
+    labelButton(rail,collapsed ? '展开导航' : '收起导航');
+  }
+  try { setRail(localStorage.getItem('yeyu.rail') === '1'); } catch { setRail(false); }
+  rail.onclick = () => {
+    const collapsed = !shell.classList.contains('rail');
+    setRail(collapsed);
+    try { localStorage.setItem('yeyu.rail',collapsed ? '1' : '0'); } catch { /* 缓存不可用时仅在本次生效 */ }
+  };
+  function fullCanvas(active) {
+    shell.classList.toggle('canvas-full',active);
+    expand.setAttribute('aria-pressed',String(active));
+    labelButton(expand,active ? '还原画布 (Esc)' : '放大画布');
+    expand.innerHTML = svg(active ? 'shrink' : 'expand');
+    resize();
+  }
+  const leaveCanvas = () => { if (shell.classList.contains('canvas-full')) fullCanvas(false); };
+  expand.onclick = () => fullCanvas(!shell.classList.contains('canvas-full'));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]')) leaveCanvas();
+  });
 
   let mode = 'theme', group = 'hero', mobile = false, picking = true;
   let origin, ready = false, timer, pendingSection;
@@ -79,8 +114,11 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     const h = $('stage').clientHeight - 28;
     if (w < 1 || h < 1) return;
     const width = mobile ? 390 : 1280;
-    const height = mobile ? 844 : Math.max(800, Math.min(1080, Math.round(h * width / w)));
-    const scale = Math.min(w / width, h / height, mobile ? 1 : 1.3);
+    const full = shell.classList.contains('canvas-full');
+    const height = full ? Math.max(490, Math.round(h / Math.min(1,w/width)))
+      : mobile ? 844 : Math.max(800, Math.min(1080, Math.round(h * width / w)));
+    const scale = Math.min(w / width, h / height, mobile || full ? 1 : 1.3);
+    $('canvas-size').textContent = width + ' × ' + height + '  ·  ' + Math.round(scale*100) + '%';
     Object.assign($('preview-box').style, {width: width*scale + 'px', height: height*scale + 'px'});
     Object.assign(frame.style, {width: width + 'px', height: height + 'px', transform: `scale(${scale})`});
     for (const el of panel.querySelectorAll('[data-device]')) el.setAttribute('aria-pressed', String((el.dataset.device === 'mobile') === mobile));
@@ -135,17 +173,12 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       .filter(([id]) => d.profile || id === 'auto' || Object.hasOwn(editions,id))
       .map(([id,[title]]) => [id, !d.profile && id === 'auto' ? classic[d.theme][0] : title]));
     return `<div class="style-shelf">
-      <div class="line-head"><h2>更换外观</h2><button type="button" class="subtle" data-lookbook aria-haspopup="dialog">十款风格对照 ↗</button></div>
+      <div class="line-head"><h2>当前样式</h2><button type="button" class="subtle" data-lookbook aria-haspopup="dialog">十款对照 ↗</button></div>
       <label class="font-choice" for="design-look">页面版式${select('look',labels)}</label>
-      <p class="design-help">更换版式会保留文字、图片和栏目顺序。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
+      <p class="design-help">换版式会保留你的文字和图片。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
       ${d.look !== 'folio' ? `<button type="button" class="subtle" data-editor="hero">${supportsArt(d) ? '设置首屏插画或图片' : '更换首屏图片'}　→</button>` : ''}
       </div>
-      <hr><h2>切换草稿</h2>
-      <p class="design-help">每种身份有独立内容。切回来可继续编辑。</p>
-      ${choices(jobThemes, d)}
-      <hr><h2>图文博客草稿</h2>
-      ${choices(classic,d)}
-      <p class="design-help">这四种版式共用一份图文博客内容。</p><hr>
+      <hr>
       <div class="line-head"><h2>强调色</h2><button type="button" class="subtle" data-color="">跟随模板</button></div>
       <div class="swatches">${['', ...colors].map(c => `<button type="button" data-color="${c}" style="--swatch:${c || base}" title="${c || '模板原色'}" aria-label="${c || '模板原色'}" aria-pressed="${c === d.accent}"></button>`).join('')}
       <label class="custom-color" title="自选颜色">＋<input type="color" id="accent" aria-label="自选强调色" value="${d.accent || base}"></label></div>
@@ -153,7 +186,13 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       <hr>
       ${toggle('motion', '页面动效')}
       ${toggle('textNotes', '手记只显示文字')}
-      <button type="button" class="cta-link" data-mode="layout">调整首页栏目与顺序 <span>→</span></button>`;
+      <button type="button" class="cta-link" data-mode="layout">调整首页栏目与顺序 <span>→</span></button>
+      <hr><h2>职业主页</h2>
+      <p class="design-help">每种身份都有独立草稿，切换前自动保存。</p>
+      ${choices(jobThemes, d)}
+      <hr><h2>图文博客</h2>
+      ${choices(classic,d)}
+      <p class="design-help">这四种版式共用一份图文博客内容。</p>`;
   }
   function arrows(i, n, label) {
     return ['up','down'].map((key, j) => `<button type="button" data-move="${j ? 1 : -1}" title="${j ? '下移' : '上移'}${label}" ${(j ? i === n-1 : i === 0) ? 'disabled' : ''}>${svg(key)}</button>`).join('');
@@ -220,6 +259,8 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     $('place-panel').hidden = !options.hidden;
     updatePick();
     if (options.hidden) return position.open();
+    const d = state.design;
+    $('btn-choose-blog').querySelector('small').textContent = (d.profile ? '13' : '14') + ' 款样式 · 支持收藏';
     options.innerHTML = mode === 'theme' ? themePane(state.design) : mode === 'layout' ? layoutPane(state.design) : textPane(state);
     options.scrollTop = offset;
   }
@@ -251,6 +292,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   }
   window.addEventListener('message', e => {
     if (e.source !== frame.contentWindow || e.origin !== origin) return;
+    if (e.data?.type === 'escape') return leaveCanvas();
     if (e.data?.type === 'ready') {
       ready = true;
       $('preview-status').hidden = true;
@@ -258,6 +300,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     } else if (mode === 'position' && !panel.hidden && e.data) {
       position.message(e.data);
     } else if (e.data?.type === 'pick' && !panel.hidden && picking) {
+      leaveCanvas();
       if (typeof e.data.field === 'string') pickField(e.data.field);
       else if (Array.isArray(e.data.entry)) editEntry(...e.data.entry);
     }
@@ -389,7 +432,9 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     }
   });
   return {
+    leaveCanvas,
     inspect(next, field, phone) {
+      leaveCanvas();
       if (field && next === 'text') return pickField(field);
       mode = next;
       if (mode === 'position') { mobile = phone; resize(); }
@@ -399,7 +444,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
         setTimeout(() => position.locate(field), 0);
       }
     },
-    reset() { mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
+    reset() { leaveCanvas(); mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
     async open() {
       setVocabulary(read().design);
       draw();

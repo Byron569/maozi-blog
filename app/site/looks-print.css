@@ -43,14 +43,14 @@ html[data-theme="bloom"] {
   --container:1180px;
   --font-display:"Bodoni Moda","Noto Serif SC","Songti SC",serif;
   & .site-header { border-bottom:3px double var(--line); background:var(--black-deep) }
-  & .brand-type { text-align:center }
+  & .brand-type, & .profile-block header, & .journal-grid .note-open { text-align:center }
   & .brand-cn { font-family:var(--font-display); letter-spacing:.14em; font-weight:550 }
   & .brand-en { font:italic .8rem/1.4 var(--font-display); letter-spacing:.04em; color:inherit }
   & .header-cta { padding:7px 21px }
   & .primary-nav a { font-family:var(--font-display); font-size:.8rem; font-weight:500 }
   & .profile-hero { position:relative; isolation:isolate; overflow:hidden;
     padding:clamp(138px,11.4vw,184px) 0 clamp(44px,4.4vw,74px); background:var(--black-deep); }
-  & .profile-hero > .container { display:block; text-align:center }
+  & .profile-hero > .container, & .journal-head { display:block; text-align:center }
   @media (min-width:761px) {
     & .profile-hero:has(.edition-art) { display:grid; align-items:center; min-height:clamp(510px,42vw,650px) }
   }
@@ -83,23 +83,18 @@ html[data-theme="bloom"] {
   & .profile-hero .profile-panel .profile-photo { aspect-ratio:2/1; margin-block:14px;
     border-radius:50% / 28%; outline:1px solid var(--line-strong); outline-offset:6px; }
   & .profile-block { border-top:3px double var(--line) }
-  & .profile-block header, & .journal-grid .note-open { text-align:center }
   & .profile-summary { margin-inline:auto; max-width:36em }
   & .eyebrow { font:italic 1.08rem/1.5 var(--font-display); text-transform:capitalize; letter-spacing:.035em; justify-content:center }
   & .profile-list { gap:42px 4vw; counter-reset:catalogue }
   & .profile-list article { border:0; text-align:center; padding-top:0; counter-increment:catalogue }
-  & .profile-list article:not(:has(.profile-cover))::before {
-    content:counter(catalogue,decimal-leading-zero);
-    display:block; width:2.9em; margin:0 auto 16px;
-    border:1px solid var(--line-strong); border-radius:50%;
-    font:italic 1.25rem/1.7 var(--font-display); color:var(--gold);
-  }
+  & .profile-list article:not(:has(.profile-cover))::before { content:counter(catalogue,decimal-leading-zero);
+    display:block; width:2.9em; margin:0 auto 16px; border:1px solid var(--line-strong); border-radius:50%;
+    font:italic 1.25rem/1.7 var(--font-display); color:var(--gold); }
   & .profile-list h3 { font:550 clamp(1.26rem,1.72vw,1.62rem)/1.52 var(--font-display) }
   & .profile-list article p { text-wrap:pretty }
   & .profile-links, & .profile-tags, & .note-meta { justify-content:center }
   & .profile-cover { border-radius:47% 47% 0 0 / 31% 31% 0 0; aspect-ratio:5/4 }
   & #contact-sheet, & .journal { background:#fdf0ed }
-  & .journal-head { display:block; text-align:center }
   & .journal-aside { margin:15px auto 0; text-align:center }
   & .journal-grid .note-media { border-radius:50% 50% 0 0 / 28% 28% 0 0; width:100% }
   & .journal-grid .note-index { top:auto; bottom:12px }
@@ -161,23 +156,15 @@ html[data-theme="stamp"] {
   & .brand-en { font-size:.68rem }
   & .header-cta { border-radius:2px; border-style:dashed; border-color:var(--cream); font-weight:600 }
   & .profile-hero { background:var(--post); padding:clamp(116px,9vw,146px) 0 clamp(52px,5vw,76px) }
-  & .profile-hero > .container {
-    display:grid;
-    grid-template-columns:minmax(0,.97fr) minmax(0,1fr);
-    gap:24px clamp(40px,5vw,78px);
-    align-items:center;
-    padding:clamp(34px,4.5vw,66px);
-    position:relative;
-    background:var(--black);
-    box-shadow:0 2px 2px #31463320,0 16px 28px -16px #31463347;
-  }
+  & .profile-hero > .container { display:grid; grid-template-columns:minmax(0,.97fr) minmax(0,1fr);
+    gap:24px clamp(40px,5vw,78px); align-items:center; padding:clamp(34px,4.5vw,66px); position:relative;
+    background:var(--black); box-shadow:0 2px 2px #31463320,0 16px 28px -16px #31463347; }
   & .profile-hero > .container::before { content:""; position:absolute; inset:7px; pointer-events:none;
     background:var(--stripe) top / 100% 7px no-repeat, var(--stripe) bottom / 100% 7px no-repeat; }
   & .profile-intro { grid-area:1/2 }
   & .profile-kicker { color:var(--gold); margin-bottom:14px; text-transform:uppercase }
   & .profile-role { font-size:.94rem; font-weight:550 }
-  & .profile-hero h1 { font:600 clamp(2.3rem,4.45vw,4.4rem)/1.28 var(--font-cn); letter-spacing:.035em;
-    margin:21px 0; text-wrap:balance; }
+  & .profile-hero h1 { font:600 clamp(2.3rem,4.45vw,4.4rem)/1.28 var(--font-cn); letter-spacing:.035em; margin:21px 0; text-wrap:balance; }
   & .profile-hero h1 span { font-size:clamp(1.85rem,min(1em,68vw / var(--title-units,8)),4.4rem) }
   & .profile-hero h1 em { margin-top:5px; color:var(--gold) }
   & .profile-lede { font-size:.97rem; line-height:2.08 }
@@ -188,11 +175,9 @@ html[data-theme="stamp"] {
   & .profile-panel ol { display:flex; justify-content:center; gap:4px 14px; flex-wrap:wrap }
   & .profile-panel li { padding:0; border:0; color:var(--cream-soft); font:500 .82rem/1.78 var(--type) }
   & .profile-panel li::before { content:"✳"; margin-right:8px; color:var(--gold) }
-  & .profile-panel:is([data-cover="photo"],[data-cover="art"])::after {
-    content:""; position:absolute; right:-11%; top:-5%; width:42%; aspect-ratio:255/158;
-    background:url("art/stamp.svg#seal") center/contain no-repeat;
-    transform:rotate(12deg); mix-blend-mode:multiply; opacity:.85; pointer-events:none;
-  }
+  & .profile-panel:is([data-cover="photo"],[data-cover="art"])::after { content:""; position:absolute; right:-11%; top:-5%;
+    width:42%; aspect-ratio:255/158; background:url("art/stamp.svg#seal") center/contain no-repeat;
+    transform:rotate(12deg); mix-blend-mode:multiply; opacity:.85; pointer-events:none; }
   & .profile-hero .profile-panel :is(.edition-art,.profile-photo) {
     --paper:#fffdf2;
     display:block; flex:0 0 98%; width:98%; aspect-ratio:760/680;

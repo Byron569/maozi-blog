@@ -1,12 +1,12 @@
-# 毛子个人博客 · Nginx 示例配置（Linux）
+# 页屿 · Nginx 示例配置（Linux）
 # 用法：
-#   sudo cp nginx-maozi.conf.example /etc/nginx/sites-available/maozi-blog.conf
+#   sudo cp nginx-yeyu.conf.example /etc/nginx/sites-available/yeyu-blog.conf
 #   编辑 example.com 为你的域名；确认 root 指向 current；如需 HTTPS 用 certbot --nginx
-#   sudo ln -sf /etc/nginx/sites-available/maozi-blog.conf /etc/nginx/sites-enabled/maozi-blog.conf
+#   sudo ln -sf /etc/nginx/sites-available/yeyu-blog.conf /etc/nginx/sites-enabled/yeyu-blog.conf
 #   sudo nginx -t && sudo systemctl reload nginx
 #
 # 重点：
-# 1) root 必须是 /var/www/maozi-blog/current（不是 releases，也不是上一层目录）
+# 1) root 必须是 /var/www/yeyu-blog/current（不是 releases，也不是上一层目录）
 # 2) /content.js 是客户每次发布都会更新的内容文件，不能长缓存；否则访客会看到旧内容
 # 3) 不要设置 disable_symlinks on;
 
@@ -15,7 +15,7 @@ server {
     listen [::]:80;
     server_name example.com www.example.com;
 
-    root /var/www/maozi-blog/current;
+    root /var/www/yeyu-blog/current;
     index index.html;
     charset utf-8;
 
@@ -51,10 +51,10 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
     # 访问日志/错误日志路径按系统默认；如需自定义可取消下面注释
-    # access_log /var/log/nginx/maozi-blog.access.log;
-    # error_log  /var/log/nginx/maozi-blog.error.log;
+    # access_log /var/log/nginx/yeyu-blog.access.log;
+    # error_log  /var/log/nginx/yeyu-blog.error.log;
 }
 
 # 启用 HTTPS 后（certbot --nginx 会自动添加 443 server 块）：
-# 请确认 HTTPS 的 server 块中 root 同样是 /var/www/maozi-blog/current；
+# 请确认 HTTPS 的 server 块中 root 同样是 /var/www/yeyu-blog/current；
 # certbot 通常只修改 listen 与证书指令，不会改变 root，但仍请人工核对一次。

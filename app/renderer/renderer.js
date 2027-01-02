@@ -1,4 +1,4 @@
-/* 毛子个人博客 · 桌面内容管理软件 — 渲染端逻辑
+/* 页屿 · 桌面内容管理软件 — 渲染端逻辑
    无任何第三方依赖；通过 window.maozi（preload）与主进程通信。 */
 (function () {
   'use strict';
@@ -9,8 +9,8 @@
 
   const PLACEHOLDER_COVER = 'assets/images/placeholder-cover.webp';
   const PLACEHOLDER_GALLERY = 'assets/images/placeholder-gallery.webp';
-  const SAMPLE_EMAIL = 'hello@maozi.photo';
-  const SAMPLE_WECHAT = 'MAOZI_STUDIO';
+  const SAMPLE_EMAIL = 'lin@example.com';
+  const SAMPLE_WECHAT = 'LIN_STUDIO';
   /* 首次交付时软件自带示例照片的文件名；只要还在引用，就提醒客户尽快替换 */
   const SAMPLE_IMAGE_NAMES = new Set([
     'hero.webp', 'story-1.webp', 'story-2.webp', 'story-3.webp', 'story-4.webp',
@@ -23,24 +23,24 @@
   // 同一份字段定义用于生成表单、创建条目和搜索。
   const fields = {
     work: [
-      ['title', '作品标题'],
+      ['title', '作品标题', { rows: 1, placeholder: '写一个作品标题' }],
+      ['story', '作品故事', { rows: 9, placeholder: '讲讲作品背后的故事，空一行表示分段…' }],
       ['titleEn', '英文标题（可留空）'],
       ['category', '分类', { hint: '例如「插画」「校园活动」或「旅行记录」。' }],
       ['location', '地点（可留空）', { hint: '例如「福建 · 平潭」。' }],
       ['year', '年份', { hint: '例如 2026。', placeholder: '2026' }],
       ['frames', '作品数量（可留空）', { hint: '例如「3 幅」「12 帧」或「1 册」。', placeholder: '12 帧' }],
       ['excerpt', '首页摘要', { rows: 2, hint: '显示在首页作品列表里的简短介绍，建议 30–70 字。' }],
-      ['story', '作品故事（正文）', { rows: 9, hint: '访客点开作品后阅读的完整故事，空一行表示分段。' }],
       ['quote', '引言（可留空）', { wide: true, hint: '单独高亮显示的一句话，不需要就留空。' }],
       ['credit', '制作信息（可留空）', { rows: 2, hint: '每行一条，例如「作者 / 小林」。' }],
     ],
     note: [
-      ['category', '分类标签', { hint: '显示在卡片和文章顶部的小字，例如「读书笔记」。' }],
-      ['title', '标题'],
-      ['meta', '作者 / 日期等信息', { wide: true, hint: '标签之间用「·」分隔，例如「小林 · 2026.11 · 平潭」。' }],
-      ['excerpt', '首页摘要', { rows: 2, hint: '显示在手记卡片上，建议 30–70 字。' }],
-      ['body', '正文', { rows: 8, hint: '空一行表示分段。' }],
-      ['quote', '引言（可留空）', { wide: true, hint: '文章中间会单独高亮显示的一句话，不需要就留空。' }],
+      ['title', '文章标题', { rows: 1, placeholder: '写一个文章标题' }],
+      ['body', '正文', { rows: 8, placeholder: '写下第一句话，空一行表示分段…' }],
+      ['category', '分类标签', { placeholder: '例如 读书笔记' }],
+      ['meta', '作者 / 日期等信息', { placeholder: '例如 小林 · 2026.11 · 平潭' }],
+      ['excerpt', '首页摘要', { rows: 2, hint: '显示在文章卡片上，建议 30–70 字。' }],
+      ['quote', '引言（可留空）', { wide: true, placeholder: '写一句想在文章中高亮显示的话' }],
     ],
     frame: [
       ['caption', '图片说明', { wide: true }],
@@ -114,7 +114,7 @@
   let framePage = 0;
   const FRAMES_PER_PAGE = 10;
   const COLLECTION_MAX = { work: 48, gallery: 8, frame: 60, note: 100 };
-  const COLLECTION_LABEL = { work: '作品', gallery: '内页图', frame: '印相', note: '手记' };
+  const COLLECTION_LABEL = { work: '作品', gallery: '内页图', frame: '印相', note: '文章' };
 
   let revision = 0;
   let savedRevision = 0;
@@ -197,7 +197,7 @@
     wrap.dataset.kind = kind;
     retry.hidden = kind !== 'error';
     if (kind === 'saved') {
-      text.textContent = lastSavedAt ? `已自动保存 ${timeText(lastSavedAt)}` : '内容已加载，修改会自动保存';
+      text.textContent = lastSavedAt ? `已自动保存 ${timeText(lastSavedAt)}` : '已开启自动保存';
     } else if (kind === 'saving') {
       text.textContent = detail || '正在保存…';
     } else if (kind === 'error') {
@@ -299,12 +299,12 @@
         notes.some(n => template.notes.some(m => n.title === m.title)))) {
       risks.push(template.title + '模板中仍有示例资料，请检查姓名、条目和文章');
     }
-    if (visible('contact') && (email === SAMPLE_EMAIL || email === 'hello@example.com')) risks.push(`联系邮箱还是示例地址 ${email}`);
-    if (visible('contact') && wechat === SAMPLE_WECHAT) risks.push(`微信号还是示例 ${SAMPLE_WECHAT}`);
+    if (visible('contact') && [SAMPLE_EMAIL, 'hello@example.com', 'hello@maozi.photo'].includes(email)) risks.push(`联系邮箱还是示例地址 ${email}`);
+    if (visible('contact') && [SAMPLE_WECHAT, 'MAOZI_STUDIO'].includes(wechat)) risks.push(`微信号还是示例 ${wechat}`);
     const untitledWorks = works.filter(w => !w.title || w.title.trim() === '未命名作品').length;
     if (untitledWorks) risks.push(`${untitledWorks} 个作品标题还是「未命名作品」`);
-    const untitledNotes = notes.filter(n => !n.title || n.title.trim() === '未命名手记').length;
-    if (untitledNotes) risks.push(`${untitledNotes} 篇手记标题还是「未命名手记」`);
+    const untitledNotes = notes.filter(n => !n.title || /^未命名(手记|文章)$/.test(n.title.trim())).length;
+    if (untitledNotes) risks.push(`${untitledNotes} 篇文章还没取标题`);
     let placeholders = 0;
     let samples = 0;
     let sampleHero = 0;
@@ -366,7 +366,7 @@
     startStyle = {theme:style.theme, look:style.look};
     const {themes, looks} = window.BlogDesign;
     const label = style.look === 'auto' ? themes[style.theme]?.[0] || window.BlogRoles[style.theme].title : looks[style.look][0];
-    $('#start-style').textContent = '已选「' + label + '」。只填昵称就能开始，其他内容以后随时可以补。';
+    $('#start-style').textContent = '已选「' + label + '」，只填昵称就能开始。';
     const role = window.BlogRoles[state.design.theme];
     const project = role ? state.design.theme : 'blog';
     const form = $('#start-form');
@@ -475,7 +475,7 @@
   }
 
   function updateDemoBanner() {
-    $('#draft-name').textContent = state ? (window.BlogRoles[state.design?.theme]?.title || '图文博客') + '草稿' : '';
+    $('#draft-name').textContent = state ? (window.BlogRoles[state.design?.theme]?.title || '图文博客') : '';
     const banner = $('#demo-banner');
     if (!banner) return;
     if (!state) {
@@ -484,7 +484,7 @@
     }
     const risks = collectDemoRisks();
     $('#start-blog').hidden = !isSample();
-    $('#blog-write').textContent = !$('#start-blog').hidden || !state.notes.length ? '写第一篇文章' : '编辑文章';
+    $('#blog-write span').textContent = !$('#start-blog').hidden || !state.notes.length ? '写第一篇文章' : '编辑文章';
     $('#btn-choose-blog b').textContent = $('#start-blog').hidden ? '试换博客风格 →' : '挑选喜欢的博客 →';
     if (!risks.length) {
       banner.hidden = true;
@@ -635,6 +635,7 @@
 
   function updateCharCounter(el) {
     if (!el || !el.getAttribute) return;
+    if (el.closest('.entry-prose')) return updateWritingStats(el);
     const max = Number(el.getAttribute('maxlength'));
     if (!max) return;
     const field = el.closest('.field');
@@ -664,9 +665,9 @@
     }
   }
 
-  function collectionFields(kind, i) {
+  function collectionFields(kind, i, definitions = fields[kind]) {
     const limits = window.BlogDesign.limits[kind];
-    return fields[kind].map(([key, label, options]) =>
+    return definitions.map(([key, label, options]) =>
       fieldHTML(`${kind}s.${i}.${key}`, label, limits[key], options)).join('');
   }
 
@@ -690,11 +691,14 @@
     for (const row of $$('.list-item', list)) {
       const item = items[Number(row.dataset.index)];
       row.hidden = (filter && filter !== visibilityOf(item)) || !matchesQuery(kind, item, query);
+      row.tabIndex = -1;
       if (!row.hidden) matches += 1;
     }
     $('.no-matches', list).hidden = !items.length || !!matches;
     $('#' + kind + 's-count').textContent = query || filter ? `${matches} 条结果` : `${items.length} / ${COLLECTION_MAX[kind]}`;
     const active = $('.is-active', list);
+    const tabStop = active && !active.hidden ? active : $('.list-item:not([hidden])', list);
+    if (tabStop) tabStop.tabIndex = 0;
     // 「仅自己可见」筛选为空时，避免误在右侧编辑一篇公开稿。
     const editor = $('#' + kind + '-editor');
     const current = items[selected[kind]];
@@ -723,9 +727,48 @@
     control.value = visibilityOf(entry);
     control.closest('.visibility').classList.toggle('draft', !!entry.draft);
     $('#' + kind + '-visibility-hint').textContent = entry.draft
-      ? '草稿只在编辑器中显示。写好后选「随网站公开」，再导出或发布。已上线的内容需重新发布才会撤下。'
+      ? '草稿仅自己可见。选「随网站公开」后可导出或发布。撤下已上线内容需重新发布。'
       : hidden ? '这个栏目已隐藏。请在「外观与布局 → 栏目」里开启，再导出或发布。'
-        : '访客预览和导出的网站会显示这项内容。要更新线上网站，请重新发布。';
+        : '访客预览和导出的网站会显示这项内容。更新线上网站需重新发布。';
+  }
+
+  const entrySummary = item => (item.excerpt || item.body || item.story || '还没有正文').slice(0, 80);
+
+  function updateWritingStats(body) {
+    const editor = body.closest('.editor-col');
+    const length = [...body.value.replace(/\s/g, '')].length;
+    const time = length ? ' · 约 ' + Math.ceil(length / 400) + ' 分钟读完' : '';
+    $('.writing-stats', editor).textContent = length + ' 字' + time;
+    const left = body.maxLength - body.value.length;
+    $('.writing-limit', editor).textContent = left > body.maxLength * 0.2 ? '' : left > 0 ? `还可写 ${left} 字符` : '已达字数上限';
+  }
+
+  function bindWriting(editor) {
+    const body = () => $('.entry-prose textarea', editor);
+    function toggleFocus() {
+      const active = editor.classList.toggle('is-focused');
+      const button = $('.writing-focus', editor);
+      button.setAttribute('aria-pressed', active);
+      $('span', button).textContent = active ? '退出专注  Esc' : '专注写作';
+      $(active ? '.editor-head' : '.writing-tools', editor).prepend($('.writing-stats', editor));
+      body().focus();
+    }
+    editor.onclick = event => {
+      if (event.target.closest('.writing-focus')) toggleFocus();
+      if (event.target.closest('.entry-jump')) {
+        const details = $('.entry-details', editor);
+        details.scrollIntoView({block:'start'});
+        $('input', details).focus({preventScroll:true});
+      }
+    };
+    editor.onkeydown = event => {
+      if (event.isComposing) return;
+      if (event.key === 'Enter' && event.target.closest('.entry-title')) {
+        event.preventDefault();
+        body().focus();
+      }
+      if (event.key === 'Escape' && editor.classList.contains('is-focused')) toggleFocus();
+    };
   }
 
   function renderList(kind, selected) {
@@ -738,13 +781,17 @@
     list.innerHTML = items.map((item, i) => {
       const title = escapeHtml(item.title || '未命名' + label);
       return `<button type="button" class="list-item${i === selected ? ' is-active' : ''}" data-action="select-${kind}" data-index="${i}" aria-current="${i === selected}" title="${title}">
-        <span class="list-item-no">${pad(i + 1)}</span><span class="list-item-title">${title}</span>
+        <span class="list-item-title">${title}</span>
         <span class="entry-status ${visibilityOf(item)}">${item.draft ? '草稿' : '公开'}</span>
+        <span class="entry-summary">${escapeHtml(entrySummary(item))}</span>
+        <span class="entry-caption"><span>${pad(i + 1)}</span><span class="entry-category">${escapeHtml(item.category || '未分类')}</span></span>
       </button>`;
     }).join('') + '<p class="hint no-matches" hidden>没有匹配项，请切换筛选条件或清空搜索。</p>';
     filterList(kind);
     $('#btn-add-' + kind).disabled = items.length >= COLLECTION_MAX[kind];
   }
+
+  const entryIcon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 
   function collectionActions(kind, index, count) {
     const label = COLLECTION_LABEL[kind];
@@ -755,9 +802,9 @@
     </select>` : '';
     return `<div class="editor-actions">
       ${moveTo}
-      <button type="button" class="btn btn-small" data-action="${kind}-up" data-index="${index}" aria-label="前移${numbered}"${index === 0 ? ' disabled' : ''}>${short ? '← 前移' : '↑ 上移'}</button>
-      <button type="button" class="btn btn-small" data-action="${kind}-down" data-index="${index}" aria-label="后移${numbered}"${index === count - 1 ? ' disabled' : ''}>${short ? '后移 →' : '↓ 下移'}</button>
-      <button type="button" class="btn btn-small remove-item" data-action="${kind}-delete" data-index="${index}" aria-label="删除${numbered}">删除${short ? '' : label}</button>
+      <button type="button" class="btn btn-small" data-action="${kind}-up" data-index="${index}" aria-label="前移${numbered}" title="将${label}前移一位"${index === 0 ? ' disabled' : ''}>${short ? '← 前移' : entryIcon('M12 20V4m-7 7 7-7 7 7')}</button>
+      <button type="button" class="btn btn-small" data-action="${kind}-down" data-index="${index}" aria-label="后移${numbered}" title="将${label}后移一位"${index === count - 1 ? ' disabled' : ''}>${short ? '后移 →' : entryIcon('M12 4v16m-7-7 7 7 7-7')}</button>
+      <button type="button" class="btn btn-small remove-item" data-action="${kind}-delete" data-index="${index}" aria-label="删除${numbered}" title="删除${label}">${short ? '删除' : entryIcon('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')}</button>
     </div>`;
   }
 
@@ -798,14 +845,15 @@
     const items = collectionItems(kind);
     const i = selected[kind] = clamp(index, 0, Math.max(0, items.length - 1));
     const item = items[i];
-    const label = COLLECTION_LABEL[kind];
     const editor = $('#' + kind + '-editor');
     const work = kind === 'work';
+    editor.classList.remove('is-focused');
+    editor.scrollTop = 0;
     renderList(kind, i);
     if (!item) {
       editor.innerHTML = emptyCollection(kind, work
         ? '写一段项目介绍，选一张封面，就可以展示你的第一件作品。'
-        : '从一件今天想记住的小事开始，写下第一篇手记。');
+        : '从一件今天想记住的小事开始，写下第一篇文章。');
       return;
     }
     const specKey = work ? 'works.cover' : 'notes.image';
@@ -813,33 +861,47 @@
       pathStr: specKey.replace('.', '.' + i + '.'), specKey,
       baseName: work ? `work-${item.id}-cover` : `note-${item.id}`,
     });
+    // 文章与作品的前两个字段都是标题、正文，其余放在资料区。
+    const [title, prose, ...details] = fields[kind];
     editor.innerHTML = `
       <div class="editor-head">
-        <div>
-          <p class="eyebrow">${label} ${pad(i + 1)} / ${pad(items.length)}</p>
-          <h2 id="${kind}-editor-title">${escapeHtml(item.title || '未命名' + label)}</h2>
-        </div>
-        ${collectionActions(kind, i, items.length)}
-      </div>
-      <div class="visibility">
-        <label>谁能看到
+        <label class="visibility">谁能看到
           <select id="${kind}-visibility" data-visibility="${kind}" aria-describedby="${kind}-visibility-hint">
             <option value="draft">仅自己可见（草稿）</option>
             <option value="public">随网站公开</option>
           </select>
         </label>
-        <p id="${kind}-visibility-hint" class="hint" role="status"></p>
+        <span class="writing-limit" title="输入上限计入空格和换行"></span>
+        ${collectionActions(kind, i, items.length)}
+        <button class="btn btn-small writing-focus" type="button" aria-pressed="false">
+          ${entryIcon('M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5')}
+          <span>专注写作</span>
+        </button>
       </div>
-      ${work ? `<h3 class="section-title">封面</h3><div class="slots">${image}</div><div id="work-gallery"></div>` : `
-        <div class="section-title note-image-head">
-          <h3>配图</h3>
-          <label id="note-image-option"><input type="checkbox" id="note-hide-image">这篇手记只显示文字</label>
+      <div class="entry-page">
+        <p id="${kind}-visibility-hint" class="hint visibility-help" role="status"></p>
+        <div class="entry-title">${collectionFields(kind, i, [title])}</div>
+        <div class="writing-tools">
+          <span class="writing-stats" title="正文不含空白，按每分钟 400 字估算阅读时间"></span>
+          <button type="button" class="entry-jump">
+            ${entryIcon('M3 4h18v16H3zM3 16l5-5 6 6m-2-2 5-5 4 4M8 8h.1')}${work ? '作品资料与内页图' : '文章资料与配图'}
+          </button>
         </div>
-        <p class="hint" id="note-image-global" hidden>已为所有手记隐藏配图。关闭「外观与布局」中的全局设置后，可以逐篇选择。</p>
-        <p class="hint" id="note-image-hint" hidden></p>
-        <div class="slots" id="note-image-slot">${image}</div>`}
-      <h3 class="section-title">文字</h3>
-      <div class="form-grid">${collectionFields(kind, i)}</div>`;
+        ${work ? `<div class="slots entry-cover">${image}</div>` : ''}
+        <div class="entry-prose">${collectionFields(kind, i, [prose])}</div>
+        <div class="entry-details">
+          <h3 class="section-title">${work ? '作品资料' : '文章资料'}</h3>
+          <div class="form-grid">${collectionFields(kind, i, details)}</div>
+          ${work ? '<div id="work-gallery"></div>' : `
+          <div class="section-title note-image-head">
+            <h3>配图</h3>
+            <label id="note-image-option"><input type="checkbox" id="note-hide-image">只显示文字</label>
+          </div>
+          <p class="hint" id="note-image-global" hidden>已为所有文章隐藏配图。关闭「外观与布局」中的全局设置后，可以逐篇选择。</p>
+          <p class="hint" id="note-image-hint" hidden></p>
+          <div class="slots" id="note-image-slot">${image}</div>`}
+        </div>
+      </div>`;
     syncVisibility(kind);
     wireSlots(editor);
     if (work) renderGallery();
@@ -990,7 +1052,7 @@
     try {
       el.scrollIntoView({ block: 'nearest' });
       el.focus({ preventScroll: true });
-      if (typeof el.select === 'function' && el.tagName === 'INPUT') el.select();
+      if (typeof el.select === 'function') el.select();
     } catch (_) { /* noop */ }
   }
 
@@ -1036,8 +1098,6 @@
       const selected = $(`[data-action="${kind}-delete"][data-index="${index}"]`);
       const card = selected?.closest('.frame-card, .gallery-card') || (kind === 'frame' ? $('#frames-admin') : $('#work-gallery'));
       card.scrollIntoView({ block: 'nearest' });
-    } else {
-      $('#' + kind + '-editor').scrollIntoView({ block: 'start' });
     }
   }
 
@@ -1075,6 +1135,8 @@
     const el = event.target.closest('[data-path]');
     if (!el) return;
     const pathStr = el.dataset.path;
+    // 标题可随窗口宽度自动折行，粘贴多行时仍按单行文字保存。
+    if (el.closest('.entry-title') && el.value.includes('\n')) el.value = el.value.replace(/\n+/g, ' ');
     const value = el.value;
     try {
       setByPath(state, pathStr, value);
@@ -1097,12 +1159,12 @@
       const [, kind, index, property] = entry;
       const item = collectionItems(kind)[index];
       searchCache.delete(item);
+      const row = $(`#${kind}s-list-admin [data-index="${index}"]`);
       if (property === 'title') {
-        const title = value || '未命名' + COLLECTION_LABEL[kind];
-        const button = $(`#${kind}s-list-admin [data-index="${index}"]`);
-        button.title = $('.list-item-title', button).textContent = title;
-        if (+index === selected[kind]) $('#' + kind + '-editor-title').textContent = title;
+        row.title = $('.list-item-title', row).textContent = value || '未命名' + COLLECTION_LABEL[kind];
       }
+      if (property === 'category') $('.entry-category', row).textContent = value || '未分类';
+      if (['body','story','excerpt'].includes(property)) $('.entry-summary', row).textContent = entrySummary(item);
       if ($('#' + kind + 's-search').value) filterList(kind);
     }
     if (fieldErrors.has(pathStr)) clearFieldError(pathStr);
@@ -1147,6 +1209,7 @@
       el.title = label;
     });
     $('#tab-notes .tab-label').textContent = role ? '文章管理' : TABS.notes;
+    for (const button of $$('.tab')) button.title = button.textContent.trim();
     $('#panel-hero .panel-intro p').textContent = role
       ? '修改标题、身份、简介和信息卡。要改按钮或导航，请在「外观与布局」里点选对应文字。'
       : '这里可以更换封面和标题。按钮、装饰小字和跳转位置可以在「外观与布局」中修改。';
@@ -1275,6 +1338,7 @@
     $$('#panels .panel').forEach((panel) => { panel.hidden = panel.dataset.panel !== active; });
     $('#tab-title').textContent = $('#tab-' + tab + ' .tab-label').textContent;
     $('#content').classList.toggle('design-open', tab === 'design');
+    if (tab !== 'design') designer.leaveCanvas();
     $('#content').scrollTop = 0;
     if (custom) {
       blockIndex = profileTabs.indexOf(tab);
@@ -1618,7 +1682,8 @@
   }
 
   function applyConfig(cfg) {
-    config = { port: 22, authMethod: 'password', remoteDir: '/var/www/maozi-blog', ...cfg };
+    config = { port: 22, authMethod: 'password', remoteDir: '/var/www/yeyu-blog', ...cfg };
+    if (config.host || config.username) $('#server-settings').open = true;
     for (const el of configFields) el.value = el.type === 'password' ? '' : config[el.dataset.cfg] ?? '';
     updateSecretHints();
     refreshDeployButtons();
@@ -1657,8 +1722,8 @@
     } else if (!cfg.privateKeyPath) {
       return '请选择 SSH 私钥文件。';
     }
-    if (!cfg.remoteDir) return '请填写服务器上的网站目录，例如 /var/www/maozi-blog。';
-    if (!cfg.remoteDir.startsWith('/')) return '「服务器上的网站目录」需要以 / 开头，例如 /var/www/maozi-blog。';
+    if (!cfg.remoteDir) return '请填写服务器上的网站目录，例如 /var/www/yeyu-blog。';
+    if (!cfg.remoteDir.startsWith('/')) return '「服务器上的网站目录」需要以 / 开头，例如 /var/www/yeyu-blog。';
     if (cfg.siteUrl && !/^https?:\/\/[^\s]+$/i.test(cfg.siteUrl)) return '网站访问地址需要以 http:// 或 https:// 开头；不需要可以留空。';
     return '';
   }
@@ -2286,6 +2351,7 @@
       const index = Number(actionEl.dataset.index);
       if (kind === 'select' && (action === 'work' || action === 'note')) {
         showCollectionItem(action, index);
+        $(`#${action}s-list-admin .is-active`).focus({preventScroll:true});
       } else if (kind === 'add' && Object.hasOwn(COLLECTION_MAX, action)) {
         addItem(action);
       } else if (Object.hasOwn(COLLECTION_MAX, kind)) {
@@ -2319,10 +2385,20 @@
     for (const kind of ['work', 'note', 'frame']) {
       $('#btn-add-' + kind).addEventListener('click', () => addItem(kind));
       if (kind === 'frame') continue;
+      const list = $('#' + kind + 's-list-admin');
+      list.onkeydown = event => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const rows = $$('.list-item:not([hidden])', list);
+        const i = rows.indexOf(event.target);
+        if (i < 0) return;
+        event.preventDefault();
+        const next = {Home:0, End:rows.length - 1, ArrowDown:i + 1, ArrowUp:i - 1}[event.key];
+        rows[next]?.click();
+      };
+      bindWriting($('#' + kind + '-editor'));
       $('#' + kind + 's-search').addEventListener('input', () => filterList(kind));
       $('#' + kind + 's-filter').addEventListener('change', () => {
         filterList(kind);
-        const list = $('#' + kind + 's-list-admin');
         const first = $('.list-item:not([hidden])', list);
         if (first && $('.is-active', list)?.hidden) renderEntry(kind, Number(first.dataset.index));
       });

@@ -17,6 +17,13 @@ const app = path.resolve(__dirname, '../app');
 const local = createRequire(path.join(app, 'package.json'));
 const pkg = local('./package.json');
 const { productName: name, version } = pkg;
+const lock = local('./package-lock.json');
+assert.equal(name, '页屿');
+assert.equal(pkg.name, 'yeyu-blog');
+for (const root of [lock, lock.packages['']]) {
+  assert.equal(root.name, pkg.name);
+  assert.equal(root.version, version);
+}
 const dist = path.resolve(app, '../dist', version);
 const noticeFile = 'THIRD_PARTY_NOTICES.txt';
 const notices = fs.readFileSync(path.join(app, '..', noticeFile));
@@ -51,7 +58,7 @@ function checkPath(rel) {
   // 工作区、登录配置、自动备份、图片归档和开发机常见本地文件。
   assert.doesNotMatch(rel, /(^|\/)(?:workspace|projects|backups|image-archive|userData|\.ssh|\.git|Local Storage|Session Storage|IndexedDB|Cookies|Login Data|Local State|Preferences|config\.json|\.env(?:\..*)?|content\.previous\.js|content-(?:before-.+|\d{8})\.js|manual-\d+-.+\.js)(?:\/|$)/i);
   if (!rel.startsWith('node_modules/')) {
-    assert.doesNotMatch(rel, /(?:\.(?:pem|pfx|p12|ppk|key|sqlite|log)|\/id_(?:rsa|ed25519|ecdsa)|-[a-z0-9]{12,}\.webp)$/i);
+    assert.doesNotMatch(rel, /(?:\.(?:pem|pfx|p12|ppk|key|sqlite|log|yeyu|maozi)|\/id_(?:rsa|ed25519|ecdsa)|-[a-z0-9]{12,}\.webp)$/i);
   }
 }
 
@@ -61,12 +68,12 @@ function compare(rel, buf) {
 }
 
 function checkAsar(buf) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-package-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yeyu-package-'));
   const archive = path.join(dir, 'app.asar');
   try {
     fs.writeFileSync(archive, buf);
     const manifest = JSON.parse(asar.extractFile(archive, 'package.json'));
-    for (const key of ['version', 'name', 'productName', 'main', 'dependencies']) {
+    for (const key of ['version', 'name', 'productName', 'author', 'description', 'main', 'dependencies']) {
       assert.deepEqual(manifest[key], pkg[key], 'ASAR 清单不匹配 ' + key);
     }
     const entries = new Set(asar.listPackage(archive).map(p => p.replaceAll('\\', '/').replace(/^\//, '')));
@@ -97,6 +104,10 @@ function checkMac(exe, info) {
     ? JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', '-'], { input: info }))
     : local('plist').parse(info.toString('utf8'));
   assert.equal(plist.CFBundleShortVersionString, version);
+  assert.equal(plist.CFBundleIdentifier, 'cn.maozi.blog.manager');
+  assert.equal(plist.CFBundleName, name);
+  assert.equal(plist.CFBundleDisplayName, name);
+  assert.equal(plist.NSHumanReadableCopyright, '© ' + pkg.author);
   assert.equal(plist.CFBundleExecutable, name);
 }
 
@@ -109,6 +120,10 @@ function checkWindows(exe) {
   const strings = info.getStringValues(info.getAllLanguagesForStringValues()[0]);
   assert.equal(strings.ProductVersion, version);
   assert.equal(strings.ProductName, name);
+  assert.equal(strings.InternalName, name);
+  assert.equal(strings.CompanyName, pkg.author);
+  assert.equal(strings.FileDescription, pkg.description);
+  assert.equal(strings.LegalCopyright, '© ' + pkg.author);
   assert.equal(strings.OriginalFilename, name + '.exe');
 }
 

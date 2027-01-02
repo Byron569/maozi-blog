@@ -18,12 +18,20 @@ async function run() {
     const p = await app.firstWindow(), errors = [];
     p.setDefaultTimeout(8000);
     p.on('pageerror',e => { errors.push(e.message); console.error(e.message); });
-    const shoot = async name => {
-      if (process.env.MAOZI_CHOOSER_SHOTS) await p.screenshot({path:path.join(process.env.MAOZI_CHOOSER_SHOTS,name+'.png')});
-    };
     const click = s => p.locator(s).click();
     const choose = '#blog-chooser';
     const preview = async () => (await p.waitForSelector(choose+' iframe')).contentFrame();
+    const shoot = async (name, jpg = false) => {
+      if (!env.MAOZI_CHOOSER_SHOTS) return;
+      await p.mouse.move(4,4);
+      await (await preview()).evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.allSettled([...document.images].filter(img => img.loading !== 'lazy').map(img => img.decode()));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      const file = name + (jpg ? '.jpg' : '.png');
+      await p.screenshot({path:path.join(env.MAOZI_CHOOSER_SHOTS,file),quality:jpg ? 95 : undefined});
+    };
     const read = () => p.evaluate(() => window.maozi.loadContent());
     const count = () => p.locator('[data-choice]:visible').count();
     const expectKey = (frame,key) => frame.waitForSelector(`html[data-theme="${key}"]`);
@@ -47,18 +55,15 @@ async function run() {
     await fit();
     assert.equal(await count(),14);
     await expectKey(frame,'paper');
+    await p.waitForFunction(() => document.querySelector('.choose-brand img')?.naturalWidth > 0);
     await shoot('desktop');
-    await click('[data-save=coast]');
-    await click('[data-choice=coast]');
+    await p.focus('[data-choice=paper]');
+    await p.keyboard.press('ArrowRight');
     await expectKey(frame,'coast');
-    if (process.env.MAOZI_CHOOSER_SHOTS) {
-      await frame.evaluate(async () => {
-        await document.fonts.ready;
-        await Promise.allSettled([...document.images].filter(img => img.loading !== 'lazy').map(img => img.decode()));
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      });
-      await p.screenshot({path:path.join(process.env.MAOZI_CHOOSER_SHOTS,'chooser.jpg'),quality:95});
-    }
+    assert.equal(await p.locator('[data-choice=coast]:focus[aria-pressed=true]').count(),1);
+    await click('#choose-save');
+    assert.equal(await p.getAttribute('[data-save=coast]','aria-pressed'),'true');
+    await shoot('chooser',true);
     const keys = await p.locator('[data-choice]').evaluateAll(buttons => buttons.map(b => b.querySelector('img').naturalWidth ? b.dataset.choice : null));
     assert.equal(new Set(keys).size,14);
     for (const k of keys) {
@@ -76,6 +81,8 @@ async function run() {
     await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].setSize(1040,700));
     await click('#btn-choose-blog');
     const small = await preview();
+    await expectKey(small,'paper');
+    await shoot('small-gallery');
     await click('[data-filter=saved]');
     await expectKey(small,'coast');
     await fit();
@@ -86,6 +93,9 @@ async function run() {
     await shoot('phone');
     await click('#choose-zoom');
     await p.waitForSelector(choose+'.expanded');
+    await p.waitForFunction(() => document.querySelector('#blog-chooser iframe').getBoundingClientRect().width >= 389);
+    await fit();
+    await shoot('phone-expanded');
     await click('#choose-zoom');
     await click('#blog-chooser [data-device=desktop]');
     await small.waitForFunction(() => innerWidth === 1280);

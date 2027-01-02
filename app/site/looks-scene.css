@@ -44,9 +44,8 @@ html[data-theme="lunar"] {
   & .edition-art { position:absolute; z-index:-1; inset:0 0 auto; height:min(50vw,910px); min-height:100%;
     background:linear-gradient(90deg,#171815f2 0%,#171815eb 21%,#171815c4 37%,transparent 61%),
       linear-gradient(transparent 85%, #171815 100%),url("art/lunar.svg") 73% top / cover no-repeat }
-  & .profile-hero .container:has(.profile-panel:not([data-cover="art"]):not([hidden])) {
-    display:grid; grid-template-columns:1fr .9fr; align-items:center
-  }
+  & .profile-hero .container:has(.profile-panel:not([data-cover="art"]):not([hidden])) { display:grid;
+    grid-template-columns:1fr .9fr; align-items:center }
   & .profile-hero .container:has(.profile-panel:not([data-cover="art"])) .profile-intro { width:100% }
   & .profile-panel[data-cover="photo"] img { border-radius:50% 50% 2px 2px / 42% 42% 2px 2px; aspect-ratio:1/1.06; margin-bottom:18px }
   & .profile-panel[data-cover="none"] { padding:34px; border-block:1px solid var(--line-strong); flex-direction:column }

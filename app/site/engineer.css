@@ -26,15 +26,11 @@ html[data-theme="engineer"] {
   & .brand-cn { font-size: 1.45rem; font-weight: 650; letter-spacing: 0; }
   & .brand-en { font-size: 1.05rem; font-weight: 500; letter-spacing: -.04em; color: var(--ink); }
   & .primary-nav { gap: clamp(18px,2.7vw,46px); }
-  & .primary-nav a {
-    color: var(--ink);
-    font-size: .78rem; font-weight: 500; letter-spacing: .02em; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
-  }
+  & .primary-nav a { color: var(--ink);
+    font-size: .78rem; font-weight: 500; letter-spacing: .02em; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   & .header-actions { flex: none; }
-  & :is(.header-cta,.btn,.copy-btn,.menu-close,.dialog-close,.contact-avail) {
-    border-radius: 0; color: var(--ink); font-weight: 500; letter-spacing: 0;
-    background: transparent; box-shadow: none; border-color: var(--line-strong);
-  }
+  & :is(.header-cta,.btn,.copy-btn,.menu-close,.dialog-close,.contact-avail) { border-radius: 0; color: var(--ink);
+    font-weight: 500; letter-spacing: 0; background: transparent; box-shadow: none; border-color: var(--line-strong); }
   & .header-cta { font-size: .92rem; padding: 5px 0; max-width: 18vw; border: 0; }
   & .menu-toggle { background: none; border: 0; }
   & .menu-toggle span { width: 26px; height: 1.5px; }
@@ -55,10 +51,9 @@ html[data-theme="engineer"] {
   & .profile-intro { display: flex; flex-direction: column; align-items: flex-start; }
   & .profile-intro > * { max-width: 100%; margin: 0; }
   & .profile-kicker { color: var(--muted); font-size: .82rem; letter-spacing: .12em; }
-  & .profile-intro h1 {
-    margin: clamp(34px,3.3vw,54px) 0 clamp(34px,3.9vw,62px); width: 100%;
-    font: 650 clamp(3rem,7.8vw,7.25rem)/1.085 var(--font-display); letter-spacing: -.075em; text-wrap: balance; margin-left: -.045em;
-  }
+  & .profile-intro h1 { margin: clamp(34px,3.3vw,54px) 0 clamp(34px,3.9vw,62px); width: 100%;
+    font: 650 clamp(3rem,7.8vw,7.25rem)/1.085 var(--font-display); letter-spacing: -.075em; text-wrap: balance;
+    margin-left: -.045em; }
   & .profile-intro h1 :is(span,em) { font: inherit; color: var(--ink); }
   & .profile-intro h1 em { margin-left: 1.24em; }
   & .profile-role { order: 1; font-weight: 600; font-size: clamp(1.10rem,1.47vw,1.48rem); line-height: 1.5; }
@@ -68,10 +63,8 @@ html[data-theme="engineer"] {
   & .hero-actions .btn { border: 0; border-bottom: 1px solid currentColor;
     font-size: .94rem; line-height: 1.4; padding: 10px 0 8px; gap: 24px; backdrop-filter: none; }
   & .hero-actions .btn:hover { color: var(--accent-ink); transform: none; }
-  & .profile-panel {
-    align-self: center; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px;
-    font-size: .8rem; line-height: 1.6;
-  }
+  & .profile-panel { align-self: center; display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: 16px; font-size: .8rem; line-height: 1.6; }
   & .profile-panel h2 { margin: 0; font: 600 1em/1.6 var(--font-ui); }
   & .profile-panel ol { display: flex; flex-wrap: wrap; gap: 2px 20px; color: var(--muted); }
   & .profile-art {
@@ -83,10 +76,8 @@ html[data-theme="engineer"] {
   & :is(.profile-block,.journal,.contact,.site-footer) { padding: 0; border: 0; background: var(--black); color: var(--ink); }
   & :is(.profile-block,.journal,.contact,.site-footer) > .container { border-top: 1px solid var(--ink);
     padding: clamp(32px,3.4vw,56px) 0 clamp(68px,7.2vw,116px); }
-  & :is(.profile-block header,.journal-head) {
-    display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); align-items: end; gap: 12px 38px;
-    margin: 0 0 clamp(36px,4.2vw,64px);
-  }
+  & :is(.profile-block header,.journal-head) { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+    align-items: end; gap: 12px 38px; margin: 0 0 clamp(36px,4.2vw,64px); }
   & :is(.eyebrow,.reading-kicker) { color: var(--accent-ink);
     text-transform: uppercase; font: 500 .72rem/1.45 var(--font-ui); letter-spacing: .11em; margin: 0; grid-column: 1/-1; }
   & :is(.profile-block h2,.journal-head h2,.contact-title,.note-article h2) { color: var(--ink);
@@ -115,15 +106,12 @@ html[data-theme="engineer"] {
   & #about .profile-cover { grid-area: 2/1/5/2; }
 
   /* 文章目录和阅读页 */
-  & .journal-grid .note-card .note-open {
-    display: grid; grid-template-columns: minmax(0,19%) minmax(0,1fr); align-items: center;
-    border-top: 1px solid var(--line); padding: 28px 0; gap: 26px;
-  }
+  & .journal-grid .note-card .note-open { display: grid; grid-template-columns: minmax(0,19%) minmax(0,1fr); align-items: center;
+    border-top: 1px solid var(--line); padding: 28px 0; gap: 26px; }
   & .journal-grid .note-card.no-image .note-open { display: block; }
   & .journal-grid .note-media { width: 100%; aspect-ratio: 1.7; }
-  & .journal-grid .note-card .note-body {
-    display: grid; grid-template-columns: minmax(0,1fr) fit-content(25%); align-items: center; gap: 8px 20px; padding: 0;
-  }
+  & .journal-grid .note-card .note-body { display: grid;
+    grid-template-columns: minmax(0,1fr) fit-content(25%); align-items: center; gap: 8px 20px; padding: 0; }
   & .journal-grid .note-meta { grid-column: 1; font: 400 .84rem/1.5 var(--font-ui);
     color: var(--muted); letter-spacing: 0; text-transform: none; }
   & .journal-grid .note-card .note-body h3 { grid-column: 1;
@@ -178,7 +166,7 @@ html[data-theme="engineer"] {
     & .brand-cn { font-size: 1.21rem; }
     & .profile-hero { padding: calc(var(--header-h) + 30px) 0 36px; }
     & .profile-hero .container { grid-template-columns: minmax(0,1fr); gap: 30px; }
-    & .profile-kicker { font-size: .75rem; }
+    & .profile-kicker, & .journal-grid .note-meta { font-size: .75rem; }
     & .profile-intro h1 { font-size: clamp(2.5rem,14.6vw,5.3rem); margin-block: 20px 25px; }
     & .profile-intro h1 em { margin-left: 1.42em; }
     & .profile-role { font-size: 1rem; }
@@ -202,7 +190,6 @@ html[data-theme="engineer"] {
     & .journal-grid .note-card .note-body { display: flex; flex-direction: column; align-items: start; gap: 5px; }
     & .journal-grid .note-read { margin-top: 9px; }
     & .journal-grid .note-card .note-body h3 { font-size: 1.1rem; }
-    & .journal-grid .note-meta { font-size: .75rem; }
     & .journal-grid .note-meta span { display: inline; }
     & .journal-grid .note-body .note-excerpt { font-size: .86rem; -webkit-line-clamp: 3; }
     & .note-article .note-text p { font-size: .95rem; }

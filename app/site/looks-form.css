@@ -170,10 +170,8 @@ html[data-theme="gridpress"] {
   & :is(.header-cta,.btn,.menu-close,.dialog-close,.menu-toggle,.copy-btn) { border-radius:0; box-shadow:none }
   & .header-cta { border:0; padding:4px 0; font-size:.85rem; border-bottom:1px solid }
   & .profile-hero { padding:92px 0 34px }
-  & .profile-hero .container {
-    display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
-    gap:0 clamp(24px,3vw,44px); align-items:start;
-  }
+  & .profile-hero .container { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+    gap:0 clamp(24px,3vw,44px); align-items:start; }
   & .profile-intro, & .profile-panel { display:contents }
   & .profile-kicker { grid-area:1/1; border-bottom:1px solid; padding-bottom:11px }
   & .profile-role { grid-area:1/2; text-align:right; font-size:.8rem; color:var(--ink); border-bottom:1px solid; padding-bottom:11px }

@@ -1,10 +1,10 @@
 {
-  "name": "maozi-blog-manager",
-  "version": "2.1.0-rc.2",
+  "name": "yeyu-blog",
+  "version": "2.1.0-rc.3",
   "private": true,
-  "description": "毛子个人博客 · 桌面内容管理软件",
+  "description": "页屿 Yeyu · 博客工作室",
   "main": "main.js",
-  "author": "Maozi Blog",
+  "author": "Yeyu",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -12,7 +12,7 @@
     "package:win": "node scripts/package.js win32 x64",
     "test:deploy": "node ../tests/deploy.integration.js",
     "test": "node --test ../tests/public-site.cjs",
-    "test:desktop": "node ../tests/editor.cjs && node ../tests/editor-flows.cjs && node ../tests/placement.cjs && node ../tests/recovery.cjs && node ../tests/desktop-privacy.cjs && node ../tests/chooser.cjs && node ../tests/visibility.cjs && node ../tests/workspace.cjs && node ../tests/first-blog.cjs",
+    "test:desktop": "node ../tests/editor.cjs && node ../tests/editor-flows.cjs && node ../tests/placement.cjs && node ../tests/recovery.cjs && node ../tests/desktop-privacy.cjs && node ../tests/chooser.cjs && node ../tests/visibility.cjs && node ../tests/workspace.cjs && node ../tests/first-blog.cjs && node ../tests/studio.cjs",
     "test:site": "node ../tests/site.design.cjs && node ../tests/profiles.cjs && node ../tests/editions.cjs && node ../tests/mobile-grid.cjs && node ../tests/placement-matrix.cjs"
   },
   "dependencies": {
@@ -24,7 +24,7 @@
     "@electron/packager": "20.3.1",
     "electron": "45.8.2"
   },
-  "productName": "毛子个人博客",
+  "productName": "页屿",
   "overrides": {
     "@electron/asar": {
       "glob": "15.0.14"

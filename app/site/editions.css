@@ -18,9 +18,8 @@ html:is(.edition,[data-theme="folio"],[data-theme="landscape"],[data-theme="tuto
   & .primary-nav a { color:var(--ink-soft); letter-spacing:.07em; font-size:.68rem }
   & .primary-nav a:is(.is-current,:hover) { color:var(--gold) }
   & :is(.btn,.header-cta) { font-size:.8rem; letter-spacing:.05em; font-weight:500 }
-  & :is(.menu-nav em,.menu-close,.menu-toggle,.header-cta,.btn--ghost,.dialog-close,.contact-avail,.copy-btn) {
-    color:var(--ink); border-color:var(--line-strong); background:none;
-  }
+  & :is(.menu-nav em,.menu-close,.menu-toggle,.header-cta,.btn--ghost,.dialog-close,.contact-avail,.copy-btn) { color:var(--ink);
+    border-color:var(--line-strong); background:none; }
   & :is(.btn--gold,.btn--ghost:hover,.header-cta:hover,.dialog-close:hover,.menu-close:hover,.copy-btn:hover,.toast) {
     background:var(--cream); color:#fff; border-color:var(--cream);
   }
@@ -69,7 +68,7 @@ html[data-theme="folio"] {
   --gold:#755b43;
   & .brand-en { display:none }
   & .profile-hero { padding:clamp(138px,14vw,219px) 0 clamp(60px,7vw,108px) }
-  & .profile-hero .container { display:block }
+  & .profile-hero .container, & .profile-list { display:block }
   & .profile-intro { display:flex; flex-direction:column; align-items:center; text-align:center }
   & .profile-kicker { font:italic 1.06rem/1.4 var(--font-display); letter-spacing:.04em }
   & .profile-intro h1 { font:400 clamp(2.6rem,5.2vw,5.2rem)/1.35 var(--font-display); order:1; text-wrap:balance; letter-spacing:.03em; margin-block:23px }
@@ -83,7 +82,6 @@ html[data-theme="folio"] {
   & .profile-panel h2 { font:500 .85rem/1.6 var(--font-ui); color:var(--gold); flex:0 1 22% }
   & .profile-panel ol { display:flex; flex-wrap:wrap; gap:5px 24px; flex:1; min-width:0 }
   & .profile-panel li { padding:0; border:0; font-size:.87rem }
-  & .profile-list { display:block }
   & .profile-list article { display:grid; grid-template-columns:24% minmax(0,1fr); align-items:baseline; margin-top:26px }
   & .profile-list article > * { grid-column:2; margin-block:0 8px }
   & .profile-list article small { grid-column:1; grid-row:1; padding-right:1em }

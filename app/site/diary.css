@@ -22,16 +22,14 @@ html[data-theme="diary"] {
     font: 1.5rem var(--font-hand); transform: rotate(-11deg); width: 42px; height: 42px; }
   & .primary-nav a { color: var(--ink-soft); font-size: .72rem; letter-spacing: .04em; }
   & :is(.brand-en, .eyebrow, .menu-label, .form-kicker) { letter-spacing: .1em; }
-  & .primary-nav a:is(:hover,.is-current) { color: var(--gold); }
+  & .primary-nav a:is(:hover,.is-current), & :is(.display-heading,.sheet-title,.contact-title) em, & .footer-issue span { color: var(--gold); }
   & :is(.header-cta, .btn--gold) { background: var(--cream); color: #fff; border: 1px solid var(--cream);
     font-size: .83rem; letter-spacing: .04em; }
   & .btn { font-size: .87rem; letter-spacing: .04em; padding: 15px 24px; }
-  & :is(.btn--ghost,.menu-toggle,.menu-close,.dialog-close,.copy-btn,.contact-avail) {
-    background: none; border-color: var(--line-strong); color: var(--ink);
-  }
-  & :is(.btn,.header-cta,.menu-close,.dialog-close,.copy-btn):hover {
-    background: var(--marker); border-color: var(--marker); color: var(--ink);
-  }
+  & :is(.btn--ghost,.menu-toggle,.menu-close,.dialog-close,.copy-btn,.contact-avail) { background: none;
+    border-color: var(--line-strong); color: var(--ink); }
+  & :is(.btn,.header-cta,.menu-close,.dialog-close,.copy-btn):hover { background: var(--marker);
+    border-color: var(--marker); color: var(--ink); }
   & .menu-nav a em { color: var(--muted); }
   & .hero {
     display: grid; grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); grid-template-areas: "photo top" "photo intro" "foot foot";
@@ -41,10 +39,8 @@ html[data-theme="diary"] {
   & .hero-inner { display: contents; }
   & .hero-bg { position: relative; grid-area: photo; width: 100%; aspect-ratio: 1.04;
     background: transparent; z-index: 1; overflow: visible; rotate: -5deg; margin: 18px 0 30px; }
-  & .hero-bg img {
-    height: 100%; object-fit: cover; object-position: 53% center; border-radius: 50% 50% 10% 10% / 50% 50% 10% 10%;
-    filter: none; animation: none; border: 10px solid #fff; box-shadow: 0 12px 25px #30203a1c;
-  }
+  & .hero-bg img { height: 100%; object-fit: cover; object-position: 53% center; border-radius: 50% 50% 10% 10% / 50% 50% 10% 10%;
+    filter: none; animation: none; border: 10px solid #fff; box-shadow: 0 12px 25px #30203a1c; }
   & .hero-bg::before {
     content: ""; position: absolute; right: -8%; top: -6%; width: 32%; aspect-ratio: 1; rotate: 14deg;
     background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath fill='%23ffbc52' stroke='%23302335' stroke-width='3' stroke-linejoin='round' d='M80 3 91 31 114 11 111 43 144 36 125 61 157 69 128 84 154 103 122 105 136 135 106 123 105 155 84 131 69 157 61 127 34 144 42 113 11 116 30 92 3 81 30 70 9 47 42 49 32 18 60 34 63 5 77 25Z'/%3E%3Cg fill='%23302335'%3E%3Cellipse cx='64' cy='72' rx='4.3' ry='10'/%3E%3Cellipse cx='95' cy='72' rx='4.3' ry='10'/%3E%3C/g%3E%3Cpath d='M56 90C70 111 95 109 104 90' fill='none' stroke='%23302335' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -58,10 +54,8 @@ html[data-theme="diary"] {
   & .hero-content { grid-area: intro; align-self: start; position: relative; padding: 0; margin: 0; }
   & .hero-role { font: 550 clamp(14px,1.15vw,18px)/1.6 var(--font-cn); margin: 0 0 .75em; color: var(--ink); }
   & .hero-title { flex-flow: row wrap; align-items: baseline; gap: .2rem .8rem; }
-  & .hero-title-cn {
-    order: -1; position: relative; width: fit-content; max-width: 100%; padding: 0 0 .22em; margin: 0; color: var(--ink);
-    font: 400 clamp(2.6rem, 5.35vw, 5.2rem)/1.2 var(--font-hand); letter-spacing: 0; text-wrap: balance;
-  }
+  & .hero-title-cn { order: -1; position: relative; width: fit-content; max-width: 100%; padding: 0 0 .22em; margin: 0;
+    color: var(--ink); font: 400 clamp(2.6rem, 5.35vw, 5.2rem)/1.2 var(--font-hand); letter-spacing: 0; text-wrap: balance; }
   & .hero-title-cn::after { content: ""; display: block; height: .12em; width: 58%; margin: -.07em 0 0 40%;
     border-radius: 65% 15% 70% 30%; background: var(--marker); rotate: -1deg; }
   & .hero-title::after { content: ""; order: -1; flex-basis: 100%; height: 0; }
@@ -70,10 +64,8 @@ html[data-theme="diary"] {
   & .hero-amp { font-size: .7em; }
   & .hero-bottom { margin: 22px 0 0; align-items: start; flex-direction: column; gap: 26px; }
   & .hero-lede { color: var(--ink-soft); font-size: clamp(.9rem,1.11vw,1.1rem); line-height: 2; max-width: 29em; padding: 0; border: 0; }
-  & .hero-foot {
-    grid-area: foot; margin-top: clamp(24px,3vw,40px);
-    border-color: var(--line-strong); border-top-style: dashed; color: var(--ink-soft); font-size: .58rem; letter-spacing: .12em;
-  }
+  & .hero-foot { grid-area: foot; margin-top: clamp(24px,3vw,40px);
+    border-color: var(--line-strong); border-top-style: dashed; color: var(--ink-soft); font-size: .58rem; letter-spacing: .12em; }
   & .hero-roll span + span::before { color: var(--muted); }
   & :is(.stories,.about,.journal,.contact,.site-footer,.contact-sheet) { background: none; color: var(--ink); }
   & :is(.section,.contact,.contact-sheet) { padding-block: clamp(48px,6.5vw,96px); border-bottom: 1px dashed var(--line-strong); }
@@ -81,7 +73,6 @@ html[data-theme="diary"] {
   & :is(.display-heading,.sheet-title,.contact-title) { font: 500 clamp(2rem, 3.3vw, 3.5rem)/1.2 var(--font-display);
     margin-top: 14px; letter-spacing: -.01em; }
   & :is(.sheet-title,.journal-head h2,.about-title) { font-family: var(--font-hand); }
-  & :is(.display-heading,.sheet-title,.contact-title) em { color: var(--gold); }
   & .eyebrow { color: var(--muted); font-size: .66rem; }
   & .eyebrow-line { width: 9px; height: 9px; border-radius: 50%; background: var(--marker); }
   & :is(.stories-aside p,.stories-end p,.sheet-aside p,.journal-aside,.story-excerpt,.note-excerpt,
@@ -113,7 +104,6 @@ html[data-theme="diary"] {
   & .field select { appearance: auto; background: transparent; }
   & .field select option { background: var(--black); }
   & .footer-wordmark { color: var(--lilac); padding-bottom: .2em; }
-  & .footer-issue span { color: var(--gold); }
   & .toast { background: var(--cream); color: var(--black); }
   & :is(.reading-dialog,.reading-topbar,.lightbox,.lightbox-nav,.lightbox-close) { background: var(--black); border-color: var(--line); }
   & .reading-dialog { border-radius: 21px; }

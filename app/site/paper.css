@@ -21,10 +21,8 @@ html[data-theme="paper"] {
   & :is(.brand,.brand-type,.header-actions) { min-width: 0; }
   & .brand { flex-shrink: 1; max-width: 28%; }
   & :is(.brand-cn,.brand-en) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  & .brand-seal {
-    flex-shrink: 0; width: 38px; height: 43px;
-    border-radius: 50%; background: transparent; outline: 1px solid var(--gold); outline-offset: -4px; font: 1.25rem/1 var(--font-hand);
-  }
+  & .brand-seal { flex-shrink: 0; width: 38px; height: 43px; border-radius: 50%; background: transparent;
+    outline: 1px solid var(--gold); outline-offset: -4px; font: 1.25rem/1 var(--font-hand); }
   & .brand-cn { font-size: 1.2rem; }
   & .brand-en { letter-spacing: .18em; font-size: .53rem; }
   & .primary-nav { min-width: 0; gap: clamp(14px, 2.2vw, 32px); }
@@ -34,7 +32,7 @@ html[data-theme="paper"] {
   & .header-actions { flex-shrink: 0; max-width: 21%; }
   & .header-cta { border-color: var(--line-strong); border-radius: 2px; font-size: .8rem; white-space: normal; }
   & .menu-toggle { flex-shrink: 0; }
-  & :is(.menu-toggle,.menu-close,.dialog-close) { border-color: var(--line-strong); }
+  & :is(.menu-toggle,.menu-close,.dialog-close), & :is(.story-link,.note-read,.back-top,.contact-email>a) { border-color: var(--line-strong); }
   & .menu-watermark { color: #274a3710; right: 0; }
   & .menu-nav a { grid-template-columns: 24px minmax(0,1fr) auto; font-size: clamp(1.45rem, 6.5vw, 2.6rem); }
   & .menu-nav a em { max-width: 32vw; color: var(--muted); text-align: right; }
@@ -47,11 +45,9 @@ html[data-theme="paper"] {
   & .btn:hover { box-shadow: 0 5px 12px -4px #23443530; border-color: var(--gold); }
 
   /* 封面。图、标题、卷首和页脚使用同一网格，不限定文本行数。 */
-  & .hero {
-    display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr);
+  & .hero { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr);
     grid-template-areas: "issue issue" "intro photo" "foot foot"; gap: clamp(60px, 6vw, 84px) 5%; align-items: center;
-    width: min(100% - 2 * var(--gutter), var(--container)); min-height: 0; margin: auto; padding: 102px 0 0; overflow: visible;
-  }
+    width: min(100% - 2 * var(--gutter), var(--container)); min-height: 0; margin: auto; padding: 102px 0 0; overflow: visible; }
   & .hero-inner { display: contents; }
   & :is(.hero-shade,.hero-frame) { display: none; }
   & .hero-top { grid-area: issue; }
@@ -61,10 +57,8 @@ html[data-theme="paper"] {
   & .hero-role { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; font-size: .88rem; letter-spacing: .11em; }
   & .hero-role::before { content: ""; flex: 0 0 44px; height: 1px; background: currentColor; }
   & .hero-title { flex-flow: row wrap; align-items: baseline; gap: 10px 14px; color: var(--gold); }
-  & .hero-title-cn {
-    order: -1; flex: 1 0 100%; margin: 0; padding: 0; font-size: clamp(2.5rem, 5.05vw, 4.7rem); font-weight: 400; line-height: 1.28;
-    color: var(--cream); letter-spacing: .048em; text-wrap: balance; animation-delay: .22s;
-  }
+  & .hero-title-cn { order: -1; flex: 1 0 100%; margin: 0; padding: 0; font-size: clamp(2.5rem, 5.05vw, 4.7rem); font-weight: 400;
+    line-height: 1.28; color: var(--cream); letter-spacing: .048em; text-wrap: balance; animation-delay: .22s; }
   & .hero-title-small { margin: 0; padding: 0; color: var(--gold); font-size: .78rem; letter-spacing: .22em; }
   & .hero-title-main { font-size: clamp(2rem, 3.4vw, 3.1rem); letter-spacing: -.015em; white-space: normal; line-height: 1.2; }
   & .hero-word, & .eyebrow, & .footer-issue span { color: var(--gold); }
@@ -75,25 +69,19 @@ html[data-theme="paper"] {
   & .hero-lede { padding: 0; border: 0; font-size: clamp(.94rem, 1.18vw, 1.09rem);
     max-width: 27em; line-height: 2.12; color: var(--ink-soft); text-wrap: pretty; }
   & .hero-actions { gap: 14px; }
-  & .hero-foot {
-    grid-area: foot; margin: 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
-    padding: 16px 0; font-size: .59rem; color: var(--muted); animation-delay: .75s;
-  }
+  & .hero-foot { grid-area: foot; margin: 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
+    padding: 16px 0; font-size: .59rem; color: var(--muted); animation-delay: .75s; }
   & .hero-roll span + span::before { color: var(--line-strong); }
   & .hero-scroll { white-space: normal; }
 
   /* 相纸、半透明胶带与镂空邮戳 */
-  & .hero-bg {
-    grid-area: photo; place-self: center; position: relative; width: 96%; min-height: 0; aspect-ratio: 1.18;
+  & .hero-bg { grid-area: photo; place-self: center; position: relative; width: 96%; min-height: 0; aspect-ratio: 1.18;
     padding: clamp(9px, 1.25vw, 17px); padding-bottom: clamp(22px, 2.75vw, 40px); background: var(--paper-bright);
-    box-shadow: 0 0 0 1px #5955320a, 2px 5px 7px #352a1311, 10px 17px 32px #4b361219; rotate: 2.4deg; overflow: visible;
-  }
+    box-shadow: 0 0 0 1px #5955320a, 2px 5px 7px #352a1311, 10px 17px 32px #4b361219; rotate: 2.4deg; overflow: visible; }
   & .hero-bg img { display: block; height: 100%; filter: none; animation: fadeIn .65s var(--ease-out) both; will-change: auto; }
-  & .hero-bg::before {
-    content: ""; position: absolute; z-index: 1; top: -4%; left: 35%; width: 29%; height: 8%; rotate: -7deg;
-    background: repeating-linear-gradient(84deg, transparent 0 2px, #ad966e19 2px 3px), #dac8a2b8;
-    clip-path: polygon(0 0,100% 0,99% 12%,100% 31%,99% 50%,100% 68%,99% 84%,100% 100%,0 100%,1% 80%,0 58%,1% 39%,0 21%,1% 10%);
-  }
+  & .hero-bg::before { content: ""; position: absolute; z-index: 1; top: -4%; left: 35%; width: 29%; height: 8%;
+    rotate: -7deg; background: repeating-linear-gradient(84deg, transparent 0 2px, #ad966e19 2px 3px), #dac8a2b8;
+    clip-path: polygon(0 0,100% 0,99% 12%,100% 31%,99% 50%,100% 68%,99% 84%,100% 100%,0 100%,1% 80%,0 58%,1% 39%,0 21%,1% 10%); }
   & .hero-bg::after {
     content: ""; position: absolute; width: 33%; aspect-ratio: 205 / 108;
     right: -7%; bottom: -8%; rotate: -15deg; background-color: var(--gold); opacity: .88;
@@ -116,7 +104,6 @@ html[data-theme="paper"] {
   .footer-bottom,.footer-disclaimer,.footer-issue,.reading-credit,.roll-top,.form-note,#lightbox-meta) {
     color: var(--muted);
   }
-  & :is(.story-link,.note-read,.back-top,.contact-email>a) { border-color: var(--line-strong); }
   & :is(.story-media,.note-media) { background: var(--black-deep); }
   & :is(.story-media,.note-media,.roll-img,.reading-hero,.reading-gallery) img { filter: none; }
   & :is(.story-media,.reading-hero)::after { content: none; }

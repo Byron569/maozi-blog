@@ -1,4 +1,4 @@
-/* 毛子个人博客 · 桌面内容管理软件 — Electron 主进程 */
+/* 页屿 Yeyu · 桌面博客编辑器 — Electron 主进程 */
 'use strict';
 
 const {
@@ -7,6 +7,7 @@ const {
   ipcMain,
   dialog,
   shell,
+  screen,
   safeStorage,
   Menu,
 } = require('electron');
@@ -17,19 +18,17 @@ const { pathToFileURL } = require('node:url');
 const crypto = require('crypto');
 const AdmZip = require('adm-zip');
 const deploy = require('./deploy');
+const workspace = require('./workspace');
 const blogDesign = require('./site/design');
 const { withPublicSite, imagePaths, publicContent } = require('./public-site');
 
-const APP_TITLE = '毛子个人博客';
+const APP_TITLE = require('./package.json').productName;
 const IMAGE_PATH_RE = /^assets\/images\/[a-z0-9][a-z0-9-]*\.(webp|png|jpg|jpeg)$/;
 
-// 路径与基础工具
-app.setName(APP_TITLE);
-if (process.env.MAOZI_USER_DATA) {
-  app.setPath('userData', path.resolve(process.env.MAOZI_USER_DATA));
-} else {
-  app.setPath('userData', path.join(app.getPath('appData'), app.isPackaged ? APP_TITLE : APP_TITLE + '-设计版'));
-}
+// macOS 和 Linux 在 ready 之前用应用名初始化系统加密存储，升级时沿用原来的存储标识。
+const profile = workspace.profile(app.getPath('appData'), app.isPackaged, process.env.MAOZI_USER_DATA);
+app.setName(process.platform === 'win32' ? APP_TITLE : profile.storageName);
+app.setPath('userData', profile.dir);
 
 let mainWindow = null;
 let previewServer, previewUrl, firstLaunch;
@@ -132,7 +131,7 @@ function validateContent(content) {
   return content;
 }
 
-const CONTENT_PREFIX = '/* 毛子个人博客内容文件 — 由桌面管理软件自动维护；也可以手动编辑本文件。 */\n';
+const CONTENT_PREFIX = '/* 页屿内容文件 — 由桌面编辑器自动维护，也可以手动编辑本文件。 */\n';
 
 function parseContentText(text) {
   let s = String(text || '');
@@ -398,7 +397,6 @@ function restoreBackup(name, action = 'restore') {
 }
 
 // 工作区初始化
-const workspace = require('./workspace');
 // 导入时只在暂存区重建内置文件。正常启动则先处理上次中断的迁移。
 function initWorkspace(root = workspaceDir()) {
   if (root === workspaceDir()) workspace.recover(root);
@@ -454,7 +452,7 @@ function publicConfig(stored = readSettings(configPath())) {
   return {
     host:str('host'), port:stored.port ?? 22, username:str('username'),
     authMethod:stored.authMethod === 'key' ? 'key' : 'password',
-    privateKeyPath:str('privateKeyPath'), remoteDir:str('remoteDir') || '/var/www/maozi-blog', siteUrl:str('siteUrl'),
+    privateKeyPath:str('privateKeyPath'), remoteDir:str('remoteDir') || '/var/www/yeyu-blog', siteUrl:str('siteUrl'),
   };
 }
 
@@ -724,7 +722,7 @@ async function openMobilePreview() {
     minWidth: 320,
     minHeight: 480,
     parent: mainWindow || undefined,
-    title: '手机宽度预览 · 毛子个人博客',
+    title: `手机宽度预览 · ${APP_TITLE}`,
     backgroundColor: '#0d0b0a',
     autoHideMenuBar: true,
     webPreferences: {
@@ -734,6 +732,7 @@ async function openMobilePreview() {
       spellcheck: false,
     },
   });
+  mobilePreviewWindow.on('page-title-updated', event => event.preventDefault());
   if (mobilePreviewWindow.setMenuBarVisibility) mobilePreviewWindow.setMenuBarVisibility(false);
   mobilePreviewWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mobilePreviewWindow.webContents.on('will-navigate', (event, target) => {
@@ -747,7 +746,7 @@ async function openMobilePreview() {
 // 导出 ZIP
 async function exportZip() {
   const stamp = dateStamp();
-  const defaultPath = path.join(app.getPath('documents'), `毛子个人博客-网站-${stamp}.zip`);
+  const defaultPath = path.join(app.getPath('documents'), `${APP_TITLE}-网站-${stamp}.zip`);
   const result = await dialog.showSaveDialog(mainWindow, {
     title: '导出网站 ZIP',
     defaultPath,
@@ -791,12 +790,13 @@ async function finishClose(reason) {
 
 function createWindow() {
   const iconPath = path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+  const {width, height} = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
-    width: 1240,
-    height: 860,
+    width: Math.max(1040, Math.min(width, 1390)),
+    height: Math.max(700, Math.min(height, 860)),
     minWidth: 1040,
     minHeight: 700,
-    title: `${APP_TITLE} · 内容管理`,
+    title: `${APP_TITLE} · 博客工作室`,
     backgroundColor: '#f4f2ee',
     show: false,
     autoHideMenuBar: true,
@@ -811,6 +811,7 @@ function createWindow() {
     },
   });
 
+  mainWindow.on('page-title-updated', event => event.preventDefault());
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.once('ready-to-show', () => { if (mainWindow) mainWindow.show(); });
 
@@ -955,17 +956,18 @@ function registerIpc() {
   handle('app:export-zip', () => exportZip());
 
   const api = {backupName:BACKUP_NAME_RE, parseContentText, validateContent, serializeContent, projectKey, initWorkspace, atomicWrite};
-  const filters = [{name:'毛子个人博客工程', extensions:['maozi']}];
   for (const action of ['export','import']) handle('project:' + action, async () => {
     if (deploying) throw new Error('请等待网站发布完成后再迁移工程。');
     transferring = true;
     const cancel = {ok:false, canceled:true};
+    const filters = [{name:APP_TITLE + ' 工程', extensions:action === 'export' ? ['yeyu'] : ['yeyu','maozi']}];
     try {
       if (action === 'export') {
-        const defaultPath = path.join(app.getPath('documents'), APP_TITLE + '-工程-' + dateStamp() + '.maozi');
+        const defaultPath = path.join(app.getPath('documents'), APP_TITLE + '-工程-' + dateStamp() + '.yeyu');
         const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {title:'导出完整工程', defaultPath, filters});
         if (canceled || !filePath) return cancel;
-        const target = /\.maozi$/i.test(filePath) ? filePath : filePath + '.maozi';
+        const target = /\.yeyu$/i.test(filePath) ? filePath : filePath + '.yeyu';
+        if (target !== filePath && fs.existsSync(target)) throw new Error('同名工程已存在，请另选文件名或明确选择要替换的 .yeyu 文件。');
         const stats = await workspace.pack(workspaceDir(), target, api);
         return {ok:true, canceled:false, path:target, ...stats};
       }
@@ -1156,6 +1158,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    app.setName(APP_TITLE);
     try {
       firstLaunch = initWorkspace();
     } catch (err) {

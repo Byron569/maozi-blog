@@ -1,4 +1,4 @@
-毛子个人博客 · 第三方软件与素材说明
+页屿 · 第三方软件与素材说明
 
 本程序使用 Electron 和 Chromium。Electron 及主要运行依赖的许可文本附后。
 Chromium 各组件的许可见随附的 LICENSES.chromium.html 或 Electron 运行时发行文件。

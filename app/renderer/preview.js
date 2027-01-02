@@ -150,6 +150,7 @@ window.initBlogEditor = (render) => {
   }
   window.addEventListener('blur', () => finish());
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !gesture && !selected && !document.querySelector('dialog[open]')) send({type:'escape'});
     if (!arranging) return;
     if (e.key === 'Escape') { stop(e); return gesture ? finish(true) : select(null); }
     if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) {

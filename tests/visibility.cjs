@@ -13,7 +13,7 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-visibility-'));
 const zip = path.join(dataDir, 'site.zip');
 const pictures = ['story-1', 's1-a', 's1-c', 'note-1'].map(name => 'assets/images/' + name + '.webp');
 let draftPhoto;
-const markers = /只留本地|draft-work-77|draft-note-77|新增私稿/;
+const markers = /只留本地|draft-work-77|draft-note-77|新增私稿|用来验证自动换行/;
 const saved = page => page.waitForSelector('#save-state[data-kind=saved]');
 
 async function run(check) {
@@ -59,7 +59,7 @@ async function visitor(page, isPublic) {
     assert.match(published, /draft-work-77/);
     assert.match(published, /draft-note-77/);
     assert.match(published, /只留本地/);
-    assert.doesNotMatch(published, /新增私稿/);
+    assert.doesNotMatch(published, /新增私稿|用来验证自动换行/);
   }
   for (const file of pictures) {
     assert.equal(!!archive.getEntry(file), isPublic, file);
@@ -67,18 +67,53 @@ async function visitor(page, isPublic) {
   }
 }
 
-async function makePrivate(page) {
+const draftTitle = kind => '新增私稿-' + kind + '长标题'.repeat(10);
+const draftBody = '用来验证自动换行和草稿保存的正文。\n\n'.repeat(30);
+
+async function writeDraft(page, kind) {
+  const panel = page.locator('#panel-' + kind + 's');
+  const title = panel.locator('.entry-title textarea');
+  const body = panel.locator('.entry-prose textarea');
+  await page.click('#btn-add-' + kind);
+  assert.equal(await page.inputValue('#' + kind + '-visibility'), 'draft');
+  await title.fill(draftTitle(kind));
+  assert.ok(await title.evaluate(el => el.clientHeight > parseFloat(getComputedStyle(el).lineHeight)));
+  await title.press('Enter');
+  assert.ok(await body.evaluate(el => el === document.activeElement));
+  await body.fill(draftBody);
+  const count = draftBody.replace(/\s/g, '').length;
+  assert.equal(await panel.locator('.writing-stats').textContent(), count + ' 字 · 约 2 分钟读完');
+  await panel.locator('.writing-focus').click();
+  assert.ok(await panel.locator('.list-col').isHidden());
+  assert.ok(await body.evaluate(el => el.scrollHeight <= el.clientHeight + 1));
+  await body.fill('字'.repeat(5000));
+  assert.equal(await panel.locator('.writing-limit').textContent(), '已达字数上限');
+  await body.fill(draftBody);
+  assert.ok(await panel.locator('.writing-limit').isHidden());
+  await page.keyboard.press('Escape');
+  assert.ok(await panel.locator('.list-col').isVisible());
+  assert.equal(await body.inputValue(), draftBody);
+  await panel.locator('.entry-jump').click();
+  assert.ok(await panel.locator('.entry-details input:focus').isVisible());
+  assert.ok(await panel.locator('.editor-col:visible').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await saved(page);
+}
+
+async function makePrivate(page, app) {
+  await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].setContentSize(1040, 700));
   // 首项没有 draft 字段，模拟从旧版迁移并已设置过位置。
   for (const kind of ['note', 'work']) {
     await page.click('#tab-' + kind + 's');
+    const active = page.locator('#' + kind + 's-list-admin .is-active');
+    await active.press('ArrowDown');
+    assert.equal(await active.getAttribute('data-index'), '1');
+    await page.keyboard.press('Home');
+    assert.equal(await active.getAttribute('data-index'), '0');
     const control = '#' + kind + '-visibility';
     assert.equal(await page.inputValue(control), 'public');
     await page.selectOption(control, 'draft');
     await saved(page);
-    await page.click('#btn-add-' + kind);
-    assert.equal(await page.inputValue(control), 'draft');
-    await page.fill('#' + kind + '-editor [data-path$=".title"]', '新增私稿-' + kind);
-    await saved(page);
+    await writeDraft(page, kind);
     if (kind === 'note') {
       assert.ok(await page.isChecked('#note-hide-image'));
       assert.ok(await page.isHidden('#note-image-slot'));
@@ -98,14 +133,18 @@ async function makePrivate(page) {
   }
   await page.click('#tab-design');
   const canvas = page.frameLocator('#live-site');
-  await canvas.getByText('新增私稿-note', {exact:true}).first().waitFor();
-  await canvas.getByText('新增私稿-work', {exact:true}).first().waitFor();
+  await canvas.getByText(draftTitle('note'), {exact:true}).first().waitFor();
+  await canvas.getByText(draftTitle('work'), {exact:true}).first().waitFor();
+  console.log('✓ 1040 × 700 窗口支持列表键盘导航、长标题换行、专注写作、实时统计和资料跳转');
   await visitor(page, false);
   console.log('✓ 新建文章默认纯文字，单篇可取消隐藏并裁剪配图。新旧草稿仅画布可见，访客预览与 ZIP 均排除私有图文');
 }
 
 async function reopen(page, app) {
-  assert.equal((await page.evaluate(() => window.maozi.loadContent())).content.notes.at(-1).image, draftPhoto);
+  const {content} = await page.evaluate(() => window.maozi.loadContent());
+  assert.equal(content.notes.at(-1).image, draftPhoto);
+  assert.equal(content.notes.at(-1).body, draftBody);
+  assert.equal(content.works.at(-1).story, draftBody);
   const [mobile] = await Promise.all([app.waitForEvent('window'), page.evaluate(() => window.maozi.previewMobile())]);
   await mobile.waitForSelector('#notes-grid .note-card');
   assert.doesNotMatch(await mobile.evaluate(() => JSON.stringify(window.MAOZI_CONTENT)), markers);

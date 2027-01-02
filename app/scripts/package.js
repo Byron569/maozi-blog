@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 毛子个人博客 · 打包脚本
+/* 页屿 · 打包脚本
  *
  * 用法：
  *   node scripts/package.js darwin arm64
@@ -25,7 +25,7 @@ const { fixZipUtf8Flags } = require('./fix-zip-utf8');
 const APP_DIR = path.resolve(__dirname, '..');
 const PROJECT_DIR = path.resolve(APP_DIR, '..');
 const pkg = require(path.join(APP_DIR, 'package.json'));
-const APP_NAME = '毛子个人博客';
+const APP_NAME = pkg.productName;
 const DIST_DIR = path.join(PROJECT_DIR, 'dist', pkg.version);
 const ELECTRON_VERSION = pkg.devDependencies.electron;
 const PLATFORM = process.argv[2] || (process.platform === 'darwin' ? 'darwin' : process.platform);
@@ -51,7 +51,7 @@ async function main() {
     throw new Error('未找到 app/site/content.js，打包已中止。');
   }
   if (!fs.existsSync(ICON)) {
-    throw new Error(`未找到图标文件：${ICON}。请先运行 python3 scripts/make_icon.py。`);
+    throw new Error(`未找到图标文件：${ICON}。请先运行 node scripts/brand-icons.cjs。`);
   }
 
   fs.mkdirSync(DIST_DIR, { recursive: true });
@@ -64,7 +64,7 @@ async function main() {
     appVersion: pkg.version,
     appBundleId: 'cn.maozi.blog.manager',
     appCategoryType: 'public.app-category.productivity',
-    appCopyright: '© 2026 Maozi Photography',
+    appCopyright: '© ' + pkg.author,
     icon: ICON,
     extraResource: [SITE_DIR, path.join(PROJECT_DIR, 'THIRD_PARTY_NOTICES.txt')].filter(fs.existsSync),
     asar: true,
@@ -78,10 +78,10 @@ async function main() {
       /^\/node_modules\/ssh2\/test(?:\/|$)/,
     ],
     win32metadata: {
-      CompanyName: 'Maozi Photography',
-      FileDescription: '毛子个人博客 · 内容管理软件',
-      ProductName: '毛子个人博客',
-      InternalName: '毛子个人博客',
+      CompanyName: pkg.author,
+      FileDescription: pkg.description,
+      ProductName: APP_NAME,
+      InternalName: APP_NAME,
       OriginalFilename: `${APP_NAME}.exe`,
       'requested-execution-level': 'asInvoker',
     },
@@ -100,7 +100,7 @@ async function main() {
   log(`开始打包 ${APP_NAME}（Electron ${ELECTRON_VERSION}，${PLATFORM} ${ARCH}）……`);
   const started = Date.now();
   // packager 会清理自己的临时目录。并行构建两端时隔离目录，避免互相删除文件。
-  const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-build-'));
+  const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'yeyu-build-'));
   let appPaths;
   try {
     appPaths = await packager({ ...options, tmpdir });

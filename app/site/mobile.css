@@ -37,9 +37,8 @@
 
     /* 奇数末篇横排，插图和文字各占一侧。纯文本末篇不留半行空白。 */
     & > .note-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    & .note-card:last-child:nth-child(odd):not(.no-image) .note-open {
-      flex-direction: row; align-items: center; gap: var(--mobile-gutter);
-    }
+    & .note-card:last-child:nth-child(odd):not(.no-image) .note-open { flex-direction: row;
+      align-items: center; gap: var(--mobile-gutter); }
     & .note-card:last-child:nth-child(odd) .note-media { flex: 0 0 38%; aspect-ratio: 6 / 5; }
     & .note-card:last-child:nth-child(odd):not(.no-image) .note-body { padding-block: 0; }
   }

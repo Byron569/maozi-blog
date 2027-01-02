@@ -1,4 +1,4 @@
-/* 毛子个人博客 · SSH 发布模块
+/* 页屿 · SSH 发布模块
  *
  * 发布模型（上传与线上目录隔离，切换时从同一文件系统原子替换符号链接）：
  *   远端目录 B = remoteDir
@@ -60,9 +60,9 @@ function normalizeConfig(input) {
     }
   }
 
-  if (!remoteDir) remoteDir = '/var/www/maozi-blog';
+  if (!remoteDir) remoteDir = '/var/www/yeyu-blog';
   if (!remoteDir.startsWith('/')) {
-    throw new DeployError('服务器上的网站目录必须是绝对路径，例如 /var/www/maozi-blog。', 'validate');
+    throw new DeployError('服务器上的网站目录必须是绝对路径，例如 /var/www/yeyu-blog。', 'validate');
   }
   if (/[\u0000-\u001f\u007f]/.test(remoteDir)) {
     throw new DeployError('服务器上的网站目录不能包含换行或控制字符。', 'validate');
@@ -71,7 +71,7 @@ function normalizeConfig(input) {
   // 规范化：合并重复斜杠、去掉尾部斜杠
   remoteDir = remoteDir.replace(/\/+/g, '/').replace(/\/+$/, '');
   if (remoteDir === '') {
-    throw new DeployError('不能直接发布到服务器根目录，请使用例如 /var/www/maozi-blog 这样的目录。', 'validate');
+    throw new DeployError('不能直接发布到服务器根目录，请使用例如 /var/www/yeyu-blog 这样的目录。', 'validate');
   }
   const segments = remoteDir.split('/').filter(Boolean);
   if (segments.some((s) => s === '.' || s === '..')) {
@@ -82,7 +82,7 @@ function normalizeConfig(input) {
     throw new DeployError('服务器上的网站目录请不要包含引号、反引号或反斜杠。', 'validate');
   }
   if (siteUrl && (!/^https?:\/\/[^\s]+$/i.test(siteUrl) || !URL.canParse(siteUrl))) {
-    throw new DeployError('网站地址应以 http:// 或 https:// 开头，例如 https://maozi.photo；不需要可以留空。', 'validate');
+    throw new DeployError('网站地址应以 http:// 或 https:// 开头，例如 https://blog.example.com；不需要可以留空。', 'validate');
   }
 
   return {
@@ -461,7 +461,7 @@ async function checkWebsite(siteUrl, timeoutMs = 4500) {
       method: 'GET',
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; MaoziBlogManager; local-preview-check)' },
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; YeyuBlogManager; local-preview-check)' },
     });
     const status = res.status;
     try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (_) { /* ignore */ }
