@@ -109,8 +109,8 @@ def face(block, filename):
     style, weight = block.get('font-style', 'normal'), block.get('font-weight', '400')
     ranges = compact_range(filename, block.get('unicode-range', ''))
     suffix = f' unicode-range: {ranges};' if ranges else ''
-    return (f"@font-face {{ font-family: '{family}'; font-style: {style}; font-weight: {weight}; font-display: swap;\n"
-            f"  src: url('./{filename}') format('woff2');{suffix} }}\n")
+    return (f"@font-face {{ font-family: '{family}'; font-style: {style}; font-weight: {weight}; font-display: swap; "
+            f"src: url('./{filename}') format('woff2');{suffix} }}\n")
 
 
 def compact_existing():

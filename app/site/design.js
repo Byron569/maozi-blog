@@ -167,32 +167,29 @@
     frame: { caption:60, location:40, meta:80 },
     note: { category:40, title:40, meta:80, excerpt:300, body:5000, quote:200 },
   };
-  for (const [path, , initial, max] of definitions) {
-    if (initial !== null) continue;
-    const [section, name] = path.split('.');
-    (limits[section] ??= {})[name] = max;
-  }
-
+  const ids = Object.keys(sections);
   const defaults = {
-    theme: 'dark', look:'auto', coverMode:'art', accent: '', font: 'auto', order: Object.keys(sections), hidden: [],
+    theme: 'dark', look:'auto', coverMode:'art', accent: '', font: 'auto', order: ids, hidden: [],
     primaryTarget: 'stories', secondaryTarget: 'contact', showForm: true, motion: true, textNotes: false,
     copy: {}, offsets: {},
   };
-  for (const [key, , value] of definitions) {
+  for (const [key, , value, max] of definitions) {
     if (value !== null) defaults.copy[key] = value;
+    else {
+      const [section, name] = key.split('.');
+      (limits[section] ??= {})[name] = max;
+    }
   }
+  const options = Object.keys(defaults).filter(key => key !== 'copy').concat('profile');
+  const copyKeys = Object.keys(defaults.copy);
   for (const [key, [, , , rows]] of Object.entries(lists)) defaults[key] = rows;
 
-  function create(input = {}) {
-    const result = JSON.parse(JSON.stringify(defaults));
-    for (const key of Object.keys(defaults)) {
-      if (key === 'copy') {
-        for (const name of Object.keys(defaults.copy)) {
-          if (typeof input?.copy?.[name] === 'string') result.copy[name] = input.copy[name];
-        }
-      } else if (input?.[key] !== undefined) result[key] = input[key];
-    }
-    if (input?.profile !== undefined) result.profile = input.profile;
+  // 仅复制缺失的默认列表，保留草稿已有的可编辑数组，避免每次键入都序列化整份默认内容。
+  function create(input) {
+    const result = {...defaults, order:[...ids], hidden:[], offsets:{}, copy:{...defaults.copy}};
+    for (const key of options) if (input?.[key] !== undefined) result[key] = input[key];
+    for (const key of copyKeys) if (typeof input?.copy?.[key] === 'string') result.copy[key] = input.copy[key];
+    for (const key of Object.keys(lists)) result[key] = input?.[key] === undefined ? defaults[key].map(row => [...row]) : input[key];
     return result;
   }
 
@@ -204,24 +201,19 @@
   const validPosition = xy => Array.isArray(xy) && xy.length === 2 &&
     xy.every(n => Number.isInteger(n) && Math.abs(n) <= 2000);
   const validTarget = key => typeof key === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(key);
-  function validOffsets(value) {
-    const record = v => v && typeof v === 'object' && !Array.isArray(v);
-    return record(value) && Object.entries(value).every(([key, map]) => {
-      const [look, device] = key.split('-');
-      return (device === 'desktop' || device === 'mobile') && key === look + '-' + device &&
-        (Object.hasOwn(looks,look) || Object.hasOwn(themes,look) || jobs.includes(look)) &&
-        record(map) && Object.keys(map).length <= 2048 &&
-        Object.entries(map).every(([target,xy]) => validTarget(target) && validPosition(xy));
-    });
-  }
+  const themeKeys = [...Object.keys(themes), ...jobs];
+  const layouts = new Set([...Object.keys(looks), ...themeKeys].flatMap(id => [id+'-desktop', id+'-mobile']));
+  const record = v => v && typeof v === 'object' && !Array.isArray(v);
+  const validOffsets = value => record(value) && Object.entries(value).every(([key,map]) =>
+    layouts.has(key) && record(map) && Object.keys(map).length <= 2048 &&
+    Object.entries(map).every(([target,xy]) => validTarget(target) && validPosition(xy)));
+  const idsOnly = v => Array.isArray(v) && v.every(id => ids.includes(id)) && new Set(v).size === v.length;
 
   function problem(input) {
     if (input === undefined) return '';
-    if (!input || typeof input !== 'object' || Array.isArray(input)) return '外观设置格式不正确。';
+    if (!record(input)) return '外观设置格式不正确。';
     const d = { ...defaults, ...input };
     if (!validOffsets(d.offsets)) return '请检查元素位置，X 和 Y 必须是 ±2000 以内的整数。';
-    const ids = Object.keys(sections);
-    const idsOnly = (v) => Array.isArray(v) && v.every(id => ids.includes(id)) && new Set(v).size === v.length;
     if (!idsOnly(d.order) || d.order.length !== ids.length || !idsOnly(d.hidden)) return '栏目顺序或显示设置无效。';
     if (![d.primaryTarget, d.secondaryTarget].every(id => ids.includes(id))) return '首屏按钮的目标栏目无效。';
     if (typeof d.look !== 'string' || !Object.hasOwn(looks, d.look) || (!jobs.includes(d.theme) && d.look !== 'auto' && !Object.hasOwn(editions, d.look))) return '未识别的版式。';
@@ -234,10 +226,10 @@
             b.items.every(row => Array.isArray(row) && row.length === 9 && row.every(value => str(value,1000)) &&
               (!row[8] || /^assets\/images\/[a-z0-9][a-z0-9-]*\.(webp|png|jpe?g)$/.test(row[8]))))) return '请检查职业模板中的栏目、条目和文字长度。';
     } else if (d.profile !== undefined) return '当前外观与栏目不匹配。';
-    if (![...Object.keys(themes), ...jobs].includes(d.theme) || !['auto', 'serif', 'sans', 'hand'].includes(d.font) ||
+    if (!themeKeys.includes(d.theme) || !['auto', 'serif', 'sans', 'hand'].includes(d.font) ||
         typeof d.accent !== 'string' || (d.accent !== '' && !/^#[a-f0-9]{6}$/i.test(d.accent)) ||
         ![d.showForm, d.motion, d.textNotes].every(v => typeof v === 'boolean')) return '模板、配色或排版设置无效。';
-    if (input.copy !== undefined && (!input.copy || typeof input.copy !== 'object' || Array.isArray(input.copy))) return '网页文字格式不正确。';
+    if (input.copy !== undefined && !record(input.copy)) return '网页文字格式不正确。';
     for (const [key, label, initial, max = 80] of definitions) {
       if (initial === null || input.copy?.[key] === undefined) continue;
       if (typeof input.copy[key] !== 'string' || input.copy[key].length > max) return '请检查「' + label + '」的格式和字数。';

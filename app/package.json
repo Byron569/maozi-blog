@@ -1,6 +1,6 @@
 {
   "name": "yeyu-blog",
-  "version": "2.1.0-rc.4",
+  "version": "2.1.0-rc.5",
   "private": true,
   "description": "页屿 Yeyu · 博客工作室",
   "main": "main.js",
@@ -16,16 +16,17 @@
     "test:site": "node ../tests/site.design.cjs && node ../tests/profiles.cjs && node ../tests/editions.cjs && node ../tests/mobile-grid.cjs && node ../tests/placement-matrix.cjs"
   },
   "dependencies": {
-    "@langchain/core": "1.5.7",
-    "@langchain/langgraph": "1.8.2",
     "adm-zip": "0.7.2",
     "heic-convert": "2.1.0",
-    "ssh2": "1.17.0",
-    "zod": "4.6.7"
+    "ssh2": "1.17.0"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
-    "electron": "45.8.2"
+    "electron": "45.8.2",
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "zod": "4.6.7",
+    "esbuild": "0.28.2"
   },
   "productName": "页屿",
   "overrides": {

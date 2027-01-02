@@ -1,64 +1,33 @@
 /* 图文站点的手机目录。奇数末项保留一格，长标题和图注自然撑开所在行。 */
 @media (max-width:760px) {
   html[data-role=""] {
-    & :is(#works-list,#frames-grid,#about .about-stats,#about .commission-grid,#about .credential-list,#about .client-list) {
-      display:grid;
-      grid-template-columns:var(--mobile-columns);
-      column-gap:var(--mobile-gutter);
-      overflow-wrap:anywhere;
-    }
-
+    :is(#works-list,#frames-grid,#about .about-stats,#about .commission-grid,#about .credential-list,#about .client-list) { display:grid; grid-template-columns:var(--mobile-columns); column-gap:var(--mobile-gutter); overflow-wrap:anywhere }
     /* 摘要、时间与地点沿用手机版的详情阅读方式。 */
-    & #works-list {
+    #works-list {
       row-gap:clamp(16px,4.5vw,24px);
-      & .story-row { grid-column:auto; flex-direction:column; align-items:stretch; gap:0 }
-      & .story-media { flex:none; width:100%; min-width:0 }
-      & .story-info { padding-top:7px; align-items:stretch }
-      & .story-info :is(.eyebrow,h3) { display:block; overflow:visible;
-        -webkit-line-clamp:unset; text-overflow:clip; white-space:normal; text-wrap:pretty; }
-      & .story-info .eyebrow { font-size:clamp(.63rem,2.55vw,.74rem); line-height:1.4; letter-spacing:.025em }
-      & .story-info .eyebrow:empty { display:none }
-      & .story-info h3 { margin:0; font-size:clamp(1rem,4.3vw,1.32rem); line-height:1.42; letter-spacing:.02em }
-      & .story-info h3 em { display:block; margin:1px 0 0; font-size:.8em }
-      & .story-link { min-height:32px; max-width:100%; align-self:flex-start;
-        font-size:clamp(.75rem,3.1vw,.85rem); letter-spacing:.025em; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+      .story-row { grid-column:auto; flex-direction:column; align-items:stretch; gap:0 } .story-media { flex:none; width:100%; min-width:0 } .story-info { padding-top:7px; align-items:stretch }
+      .story-info :is(.eyebrow,h3) { display:block; overflow:visible; -webkit-line-clamp:unset; text-overflow:clip; white-space:normal; text-wrap:pretty }
+      .story-info .eyebrow { font-size:clamp(.63rem,2.55vw,.74rem); line-height:1.4; letter-spacing:.025em } .story-info .eyebrow:empty { display:none }
+      .story-info h3 { margin:0; font-size:clamp(1rem,4.3vw,1.32rem); line-height:1.42; letter-spacing:.02em } .story-info h3 em { display:block; margin:1px 0 0; font-size:.8em }
+      .story-link { min-height:32px; max-width:100%; align-self:flex-start; font-size:clamp(.75rem,3.1vw,.85rem); letter-spacing:.025em; text-align:left; white-space:normal; overflow-wrap:anywhere }
     }
-
-    & #frames-grid {
-      row-gap:clamp(10px,3vw,16px);
-      align-items:start;
-      & .roll-frame { margin:0; min-width:0; width:100%; overflow-wrap:anywhere }
+    #frames-grid {
+      row-gap:clamp(10px,3vw,16px); align-items:start;
+      .roll-frame { margin:0; min-width:0; width:100%; overflow-wrap:anywhere }
       /* 方形索引从顶部取景，给人像保留头部空间。灯箱仍按原比例显示。 */
-      & .roll-img { aspect-ratio:1; width:100% }
-      & .roll-img img { object-position:center top }
-      & .roll-top { white-space:normal; font-size:clamp(.58rem,2.45vw,.69rem); letter-spacing:.02em; gap:4px }
-      & .roll-top span { min-width:0 }
-      & .roll-top span:last-child { text-align:right }
-      & .roll-cap { font-size:clamp(.74rem,3.05vw,.88rem); line-height:1.4; letter-spacing:0; text-wrap:pretty }
+      .roll-img { aspect-ratio:1; width:100% } .roll-img img { object-position:center top } .roll-top { white-space:normal; font-size:clamp(.58rem,2.45vw,.69rem); letter-spacing:.02em; gap:4px }
+      .roll-top span { min-width:0 } .roll-top span:last-child { text-align:right } .roll-cap { font-size:clamp(.74rem,3.05vw,.88rem); line-height:1.4; letter-spacing:0; text-wrap:pretty }
     }
-
-    & #about {
-      & .about-stats { row-gap:7px }
-      & .about-stats > div { flex-flow:row wrap; align-items:baseline; gap:1px 8px }
-      & .about-stats dd { order:-1; line-height:1.18; font-size:clamp(1.32rem,5.6vw,1.8rem) }
-      & .about-stats dt { margin:0; font-size:clamp(.66rem,2.8vw,.78rem); letter-spacing:.02em }
-      & .about-lower { gap:18px; margin-top:22px }
-      & .mini-heading { font-size:.74rem; letter-spacing:.06em; margin-bottom:0; padding-bottom:6px }
-      & .commission-grid { padding-top:12px; row-gap:14px }
-      & .commission-grid article { line-height:1.4 }
-      & .commission-grid article > span { display:inline; margin-right:6px; font-size:.84rem }
-      & .commission-grid h4 { display:inline; font-size:clamp(.94rem,3.8vw,1.1rem); letter-spacing:.02em }
-      & .commission-grid h4 em { display:inline-block; max-width:100%; margin:0; font-size:.83em }
-      & .commission-grid p { margin-top:4px; font-size:clamp(.79rem,3.25vw,.9rem); line-height:1.6 }
-      & .credentials-grid { grid-template-columns:minmax(0,1fr); gap:18px }
-      & :is(.credential-list,.client-list) li { display:block; padding-block:7px }
-      & :is(.credential-list p,.client-list li) { font-size:clamp(.84rem,3.5vw,.98rem); line-height:1.55; letter-spacing:.015em }
-      & :is(.credential-list span,.credential-list small,.client-list span,.client-note) { display:block;
-        font-size:clamp(.7rem,2.9vw,.8rem); letter-spacing:.02em; line-height:1.55; }
+    #about {
+      .about-stats { row-gap:7px } .about-stats > div { flex-flow:row wrap; align-items:baseline; gap:1px 8px } .about-stats dd { order:-1; line-height:1.18; font-size:clamp(1.32rem,5.6vw,1.8rem) }
+      .about-stats dt { margin:0; font-size:clamp(.66rem,2.8vw,.78rem); letter-spacing:.02em } .about-lower { gap:18px; margin-top:22px }
+      .mini-heading { font-size:.74rem; letter-spacing:.06em; margin-bottom:0; padding-bottom:6px } .commission-grid { padding-top:12px; row-gap:14px } .commission-grid article { line-height:1.4 }
+      .commission-grid article > span { display:inline; margin-right:6px; font-size:.84rem } .commission-grid h4 { display:inline; font-size:clamp(.94rem,3.8vw,1.1rem); letter-spacing:.02em }
+      .commission-grid h4 em { display:inline-block; max-width:100%; margin:0; font-size:.83em } .commission-grid p { margin-top:4px; font-size:clamp(.79rem,3.25vw,.9rem); line-height:1.6 }
+      .credentials-grid { grid-template-columns:minmax(0,1fr); gap:18px } :is(.credential-list,.client-list) li { display:block; padding-block:7px }
+      :is(.credential-list p,.client-list li) { font-size:clamp(.84rem,3.5vw,.98rem); line-height:1.55; letter-spacing:.015em }
+      :is(.credential-list span,.credential-list small,.client-list span,.client-note) { display:block; font-size:clamp(.7rem,2.9vw,.8rem); letter-spacing:.02em; line-height:1.55 }
     }
-
-    &[data-theme="dark"] :is(.story-info h3 em,.roll-top,.commission-grid h4 em,.credential-list small,.client-list span,.client-note) {
-      color:var(--cream-soft);
-    }
+    &[data-theme="dark"] :is(.story-info h3 em,.roll-top,.commission-grid h4 em,.credential-list small,.client-list span,.client-note) { color:var(--cream-soft) }
   }
 }

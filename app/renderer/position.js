@@ -7,10 +7,12 @@ window.createPositionEditor = ({ read, send, markDirty, mobile }) => {
   const offsets = () => read().design.offsets[scope] || {};
   const value = () => offsets()[target] || [0,0];
 
-  function display([x,y] = value()) {
-    $('element').value = target || '';
-    $('x').value = target ? x : '';
-    $('y').value = target ? y : '';
+  function display([x,y] = value(), typing = false) {
+    if (!typing) {
+      $('element').value = target || '';
+      $('x').value = target ? x : '';
+      $('y').value = target ? y : '';
+    }
     $('coordinates').disabled = !target;
     $('reset').disabled = !target || !(x || y);
     $('undo').disabled = !undo.length;
@@ -45,19 +47,15 @@ window.createPositionEditor = ({ read, send, markDirty, mobile }) => {
       if (!Object.keys(all[scope]).length) delete all[scope];
     }
     if (echo) send({place:target, xy});
-    if (!typing) display();
-    else {
-      $('reset').disabled = !(xy[0] || xy[1]);
-      $('undo').disabled = false;
-      $('redo').disabled = true;
-    }
+    display(xy, typing);
     markDirty();
   }
 
   function step(forward) {
-    const change = (forward ? redo : undo).pop();
+    const [source, dest] = forward ? [redo,undo] : [undo,redo];
+    const change = source.pop();
     if (!change) return;
-    (forward ? undo : redo).push(change);
+    dest.push(change);
     target = change.key;
     save(forward ? change.after : change.before, {record:false});
   }
@@ -78,11 +76,12 @@ window.createPositionEditor = ({ read, send, markDirty, mobile }) => {
   }
 
   const pane = $('panel');
-  $('element').onchange = e => {
-    target = e.target.value || null;
+  function locate(key) {
+    target = key;
     send({place:target, xy:value(), locate:true});
     display();
-  };
+  }
+  $('element').onchange = e => locate(e.target.value || null);
   $('undo').onclick = () => step(false);
   $('redo').onclick = () => step(true);
   $('reset').onclick = () => save([0,0]);
@@ -97,18 +96,14 @@ window.createPositionEditor = ({ read, send, markDirty, mobile }) => {
   pane.addEventListener('click', e => {
     const name = e.target.closest('[data-nudge]')?.dataset.nudge;
     if (!target || !name) return;
-    const [x,y] = name.split(',').map(Number);
+    const delta = name.split(',').map(Number);
     const amount = e.shiftKey ? 10 : 1;
-    save(value().map((n,i) => Math.max(-2000,Math.min(2000,n + [x,y][i] * amount))));
+    save(value().map((n,i) => Math.max(-2000,Math.min(2000,n + delta[i] * amount))));
   });
   document.addEventListener('keydown', e => {
     if (pane.hidden || !pane.offsetWidth || !(e.ctrlKey || e.metaKey) || !/^[zy]$/i.test(e.key)) return;
     e.preventDefault();
     step(e.shiftKey || e.key.toLowerCase() === 'y');
   });
-  return {open, message, locate(key) {
-    target = key;
-    send({place:target, xy:value(), locate:true});
-    display();
-  }};
+  return {open, message, locate};
 };

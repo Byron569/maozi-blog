@@ -42,7 +42,7 @@
     };
   }
 
-  function render({hero, design:d}, esc) {
+  function render({hero, design:d}, esc, patch = (el, html) => { el.innerHTML = html; }) {
     const {copy:c} = d;
     const p = d.profile || {panelTitle:hero.topRight, panel:c.roll};
     const text = (tag, cls, key, value) => `<${tag} class="${cls}" data-edit="${key}" ${value.trim() ? '' : 'hidden'}>${esc(value)}</${tag}>`;
@@ -54,7 +54,7 @@
     const hasPanel = p.panel.trim() || p.panelTitle.trim() || coverMode !== 'none';
     top.className = 'profile-hero';
     top.setAttribute('aria-labelledby','hero-title');
-    top.innerHTML = `<div class="container">
+    patch(top, `<div class="container">
       <div class="profile-intro">
         ${text('p','profile-kicker','hero.kicker',hero.kicker)}
         ${text('p','profile-role','hero.role',hero.role)}
@@ -68,9 +68,7 @@
         ${coverMode === 'photo' ? `<img class="profile-photo" src="${esc(hero.image)}" alt="">` : ''}
         ${text('h2','',d.profile ? 'profile.panelTitle' : 'hero.topRight',p.panelTitle)}
         <ol data-edit="${d.profile ? 'profile.panel' : 'roll'}" ${p.panel.trim() ? '' : 'hidden'}>${p.panel.split('\n').filter(s => s.trim()).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-      </aside></div>`;
-    const units = Array.from(hero.titleEn).reduce((sum, c) => sum + (/[\u2E80-\u9FFF\uFF00-\uFFEF]/u.test(c) ? 2 : 1), 0);
-    top.querySelector('h1').style.setProperty('--title-units', Math.max(1, units));
+      </aside></div>`);
     if (!d.profile) return;
     ids.forEach((id,i) => {
       const el = document.getElementById(id);
@@ -78,7 +76,7 @@
       el.removeAttribute('aria-labelledby');
       el.setAttribute('aria-label', c['nav-'+id] || p.blocks[i].title);
       const b = p.blocks[i];
-      el.innerHTML = `<div class="container"><header>${text('p','eyebrow','sub-'+id,c['sub-'+id])}
+      patch(el, `<div class="container"><header>${text('p','eyebrow','sub-'+id,c['sub-'+id])}
         ${text('h2','','block'+i+'.title',b.title)}
         ${text('p','profile-summary','block'+i+'.intro',b.intro)}</header>
         <div class="profile-list">${b.items.map((row,j) => {
@@ -90,7 +88,7 @@
             <h3 ${title?'':'hidden'}>${esc(title)}</h3><p ${desc?'':'hidden'}>${esc(desc)}</p>
             <div class="profile-tags" ${tags?'':'hidden'}>${tags.split(/[,，、]/).filter(x=>x.trim()).map(x=>`<span>${esc(x.trim())}</span>`).join('')}</div>
             <div class="profile-links" ${links?'':'hidden'}>${links}</div></article>`;
-        }).join('')}</div></div>`;
+        }).join('')}</div></div>`);
     });
   }
   window.BlogProfiles = { ids, create, render };

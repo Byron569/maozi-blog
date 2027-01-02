@@ -3,8 +3,7 @@ window.initBlogEditor = (render) => {
   const root = document.documentElement;
   const send = payload => parent.postMessage(payload, '*');
   const pickable = '[data-edit], [data-story], [data-roll], [data-note], .story-row, .about-portrait, .hero';
-  let picking = true;
-  let hovered, arranging = false, selected, gesture;
+  let picking = true, arranging = false, hovered, selected, gesture;
   const style = document.createElement('style');
   style.textContent = `
     [data-picked] { outline: 3px solid #33a8ff !important; outline-offset: 4px; cursor: pointer !important; }
@@ -53,7 +52,8 @@ window.initBlogEditor = (render) => {
     if (box.hidden) return;
     const { left, top, width, height } = rect;
     Object.assign(box.style, { left:left+'px', top:top+'px', width:width+'px', height:height+'px' });
-    badge.textContent = 'X  ' + xy()[0] + '    Y  ' + xy()[1];
+    const [x,y] = xy();
+    badge.textContent = 'X  ' + x + '    Y  ' + y;
     badge.style.left = clamp(left, 6, innerWidth - badge.offsetWidth - 8) + 'px';
     badge.style.top = clamp(top < 36 ? rect.bottom + 9 : top - 34, 6, innerHeight - 31) + 'px';
   }
@@ -118,8 +118,8 @@ window.initBlogEditor = (render) => {
     const {pointer, points, lines, origin} = gesture;
     const delta = [e.clientX - pointer[0], e.clientY - pointer[1]];
     if (!gesture.moved && Math.hypot(...delta) < 3) return;
+    if (!gesture.moved) root.classList.add('moving');
     gesture.moved = true;
-    root.classList.add('moving');
     apply(delta.map((n,i) => {
       let gap = 4, line;
       if (!e.altKey && Math.abs(n) >= 2) {
@@ -144,9 +144,8 @@ window.initBlogEditor = (render) => {
   }
   document.addEventListener('pointerdown', start, true);
   document.addEventListener('dragstart', e => { if (arranging) stop(e); }, true);
-  document.addEventListener('pointerup', e => { if (gesture?.id === e.pointerId) finish(); }, true);
-  for (const type of ['pointercancel','lostpointercapture']) {
-    document.addEventListener(type, e => { if (gesture?.id === e.pointerId) finish(true); }, true);
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    document.addEventListener(type, e => { if (gesture?.id === e.pointerId) finish(type !== 'pointerup'); }, true);
   }
   window.addEventListener('blur', () => finish());
   document.addEventListener('keydown', e => {
@@ -194,8 +193,7 @@ window.initBlogEditor = (render) => {
       el.hasAttribute('data-note') ? ['notes', Number(el.dataset.note)] :
       el.hasAttribute('data-roll') ? ['frames', Number(el.dataset.roll)] :
       el.matches('.hero') ? ['hero'] : el.matches('.about-portrait') ? ['about'] : null;
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    stop(e);
     clear();
     send({ type: 'pick', field, entry });
   }, true);
@@ -203,14 +201,20 @@ window.initBlogEditor = (render) => {
   // 只提示移动后新增的越界和遮挡。与原始布局比较，避免把模板自带的叠放报成问题。
   async function inspectLayout() {
     await document.fonts.ready;
-    const rect = el => el.getBoundingClientRect();
-    const elements = Array.from(document.querySelectorAll('[data-place]')).filter(el => rect(el).width && rect(el).height);
-    const moved = elements.filter(el => BlogPlacement.get(el).some(Boolean)).map(el => [el,BlogPlacement.get(el)]);
-    const bounds = () => new Map(elements.map(el => [el,rect(el)]));
-    const after = bounds();
-    for (const [el] of moved) BlogPlacement.set(el,[0,0]);
-    const before = bounds();
-    const issues = [];
+    const issues = [], after = new Map(), moved = new Map();
+    for (const el of document.querySelectorAll('[data-place]')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      after.set(el,r);
+      const offset = BlogPlacement.get(el);
+      if (offset.some(Boolean)) moved.set(el,offset);
+    }
+    if (!moved.size) return send({type:'layoutReport',issues});
+    const elements = [...after.keys()];
+    for (const el of moved.keys()) BlogPlacement.set(el,[0,0]);
+    const before = new Map(elements.map(el => [el,el.getBoundingClientRect()]));
+    const height = root.scrollHeight;
+    for (const [el,offset] of moved) BlogPlacement.set(el,offset);
     const outside = r => Math.max(-r.left, r.right - innerWidth, -r.top, 0);
     const overlap = (a,b) => Math.min(Math.min(a.right,b.right)-Math.max(a.left,b.left),
       Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
@@ -218,7 +222,7 @@ window.initBlogEditor = (render) => {
       const key = el.dataset.place;
       const old = before.get(el), now = after.get(el);
       let problem;
-      if (outside(now) > outside(old) + 2 || now.top > document.documentElement.scrollHeight) problem = '可能超出页面';
+      if (outside(now) > outside(old) + 2 || now.top > height) problem = '可能超出页面';
       else if (key !== 'cover') {
         const hit = elements.find(other => other.dataset.place !== 'cover' && !other.contains(el) && !el.contains(other) &&
           overlap(now,after.get(other)) > 5 && overlap(old,before.get(other)) <= 1);
@@ -234,11 +238,11 @@ window.initBlogEditor = (render) => {
     const { content, section, pick, arrange, place, xy:position, locate } = e.data || {};
     clear();
     if (content || place !== undefined || arrange === false) finish(true);
+    if (arrange || content || section) document.querySelectorAll('dialog[open]').forEach(d => d.close());
     if (typeof arrange === 'boolean') {
       arranging = arrange;
       root.classList.toggle('arranging', arrange);
       if (!arrange) select(null, false);
-      else document.querySelectorAll('dialog[open]').forEach(d => d.close());
     }
     if (typeof pick === 'boolean') {
       picking = pick;
@@ -246,7 +250,6 @@ window.initBlogEditor = (render) => {
     }
     if (content) {
       const previous = key();
-      document.querySelectorAll('dialog[open]').forEach(d => d.close());
       const y = window.scrollY;
       render(content);
       if (e.data.inspect) return inspectLayout();
@@ -261,7 +264,6 @@ window.initBlogEditor = (render) => {
       select(el, false);
     }
     if (section) {
-      document.querySelectorAll('dialog[open]').forEach(d => d.close());
       const target = document.getElementById(section);
       if (target && !target.hidden) target.scrollIntoView({ behavior: 'instant', block: 'start' });
     }

@@ -103,6 +103,26 @@ function publicHtml(html, { site, hero }) {
       (_, start) => start + (start.includes('og:title') ? title : description) + '"');
 }
 
+// 编辑器可以随时换款，公开网页只有一种外观。保留原来的层叠顺序和共享的响应式规则。
+function publishedStyles({theme = 'dark', look = 'auto', profile} = {}) {
+  const active = look === 'auto' ? theme : look;
+  const edition = Object.hasOwn(editions,active);
+  const group = {
+    print:['bloom','stamp'], scene:['cutout','lunar'], form:['orbit','plinth','gridpress'],
+    nature:['ink','coast','citrus'],
+  };
+  const family = Object.keys(group).find(k => group[k].includes(active));
+  const styles = new Set(['styles','custom','mobile','mobile-classic','mobile-profile','fonts/fonts',active]);
+  if (profile || edition) styles.add('role-base');
+  if (edition || ['folio','landscape','tutor'].includes(active)) styles.add('editions');
+  if (edition) {
+    if (!profile) styles.add('looks-classic');
+    styles.add('looks-' + (family || 'nature'));
+    if (!family) styles.add('looks-gallery');
+  }
+  return styles;
+}
+
 async function withPublicSite(source, content, serialize, use) {
   const data = publicContent(content);
   let html = fs.readFileSync(path.join(source, 'index.html'), 'utf8');
@@ -115,10 +135,12 @@ async function withPublicSite(source, content, serialize, use) {
     files.add('art');
     files.add('art/' + data.design.look + '.svg');
   }
-  // 只带上当前模板实际引用的样式，避免把工作区遗留的旧样式一起发布。
-  for (const [, href] of html.matchAll(/<link\b[^>]*\bhref=["'](?:\.\/)?((?:fonts\/)?[\w-]+\.css)["']/gi)) {
-    files.add(href);
-  }
+  const styles = publishedStyles(data.design);
+  html = html.replace(/<link\b[^>]*\bhref=["'](?:\.\/)?((?:fonts\/)?[\w-]+)\.css["'][^>]*>/gi, (tag, name) => {
+    if (!styles.has(name)) return '';
+    files.add(name + '.css');
+    return tag;
+  });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maozi-public-'));
   try {
     // 不复制旧 content.js、无引用的图片、临时文件或其他工作区副本。

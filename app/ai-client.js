@@ -28,27 +28,23 @@ function settings({provider, baseURL = '', model = ''}) {
 function request({provider, baseURL, model}, key, messages) {
   const headers = {'content-type':'application/json'};
   const official = baseURL === providers[provider].baseURL;
-  let body = {model, messages, max_tokens:1024};
-  if (provider === 'anthropic') {
+  // 仅向官方地址传厂商选项。第三方兼容服务可能只支持常规参数。
+  const anthropic = provider === 'anthropic', openai = official && provider === 'openai';
+  const preset = official && model === providers[provider].model;
+  const body = openai ? {model, messages, max_completion_tokens:1024, store:false} : {model, messages, max_tokens:1024};
+  if (anthropic) {
     headers['x-api-key'] = key;
     headers['anthropic-version'] = official ? '2026-10-21' : '2023-06-01';
     body.system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
     body.messages = messages.filter(m => m.role !== 'system');
-    if (official && model === providers.anthropic.model) {
-      body.output_config = {effort:'low'};
-      body.thinking = {type:'disabled'};
-    }
-    return {url:baseURL + '/messages', headers, body};
+    if (preset) body.output_config = {effort:'low'};
+  } else {
+    headers.Authorization = 'Bearer ' + key;
+    if (official) body.response_format = {type:'json_object'};
+    if (openai && preset) body.reasoning_effort = 'none';
   }
-  headers.Authorization = 'Bearer ' + key;
-  // 第三方兼容服务可能只支持常规参数，厂商特有选项仅传给官方地址。
-  if (official && provider === 'openai') {
-    body = {model, messages, max_completion_tokens:1024, store:false};
-    if (model === providers.openai.model) body.reasoning_effort = 'none';
-  }
-  if (official && provider === 'deepseek') body.thinking = {type:'disabled'};
-  if (official) body.response_format = {type:'json_object'};
-  return {url:baseURL + '/chat/completions', headers, body};
+  if (official && (provider === 'deepseek' || (anthropic && preset))) body.thinking = {type:'disabled'};
+  return {url:baseURL + (anthropic ? '/messages' : '/chat/completions'), headers, body};
 }
 
 async function reply(response, provider) {
@@ -82,6 +78,14 @@ async function reply(response, provider) {
   return content;
 }
 
+// SSH 和 AI 共用系统凭据能力检测，完全分离会话、文件和解密路径。
+async function encryptionReady(store) {
+  try {
+    return await store.isAsyncEncryptionAvailable() &&
+      (process.platform !== 'linux' || !['basic_text','unknown'].includes(store.getSelectedStorageBackend()));
+  } catch { return false; }
+}
+
 function createAIClient({filename, atomicWrite, safeStorage, fetch = (...args) => globalThis.fetch(...args)}) {
   let session = null, revision = 0;
   function stored() {
@@ -97,10 +101,6 @@ function createAIClient({filename, atomicWrite, safeStorage, fetch = (...args) =
     const {provider, baseURL, model, encrypted} = stored();
     const storage = session ? 'session' : encrypted ? 'device' : 'none';
     return {provider, baseURL, model, hasKey:storage !== 'none', storage, providers:structuredClone(providers)};
-  }
-  async function secure() {
-    return await safeStorage.isAsyncEncryptionAvailable() &&
-      (process.platform !== 'linux' || !['basic_text','unknown'].includes(safeStorage.getSelectedStorageBackend()));
   }
   async function clear() {
     ++revision;
@@ -122,7 +122,7 @@ function createAIClient({filename, atomicWrite, safeStorage, fetch = (...args) =
     let encrypted;
     try {
       // 将目标和密钥一起加密，避免有人改写配置中的接口地址后带走原密钥。
-      if (await secure()) encrypted = (await safeStorage.encryptStringAsync(JSON.stringify({...options, apiKey}))).toString('base64');
+      if (await encryptionReady(safeStorage)) encrypted = (await safeStorage.encryptStringAsync(JSON.stringify({...options, apiKey}))).toString('base64');
     } catch { /* 无法安全存储时只在本次运行中使用。 */ }
     if (id !== revision) throw new ClientError('AI 设置已更改。');
     try {
@@ -136,7 +136,7 @@ function createAIClient({filename, atomicWrite, safeStorage, fetch = (...args) =
     if (record === session) return record.apiKey;
     if (!record.encrypted) throw new ClientError('请先为选模板设置 API Key。');
     try {
-      if (await secure()) {
+      if (await encryptionReady(safeStorage)) {
         const {result} = await safeStorage.decryptStringAsync(Buffer.from(record.encrypted, 'base64'));
         const saved = JSON.parse(result);
         if (saved.provider === record.provider && saved.baseURL === record.baseURL && saved.model === record.model && saved.apiKey)
@@ -168,4 +168,4 @@ function createAIClient({filename, atomicWrite, safeStorage, fetch = (...args) =
   return {config, save, clear, complete};
 }
 
-module.exports = {createAIClient};
+module.exports = {createAIClient, encryptionReady};

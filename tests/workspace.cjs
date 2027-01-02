@@ -196,7 +196,7 @@ async function importTest({app, page, ready, call, dir, root, site}) {
   await page.reload();
   await ready();
   assert.deepEqual((await call('loadContent')).content,active);
-  assert.deepEqual(fs.readFileSync(path.join(site,'main.js')),fs.readFileSync(path.join(appDir,'site/main.js')));
+  assert.deepEqual(fs.readFileSync(path.join(site,'main.js')),exe ? require('../app/scripts/release').compile('site/main.js') : fs.readFileSync(path.join(appDir,'site/main.js')));
   assert.ok((await call('listBackups')).backups.some(b => b.name === snapshot.name));
   const recovered = (await call('restoreBackup', snapshot.name)).content;
   assert.equal(recovered.site.name,'我的图文草稿');

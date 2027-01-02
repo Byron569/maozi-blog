@@ -15,42 +15,8 @@
 <body>
   <div class="app">
     <aside class="sidebar">
-      <div class="brand">
-        <img src="mark.svg" width="35" height="35" alt="">
-        <strong>页屿</strong><span>Yeyu</span>
-      </div>
-      <nav class="tabs" role="tablist" aria-label="编辑栏目" aria-orientation="vertical">
-        <span class="tab-group" aria-hidden="true">网站设计</span>
-        <button class="tab" type="button" role="tab" data-tab="design" aria-selected="true" aria-controls="panel-design" id="tab-design" disabled>
-          <span class="tab-label">外观与布局</span>
-        </button>
-        <button class="tab" type="button" role="tab" data-tab="hero" aria-selected="false" aria-controls="panel-hero" id="tab-hero" disabled>
-          <span class="tab-label">首页首屏</span>
-        </button>
-        <span class="tab-group" aria-hidden="true">内容管理</span>
-        <button class="tab" type="button" role="tab" data-tab="works" aria-selected="false" aria-controls="panel-works" id="tab-works" disabled>
-          <span class="tab-label">作品集</span>
-        </button>
-        <button class="tab" type="button" role="tab" data-tab="frames" aria-selected="false" aria-controls="panel-frames" id="tab-frames" disabled>
-          <span class="tab-label">印相墙</span>
-        </button>
-        <button class="tab" type="button" role="tab" data-tab="about" aria-selected="false" aria-controls="panel-about" id="tab-about" disabled>
-          <span class="tab-label">关于我</span>
-        </button>
-        <button class="tab" type="button" role="tab" data-tab="notes" aria-selected="false" aria-controls="panel-notes" id="tab-notes" disabled>
-          <span class="tab-label">博客手记</span>
-        </button>
-        <span class="tab-group" aria-hidden="true">站点管理</span>
-        <button class="tab" type="button" role="tab" data-tab="site" aria-selected="false" aria-controls="panel-site" id="tab-site" disabled>
-          <span class="tab-label">站点与联系</span>
-        </button>
-        <button class="tab" type="button" role="tab" data-tab="deploy" aria-selected="false" aria-controls="panel-deploy" id="tab-deploy" disabled>
-          <span class="tab-label">发布部署</span>
-        </button>
-        <button class="tab" type="button" role="tab" data-tab="history" aria-selected="false" aria-controls="panel-history" id="tab-history" disabled>
-          <span class="tab-label">备份与回滚</span>
-        </button>
-      </nav>
+      <div class="brand"><img src="mark.svg" width="35" height="35" alt=""> <strong>页屿</strong><span>Yeyu</span></div>
+      <nav class="tabs" role="tablist" aria-label="编辑栏目" aria-orientation="vertical"></nav>
 
       <div class="sidebar-foot">
         <div class="sidebar-sea" aria-hidden="true"></div>
@@ -159,20 +125,14 @@
                   <button type="button" id="expand-canvas" data-icon="expand" aria-pressed="false" class="icon-btn" title="放大画布" aria-label="放大画布"></button>
                 </div>
               </div>
-              <div id="stage">
-                <div id="preview-box"><iframe title="博客实时预览" id="live-site"></iframe></div>
-                <p id="preview-status" role="status">正在准备预览…</p>
-              </div>
+              <div id="stage"><div id="preview-box"><iframe title="博客实时预览" id="live-site"></iframe></div> <p id="preview-status" role="status">正在准备预览…</p></div>
               <div class="canvas-footer"><span id="canvas-tip"></span><span id="canvas-size"></span></div>
             </div>
           </section>
           <section id="panel-role" class="panel" role="tabpanel" data-panel="role" hidden></section>
           <!-- ============ 首页首屏 ============ -->
           <section class="panel" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero" hidden>
-            <div class="panel-intro">
-              <h2>封面和开场白</h2>
-              <p>这里可以更换封面和标题。按钮、装饰小字和跳转位置可以在「外观与布局」中修改。</p>
-            </div>
+            <div class="panel-intro"><h2>封面和开场白</h2> <p>这里可以更换封面和标题。按钮、装饰小字和跳转位置可以在「外观与布局」中修改。</p></div>
             <div class="card">
               <h3 class="section-title">首屏图片</h3>
               <div id="cover-mode-field" class="field" hidden>
@@ -184,78 +144,18 @@
               </div>
               <div id="hero-image-slot" class="slots slots--single"></div>
             </div>
-            <div class="card">
-              <h3 class="section-title">首屏文字</h3>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="hero-kicker">顶部眉标</label>
-                  <input id="hero-kicker" type="text" data-path="hero.kicker" maxlength="80" autocomplete="off">
-                  <p class="hint">用一行小字标明主题、年份或学期。</p>
-                </div>
-                <div class="field">
-                  <label for="hero-role">人物身份行</label>
-                  <input id="hero-role" type="text" data-path="hero.role" maxlength="80" autocomplete="off">
-                  <p class="hint">例如「平面设计师，现居杭州」或「建筑学专业 · 大三」。</p>
-                </div>
-                <div class="field">
-                  <label for="hero-title-en">标题一</label>
-                  <input id="hero-title-en" type="text" data-path="hero.titleEn" maxlength="80" autocomplete="off">
-                  <p class="hint">中英文均可，两行标题至少保留一行。</p>
-                </div>
-                <div class="field">
-                  <label for="hero-title-cn">标题二</label>
-                  <input id="hero-title-cn" type="text" data-path="hero.titleCn" maxlength="40" autocomplete="off">
-                  <p class="hint">根据模板需要，一行或两行都可以。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="hero-lede">简介文字</label>
-                  <textarea id="hero-lede" data-path="hero.lede" maxlength="400" rows="3"></textarea>
-                  <p class="hint">用两三句话介绍自己，建议 40 到 110 字。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="hero-topright">右上角分类小字（可留空）</label>
-                  <input id="hero-topright" type="text" data-path="hero.topRight" maxlength="120" autocomplete="off">
-                  <p class="hint">只在电脑大屏上显示的小字，例如「EDITORIAL · DOCUMENTARY · PORTRAIT」。</p>
-                </div>
-              </div>
-            </div>
+            <div class="card"><h3 class="section-title">首屏文字</h3> <div class="form-grid" data-form="hero"></div></div>
             <div class="card" id="profile-extra" hidden></div>
           </section>
 
           <!-- ============ 作品集 ============ -->
-          <section class="panel" id="panel-works" data-panel="works" role="tabpanel" aria-labelledby="tab-works" hidden>
-            <div class="split">
-              <aside class="list-col" aria-label="作品列表">
-                <div class="list-head">
-                  <h2>作品 <span id="works-count" class="count" aria-live="polite"></span></h2>
-                  <button class="btn btn-small btn-primary" type="button" id="btn-add-work">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建作品
-                  </button>
-                </div>
-                <div class="collection-search">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
-                  <input type="search" id="works-search" placeholder="搜索作品" aria-label="搜索作品标题、分类或内容" autocomplete="off">
-                  <select id="works-filter" aria-label="按可见范围筛选作品">
-                    <option value="">全部</option>
-                    <option value="draft">草稿</option>
-                    <option value="public">公开</option>
-                  </select>
-                </div>
-                <div id="works-list-admin" class="item-list"></div>
-              </aside>
-              <section id="work-editor" class="editor-col" aria-label="编辑当前作品"></section>
-              <p id="work-filter-hint" class="editor-col hint" hidden>请从列表选择作品，或点「新建作品」开始写草稿。</p>
-            </div>
-          </section>
+          <section class="panel" id="panel-works" data-panel="works" role="tabpanel" aria-labelledby="tab-works" hidden></section>
 
           <!-- ============ 印相墙 ============ -->
           <section class="panel" id="panel-frames" data-panel="frames" role="tabpanel" aria-labelledby="tab-frames" hidden>
-            <div class="panel-intro">
-              <h2>整理照片</h2>
-              <p>按顺序展示照片或插画，最多 60 格。访客点开图片后，可以放大查看并左右翻页。</p>
-            </div>
+            <div class="panel-intro"><h2>整理照片</h2> <p>按顺序展示照片或插画，最多 60 格。访客点开图片后，可以放大查看并左右翻页。</p></div>
             <div class="frames-toolbar">
-              <button class="btn btn-primary btn-small" type="button" id="btn-add-frame">＋ 新增印相</button>
+              <button class="btn btn-primary btn-small" type="button" id="btn-add-frame" data-action="add-frame">＋ 新增印相</button>
               <span class="count" id="frames-count"></span>
               <div class="frames-pager" id="frames-pager" hidden>
                 <button class="btn btn-small" type="button" id="frames-prev">上一页</button>
@@ -268,151 +168,24 @@
 
           <!-- ============ 关于我 ============ -->
           <section class="panel" id="panel-about" data-panel="about" role="tabpanel" aria-labelledby="tab-about" hidden>
-            <div class="panel-intro">
-              <h2>介绍自己</h2>
-              <p>配上肖像，写几句自我介绍。多行标题的最后一行会按模板样式突出显示。</p>
-            </div>
-            <div class="card">
-              <h3 class="section-title">肖像</h3>
-              <div id="about-image-slot" class="slots slots--single"></div>
-            </div>
-            <div class="card">
-              <h3 class="section-title">文字</h3>
-              <div class="form-grid">
-                <div class="field field--wide">
-                  <label for="about-title">标题</label>
-                  <textarea id="about-title" data-path="about.title" maxlength="300" rows="3"></textarea>
-                  <p class="hint">每行一段。第一行写「镜头之外，」，第二行写「我是林川。」。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="about-lead">导语</label>
-                  <textarea id="about-lead" data-path="about.lead" maxlength="400" rows="2"></textarea>
-                  <p class="hint">标题下方的一小段加粗导语，建议 1–2 句。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="about-body">正文</label>
-                  <textarea id="about-body" data-path="about.body" maxlength="3000" rows="8"></textarea>
-                  <p class="hint">空一行表示分段。建议 3–4 段，每段 2–4 句。</p>
-                </div>
-                <div class="field">
-                  <label for="about-signature">中文签名</label>
-                  <input id="about-signature" type="text" data-path="about.signature" maxlength="40" autocomplete="off">
-                  <p class="hint">显示为手写体签名，例如「林川」。</p>
-                </div>
-                <div class="field">
-                  <label for="about-signature-en">英文签名</label>
-                  <input id="about-signature-en" type="text" data-path="about.signatureEn" maxlength="60" autocomplete="off">
-                  <p class="hint">手写签名旁边的小字，例如「— Lin Chuan」。</p>
-                </div>
-              </div>
-            </div>
+            <div class="panel-intro"><h2>介绍自己</h2> <p>配上肖像，写几句自我介绍。多行标题的最后一行会按模板样式突出显示。</p></div>
+            <div class="card"><h3 class="section-title">肖像</h3> <div id="about-image-slot" class="slots slots--single"></div></div>
+            <div class="card"><h3 class="section-title">文字</h3> <div class="form-grid" data-form="about"></div></div>
           </section>
 
           <!-- ============ 博客手记 ============ -->
-          <section class="panel" id="panel-notes" data-panel="notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
-            <div class="split">
-              <aside class="list-col" aria-label="文章列表">
-                <div class="list-head">
-                  <h2>文章 <span id="notes-count" class="count" aria-live="polite"></span></h2>
-                  <button class="btn btn-small btn-primary" type="button" id="btn-add-note">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4l4 4M4 20l4.5-1L21 6.5 17.5 3 5 15.5 4 20ZM13 20h7"/></svg>写文章
-                  </button>
-                </div>
-                <div class="collection-search">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
-                  <input type="search" id="notes-search" placeholder="搜索文章" aria-label="搜索文章标题、分类或内容" autocomplete="off">
-                  <select id="notes-filter" aria-label="按可见范围筛选文章">
-                    <option value="">全部</option>
-                    <option value="draft">草稿</option>
-                    <option value="public">公开</option>
-                  </select>
-                </div>
-                <div id="notes-list-admin" class="item-list"></div>
-              </aside>
-              <section id="note-editor" class="editor-col" aria-label="编辑当前文章"></section>
-              <p id="note-filter-hint" class="editor-col hint" hidden>请从列表选择文章，或点「写文章」开始写草稿。</p>
-            </div>
-          </section>
+          <section class="panel" id="panel-notes" data-panel="notes" role="tabpanel" aria-labelledby="tab-notes" hidden></section>
 
           <!-- ============ 站点与联系 ============ -->
           <section class="panel" id="panel-site" data-panel="site" role="tabpanel" aria-labelledby="tab-site" hidden>
-            <div class="panel-intro">
-              <h2>博客名片</h2>
-              <p>网站名称、搜索标题、联系邮箱、微信、档期文案等。邮箱与微信会直接显示在首页的联系区域。</p>
-            </div>
-            <div class="card">
-              <h3 class="section-title">站点信息</h3>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="site-name">站点名称 / 中文名</label>
-                  <input id="site-name" type="text" data-path="site.name" maxlength="30" autocomplete="off">
-                  <p class="hint">显示在页眉品牌、关于我和页脚等位置，例如「林川」。</p>
-                </div>
-                <div class="field">
-                  <label for="site-brand-en">品牌小字（可留空）</label>
-                  <input id="site-brand-en" type="text" data-path="site.brandEn" maxlength="60" autocomplete="off">
-                  <p class="hint">例如「LIN STUDIO」。部分版式只在页脚显示。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="site-tagline">标语</label>
-                  <input id="site-tagline" type="text" data-path="site.tagline" maxlength="80" autocomplete="off">
-                  <p class="hint">显示在页脚等位置，例如「在光与暗之间」。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="site-seo-title">浏览器标题 / 搜索标题（SEO 标题）</label>
-                  <input id="site-seo-title" type="text" data-path="site.seoTitle" maxlength="120" autocomplete="off">
-                  <p class="hint">显示在浏览器标签页和搜索结果里，例如「林川的开发笔记」。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="site-seo-description">搜索描述（SEO 描述）</label>
-                  <textarea id="site-seo-description" data-path="site.seoDescription" maxlength="300" rows="3"></textarea>
-                  <p class="hint">搜索引擎结果中标题下方的一段简介，建议 60–120 字。</p>
-                </div>
-                <div class="field">
-                  <label for="site-copyright">版权署名</label>
-                  <input id="site-copyright" type="text" data-path="site.copyright" maxlength="60" autocomplete="off">
-                  <p class="hint">显示在页脚的版权行，例如「林川摄影」。</p>
-                </div>
-                <div class="field">
-                  <label for="site-booking">档期 / 接单状态</label>
-                  <input id="site-booking" type="text" data-path="site.booking" maxlength="120" autocomplete="off">
-                  <p class="hint">显示在联系区域，例如「欢迎合作」或「正在寻找暑期实习」。</p>
-                </div>
-              </div>
-            </div>
-            <div class="card">
-              <h3 class="section-title">联系方式</h3>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="site-email">联系邮箱</label>
-                  <input id="site-email" type="email" data-path="site.email" maxlength="120" autocomplete="off" spellcheck="false">
-                  <p class="hint">访客可复制地址或生成邮件草稿。留空会同时隐藏邮箱和表单。</p>
-                </div>
-                <div class="field">
-                  <label for="site-wechat">社交账号</label>
-                  <input id="site-wechat" type="text" data-path="site.wechat" maxlength="60" autocomplete="off">
-                  <p class="hint">可在「外观与布局 → 文字 → 联系方式」里把微信改成其他平台，访客可复制账号。</p>
-                </div>
-                <div class="field">
-                  <label for="site-city">所在城市</label>
-                  <input id="site-city" type="text" data-path="site.city" maxlength="60" autocomplete="off">
-                  <p class="hint">例如「杭州 · 上海」，会显示在联系区域。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="site-contact-lede">联系区简介</label>
-                  <textarea id="site-contact-lede" data-path="contact.lede" maxlength="600" rows="4"></textarea>
-                  <p class="hint">用一两句话说明希望收到哪些来信。</p>
-                </div>
-              </div>
-            </div>
+            <div class="panel-intro"><h2>博客名片</h2> <p>网站名称、搜索标题、联系邮箱、微信、档期文案等。邮箱与微信会直接显示在首页的联系区域。</p></div>
+            <div class="card"><h3 class="section-title">站点信息</h3> <div class="form-grid" data-form="site"></div></div>
+            <div class="card"><h3 class="section-title">联系方式</h3> <div class="form-grid" data-form="contact"></div></div>
           </section>
 
           <!-- ============ 发布部署 ============ -->
           <section class="panel" id="panel-deploy" data-panel="deploy" role="tabpanel" aria-labelledby="tab-deploy" hidden>
-            <div class="panel-intro">
-              <h2>让朋友通过网址访问博客</h2>
-              <p>保存在本机的改动只有你能看到。发布前，请先用「浏览器预览」核对公开内容。</p>
-            </div>
+            <div class="panel-intro"><h2>让朋友通过网址访问博客</h2> <p>保存在本机的改动只有你能看到。发布前，请先用「浏览器预览」核对公开内容。</p></div>
             <div class="card publish-guide" id="simple-publish">
               <h3>没有服务器也可以上线</h3>
               <p class="card-note">用自己的账号登录静态托管平台。以 Cloudflare Pages 为例，按下面三步操作。</p>
@@ -434,21 +207,6 @@
               <h3 class="section-title">第一步 · 填写连接信息</h3>
               <p class="card-note">请向管理员获取连接信息和 SSH 主机指纹。首次连接时，核对弹窗中的指纹再选择信任。</p>
               <div class="form-grid cfg-grid">
-                <div class="field">
-                  <label for="cfg-host">服务器地址 <span class="req">*</span></label>
-                  <input id="cfg-host" type="text" data-cfg="host" maxlength="260" autocomplete="off" spellcheck="false" placeholder="例如 203.0.113.10 或 blog.example.com">
-                  <p class="hint">服务器的 IP 地址或域名。</p>
-                </div>
-                <div class="field">
-                  <label for="cfg-port">SSH 端口</label>
-                  <input id="cfg-port" type="text" inputmode="numeric" data-cfg="port" maxlength="5" autocomplete="off" placeholder="22">
-                  <p class="hint">默认为 22，除非服务商特别告知其他端口。</p>
-                </div>
-                <div class="field">
-                  <label for="cfg-username">SSH 用户名 <span class="req">*</span></label>
-                  <input id="cfg-username" type="text" data-cfg="username" maxlength="64" autocomplete="off" spellcheck="false" placeholder="例如 root 或 deploy">
-                  <p class="hint">用于登录服务器的账号，不是网站后台账号。</p>
-                </div>
                 <div class="field">
                   <label for="cfg-auth">登录方式</label>
                   <select id="cfg-auth" data-cfg="authMethod">
@@ -476,16 +234,6 @@
                   <p class="hint" id="cfg-passphrase-hint">如果生成密钥时设置了口令，请填写在这里；没有设置就留空。</p>
                 </div>
 
-                <div class="field field--wide">
-                  <label for="cfg-remote-dir">服务器上的网站目录 <span class="req">*</span></label>
-                  <input id="cfg-remote-dir" type="text" data-cfg="remoteDir" maxlength="300" autocomplete="off" spellcheck="false" placeholder="/var/www/yeyu-blog">
-                  <p class="hint">服务器上用来存放网站的文件夹。默认是 <code>/var/www/yeyu-blog</code>。这个目录里会自动生成 <code>releases</code> 和 <code>current</code>，请不要提前把 <code>current</code> 建成普通文件夹。</p>
-                </div>
-                <div class="field field--wide">
-                  <label for="cfg-site-url">网站访问地址（可留空）</label>
-                  <input id="cfg-site-url" type="text" data-cfg="siteUrl" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://blog.example.com">
-                  <p class="hint">填好后，发布成功时软件会显示「打开网站」按钮。请以 http:// 或 https:// 开头。</p>
-                </div>
               </div>
               <div class="cfg-actions">
                 <button class="btn btn-primary" type="button" id="btn-save-config">保存服务器设置</button>
@@ -498,10 +246,7 @@
             <div class="card">
               <h3 class="section-title">第二步 · 测试连接</h3>
               <p class="card-note">软件会检查 SSH 登录、命令执行、目录写入与版本链接，并在服务器上创建网站目录和 releases 子目录。全部通过后即可发布。修改连接信息后需重新测试。</p>
-              <div class="test-row">
-                <button class="btn" type="button" id="btn-test">测试连接</button>
-                <span id="test-result" class="inline-status" role="status"></span>
-              </div>
+              <div class="test-row"><button class="btn" type="button" id="btn-test">测试连接</button> <span id="test-result" class="inline-status" role="status"></span></div>
               <ul id="test-checks" class="check-list" aria-label="测试连接检查项" hidden></ul>
             </div>
 
@@ -517,10 +262,7 @@
                 <p id="deploy-stage" class="deploy-stage" aria-live="polite"></p>
               </div>
               <div id="deploy-result" class="deploy-result" hidden></div>
-              <details class="log-details">
-                <summary>发布记录</summary>
-                <pre id="deploy-log" class="deploy-log">还没有发布记录。</pre>
-              </details>
+              <details class="log-details"><summary>发布记录</summary> <pre id="deploy-log" class="deploy-log">还没有发布记录。</pre></details>
             </section>
 
             <div class="card help-card">
@@ -537,10 +279,7 @@
 
           <!-- ============ 备份与回滚 ============ -->
           <section class="panel" id="panel-history" data-panel="history" role="tabpanel" aria-labelledby="tab-history" hidden>
-            <div class="panel-intro">
-              <h2>保存副本，找回旧稿</h2>
-              <p>本地恢复和线上回滚相互独立，操作前都会请你确认。</p>
-            </div>
+            <div class="panel-intro"><h2>保存副本，找回旧稿</h2> <p>本地恢复和线上回滚相互独立，操作前都会请你确认。</p></div>
 
             <div class="card publish-guide" id="project-guide">
               <h3>把博客带到另一台电脑</h3>
@@ -593,22 +332,10 @@
       <h2 id="start-title">创建自己的博客</h2>
       <p class="card-note" id="start-style"></p>
       <div class="form-grid">
-        <div class="field">
-          <label for="start-name">你的名字或昵称</label>
-          <input type="text" id="start-name" maxlength="30" placeholder="例如 小林" required autofocus>
-        </div>
-        <div class="field">
-          <label for="start-kind">先开启哪个栏目</label>
-          <select id="start-kind"></select>
-        </div>
-        <div class="field field--wide">
-          <label for="start-title-text">首页标题</label>
-          <input type="text" id="start-title-text" maxlength="40" placeholder="留空时使用你的名字或昵称">
-        </div>
-        <div class="field field--wide">
-          <label for="start-bio">一句话介绍</label>
-          <textarea id="start-bio" rows="2" maxlength="260" placeholder="介绍一下自己，或说说你打算在这里分享什么。"></textarea>
-        </div>
+        <div class="field"><label for="start-name">你的名字或昵称</label> <input type="text" id="start-name" maxlength="30" placeholder="例如 小林" required autofocus></div>
+        <div class="field"><label for="start-kind">先开启哪个栏目</label> <select id="start-kind"></select></div>
+        <div class="field field--wide"><label for="start-title-text">首页标题</label> <input type="text" id="start-title-text" maxlength="40" placeholder="留空时使用你的名字或昵称"></div>
+        <div class="field field--wide"><label for="start-bio">一句话介绍</label> <textarea id="start-bio" rows="2" maxlength="260" placeholder="介绍一下自己，或说说你打算在这里分享什么。"></textarea></div>
       </div>
       <details id="first-note">
         <summary>顺便写下第一篇文章（可选）</summary>
@@ -639,13 +366,8 @@
       <h2 id="crop-title">裁剪图片</h2>
       <p id="crop-where" class="crop-where"></p>
       <p id="crop-size" class="crop-size"></p>
-      <div class="crop-view">
-        <canvas id="crop-canvas" tabindex="0" aria-label="裁剪预览：拖动图片调整位置；聚焦后可用方向键移动"></canvas>
-      </div>
-      <label class="crop-guide-toggle" id="crop-guide-toggle" hidden>
-        <input type="checkbox" id="crop-show-guide" checked>
-        显示「电脑端标题文字区域」参考（仅首屏，不会导出到图片）
-      </label>
+      <div class="crop-view"><canvas id="crop-canvas" tabindex="0" aria-label="裁剪预览：拖动图片调整位置；聚焦后可用方向键移动"></canvas></div>
+      <label class="crop-guide-toggle" id="crop-guide-toggle" hidden><input type="checkbox" id="crop-show-guide" checked> 显示「电脑端标题文字区域」参考（仅首屏，不会导出到图片）</label>
       <p id="crop-warning" class="crop-warning" hidden></p>
       <div class="crop-tools">
         <label for="crop-zoom">缩放</label>
@@ -657,10 +379,7 @@
       <p class="crop-help">按住图片拖动，把想保留的部分放进框里。缩放最小为「刚好填满」，不能缩小到露出空白。白色细框内就是最终导出的画面。</p>
       <p id="crop-source" class="crop-source"></p>
       <p id="crop-error" class="crop-error" role="alert" hidden></p>
-      <div class="crop-actions">
-        <button class="btn" type="button" id="crop-cancel">取消</button>
-        <button class="btn btn-primary" type="button" id="crop-confirm">裁剪并保存</button>
-      </div>
+      <div class="crop-actions"><button class="btn" type="button" id="crop-cancel">取消</button> <button class="btn btn-primary" type="button" id="crop-confirm">裁剪并保存</button></div>
     </div>
   </dialog>
 
@@ -669,10 +388,7 @@
     <div class="modal-body">
       <h2 id="confirm-title">请确认</h2>
       <p id="confirm-message" class="confirm-message"></p>
-      <div class="modal-actions">
-        <button class="btn" type="button" id="confirm-cancel">取消</button>
-        <button class="btn btn-primary" type="button" id="confirm-ok">确定</button>
-      </div>
+      <div class="modal-actions"><button class="btn" type="button" id="confirm-cancel">取消</button> <button class="btn btn-primary" type="button" id="confirm-ok">确定</button></div>
     </div>
   </dialog>
 

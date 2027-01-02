@@ -1,13 +1,4 @@
-/* 页屿 · SSH 发布模块
- *
- * 发布模型（上传与线上目录隔离，切换时从同一文件系统原子替换符号链接）：
- *   远端目录 B = remoteDir
- *   B/releases/<YYYYMMDD-HHmmss>/   本次上传的完整站点
- *   B/current -> releases/<...>     只有全部上传完成并 chmod 后才切换
- *   保留最近 5 个版本
- *
- * 该模块只依赖 Node.js 与 ssh2，可被主进程和测试脚本直接引用。
- */
+/* 上传到同一文件系统的独立目录。校验后再原子切换 current → releases/<版本号>，保留最近 5 个版本。 */
 'use strict';
 
 const fs = require('fs');
@@ -27,70 +18,35 @@ class DeployError extends Error {
   }
 }
 
-/* ---------------- 配置校验 ---------------- */
-
 function normalizeConfig(input) {
   const cfg = input && typeof input === 'object' ? input : {};
-  const host = String(cfg.host ?? '').trim();
-  const username = String(cfg.username ?? '').trim();
-  const authMethod = cfg.authMethod === 'key' ? 'key' : 'password';
-  const port = Number(cfg.port === '' || cfg.port == null ? 22 : cfg.port);
-  let remoteDir = String(cfg.remoteDir ?? '').trim();
-  const siteUrl = String(cfg.siteUrl ?? '').trim();
-
-  if (!host) throw new DeployError('请填写服务器地址（IP 或域名）。', 'validate');
-  if (host.length > 253 || /[\s\u0000-\u001f\u007f]/.test(host)) {
-    throw new DeployError('服务器地址格式不正确，请不要包含空格或换行。', 'validate');
-  }
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new DeployError('端口号应为 1–65535 的整数（SSH 默认是 22）。', 'validate');
-  }
-  if (!username) throw new DeployError('请填写 SSH 用户名。', 'validate');
-  if (username.length > 64 || /[\s\u0000-\u001f\u007f]/.test(username)) {
-    throw new DeployError('SSH 用户名格式不正确，请不要包含空格或换行。', 'validate');
-  }
-
-  if (authMethod === 'password') {
-    if (typeof cfg.password !== 'string' || cfg.password === '') {
-      throw new DeployError('请填写服务器 SSH 密码，或改用私钥登录。', 'validate');
-    }
-  } else {
-    if (typeof cfg.privateKeyPath !== 'string' || !cfg.privateKeyPath.trim()) {
-      throw new DeployError('请选择 SSH 私钥文件（例如 id_ed25519），或改用密码登录。', 'validate');
-    }
-  }
-
-  if (!remoteDir) remoteDir = '/var/www/yeyu-blog';
-  if (!remoteDir.startsWith('/')) {
-    throw new DeployError('服务器上的网站目录必须是绝对路径，例如 /var/www/yeyu-blog。', 'validate');
-  }
-  if (/[\u0000-\u001f\u007f]/.test(remoteDir)) {
-    throw new DeployError('服务器上的网站目录不能包含换行或控制字符。', 'validate');
-  }
-  if (remoteDir.length > 300) throw new DeployError('服务器上的网站目录过长，请缩短一些。', 'validate');
-  // 规范化：合并重复斜杠、去掉尾部斜杠
-  remoteDir = remoteDir.replace(/\/+/g, '/').replace(/\/+$/, '');
-  if (remoteDir === '') {
-    throw new DeployError('不能直接发布到服务器根目录，请使用例如 /var/www/yeyu-blog 这样的目录。', 'validate');
-  }
-  const segments = remoteDir.split('/').filter(Boolean);
-  if (segments.some((s) => s === '.' || s === '..')) {
-    throw new DeployError('服务器上的网站目录不能包含 . 或 .. 这样的相对路径。', 'validate');
-  }
-  // 目录统一通过 quote 传给终端，另外排除容易误输入的特殊字符。
-  if (/['"`\\]/.test(remoteDir)) {
-    throw new DeployError('服务器上的网站目录请不要包含引号、反引号或反斜杠。', 'validate');
-  }
-  if (siteUrl && (!/^https?:\/\/[^\s]+$/i.test(siteUrl) || !URL.canParse(siteUrl))) {
-    throw new DeployError('网站地址应以 http:// 或 https:// 开头，例如 https://blog.example.com；不需要可以留空。', 'validate');
-  }
-
+  const text = key => String(cfg[key] ?? '').trim();
+  const host = text('host'), username = text('username'), siteUrl = text('siteUrl');
+  const port = Number(cfg.port === '' ? 22 : cfg.port ?? 22);
+  const keyed = cfg.authMethod === 'key', remote = text('remoteDir') || '/var/www/yeyu-blog';
+  const invalid = message => { throw new DeployError(message, 'validate'); };
+  const badName = (value, limit) => value.length > limit || /[\s\u0000-\u001f\u007f]/.test(value);
+  if (!host) invalid('请填写服务器地址（IP 或域名）。');
+  if (badName(host,253)) invalid('服务器地址格式不正确，请不要包含空格或换行。');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) invalid('端口号应为 1–65535 的整数（SSH 默认是 22）。');
+  if (!username) invalid('请填写 SSH 用户名。');
+  if (badName(username,64)) invalid('SSH 用户名格式不正确，请不要包含空格或换行。');
+  if (!keyed && (typeof cfg.password !== 'string' || !cfg.password)) invalid('请填写服务器 SSH 密码，或改用私钥登录。');
+  if (keyed && (typeof cfg.privateKeyPath !== 'string' || !cfg.privateKeyPath.trim()))
+    invalid('请选择 SSH 私钥文件（例如 id_ed25519），或改用密码登录。');
+  if (!remote.startsWith('/')) invalid('服务器上的网站目录必须是绝对路径，例如 /var/www/yeyu-blog。');
+  if (/[\u0000-\u001f\u007f]/.test(remote)) invalid('服务器上的网站目录不能包含换行或控制字符。');
+  if (remote.length > 300) invalid('服务器上的网站目录过长，请缩短一些。');
+  const segments = remote.split('/').filter(Boolean);
+  if (!segments.length) invalid('不能直接发布到服务器根目录，请使用例如 /var/www/yeyu-blog 这样的目录。');
+  if (segments.some(s => s === '.' || s === '..')) invalid('服务器上的网站目录不能包含 . 或 .. 这样的相对路径。');
+  if (/['"`\\]/.test(remote)) invalid('服务器上的网站目录请不要包含引号、反引号或反斜杠。');
+  if (siteUrl && (!/^https?:\/\/[^\s]+$/i.test(siteUrl) || !URL.canParse(siteUrl)))
+    invalid('网站地址应以 http:// 或 https:// 开头，例如 https://blog.example.com；不需要可以留空。');
   return {
-    host, port, username, authMethod, remoteDir, siteUrl,
-    password: authMethod === 'password' ? cfg.password : '',
-    privateKeyPath: authMethod === 'key' ? cfg.privateKeyPath : '',
-    passphrase: authMethod === 'key' && typeof cfg.passphrase === 'string' ? cfg.passphrase : '',
-    verifyHost: cfg.verifyHost,
+    host, port, username, siteUrl, verifyHost:cfg.verifyHost, remoteDir:'/' + segments.join('/'),
+    authMethod:keyed ? 'key' : 'password', privateKeyPath:keyed ? cfg.privateKeyPath : '',
+    password:keyed ? '' : cfg.password, passphrase:keyed && typeof cfg.passphrase === 'string' ? cfg.passphrase : '',
   };
 }
 
@@ -110,55 +66,28 @@ function readPrivateKey(cfg) {
   return key;
 }
 
-/* ---------------- 友好错误 ---------------- */
-
-function friendlyError(error, cfg) {
-  const msg = String((error && error.message) || error || '');
-  const level = error && error.level;
-  const code = error && error.code;
-
-  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(msg)) {
-    return `找不到服务器“${cfg.host}”，请检查服务器地址是否填写正确、电脑是否已联网。`;
+function friendlyError(error, {host, port, authMethod} = {}) {
+  const msg = String(error?.message || error || '');
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(msg)) return `找不到服务器“${host}”，请检查服务器地址是否填写正确、电脑是否已联网。`;
+  if (/ECONNREFUSED/i.test(msg)) return `服务器拒绝了连接：请确认服务器地址和端口（当前 ${port}）正确，并且服务器已开启 SSH 服务。`;
+  if (/EHOSTUNREACH|ENETUNREACH/i.test(msg)) return '无法访问服务器网络，请确认电脑已联网、服务器地址正确。';
+  if (/Timed out while waiting for handshake|Handshake failed|ETIMEDOUT|timeout/i.test(msg))
+    return `连接服务器超时：请检查服务器地址、端口（当前 ${port}）以及防火墙是否放行 SSH。`;
+  const passphrase = /Encrypted private key|Passphrase|bad decrypt/i.test(msg);
+  const key = /privateKey/i.test(msg);
+  if (passphrase || key || error?.level === 'client-authentication' || /authentication methods failed|client-authentication|Cannot parse/i.test(msg)) {
+    if (authMethod !== 'key') return '服务器拒绝了用户名或密码。请核对 SSH 用户名和密码（注意不是网站后台密码）。';
+    if (passphrase) return '私钥口令不正确，或私钥已加密但没有填写口令。请核对后重试。';
+    if (key) return '私钥文件格式不正确，或服务器不接受这个私钥。请确认选择了正确的私钥文件（如 id_ed25519），并已把公钥添加到服务器。';
+    return '私钥认证失败：请确认私钥正确、公钥已加入服务器 authorized_keys，且服务器允许该用户登录。';
   }
-  if (/ECONNREFUSED/i.test(msg)) {
-    return `服务器拒绝了连接：请确认服务器地址和端口（当前 ${cfg.port}）正确，并且服务器已开启 SSH 服务。`;
-  }
-  if (/EHOSTUNREACH|ENETUNREACH/i.test(msg)) {
-    return '无法访问服务器网络，请确认电脑已联网、服务器地址正确。';
-  }
-  if (/Timed out while waiting for handshake|Handshake failed|ETIMEDOUT|timeout/i.test(msg)) {
-    return `连接服务器超时：请检查服务器地址、端口（当前 ${cfg.port}）以及防火墙是否放行 SSH。`;
-  }
-  if (
-    /authentication methods failed|client-authentication|Cannot parse privateKey|Encrypted private key|bad decrypt|Passphrase|privateKey|Cannot parse/i.test(msg) ||
-    level === 'client-authentication'
-  ) {
-    if (cfg.authMethod === 'key') {
-      if (/Encrypted private key|Passphrase|bad decrypt/i.test(msg)) {
-        return '私钥口令不正确，或私钥已加密但没有填写口令。请核对后重试。';
-      }
-      if (/Cannot parse privateKey|privateKey/i.test(msg)) {
-        return '私钥文件格式不正确，或服务器不接受这个私钥。请确认选择了正确的私钥文件（如 id_ed25519），并已把公钥添加到服务器。';
-      }
-      return '私钥认证失败：请确认私钥正确、公钥已加入服务器 authorized_keys，且服务器允许该用户登录。';
-    }
-    return '服务器拒绝了用户名或密码。请核对 SSH 用户名和密码（注意不是网站后台密码）。';
-  }
-  if (/Host key verification|host key/i.test(msg)) {
-    return '服务器身份校验失败（主机密钥发生变化）。请确认连接的是自己的服务器。';
-  }
-  if (code === 'ECONNRESET' || /ECONNRESET/i.test(msg)) {
-    return '与服务器的连接被意外断开，请检查网络后重试。';
-  }
+  if (/host key/i.test(msg)) return '服务器身份校验失败（主机密钥发生变化）。请确认连接的是自己的服务器。';
+  if (error?.code === 'ECONNRESET' || /ECONNRESET/i.test(msg)) return '与服务器的连接被意外断开，请检查网络后重试。';
   return msg || '连接服务器时发生未知错误。';
 }
 
-/* ---------------- 连接与命令 ---------------- */
-
-function quote(value) {
-  // POSIX 单引号转义：' -> '\''
-  return "'" + String(value).replace(/'/g, "'\\''") + "'";
-}
+// POSIX 单引号转义，所有外部路径均以单个参数传入。
+const quote = value => "'" + String(value).replace(/'/g, "'\\''") + "'";
 
 // 桌面端在发送认证信息前确认主机指纹。回调支持异步原生对话框。
 function connect(cfg) {
@@ -173,47 +102,36 @@ function connect(cfg) {
     conn.on('error', fail);
     conn.once('close', () => fail(new Error('与服务器的连接已关闭。')));
     conn.once('ready', () => resolve(conn));
-    conn.on('keyboard-interactive', (_, __, ___, prompts, done) => {
-      done(prompts.length === 1 && !prompts[0].echo ? [cfg.password] : []);
-    });
+    conn.on('keyboard-interactive', (_, __, ___, prompts, done) =>
+      done(prompts.length === 1 && !prompts[0].echo ? [cfg.password] : []));
     const opts = {
       host, port, username, readyTimeout: verifyHost ? 90000 : 20000,
       tryKeyboard: cfg.authMethod === 'password', keepaliveInterval: 10000, keepaliveCountMax: 3,
     };
-    if (verifyHost) {
-      opts.hostVerifier = (key, done) => {
-        const fingerprint = 'SHA256:' + createHash('sha256').update(key).digest('base64').replace(/=+$/, '');
-        Promise.resolve().then(() => verifyHost({ host, port, fingerprint })).then(approved => {
-          if (approved !== true) verificationError = '未确认服务器身份，已取消连接。';
-          done(approved === true);
-        }, err => {
-          verificationError = err?.message || '无法校验服务器身份，已取消连接。';
-          done(false);
-        }).catch(fail);
-      };
-    }
+    if (verifyHost) opts.hostVerifier = (key, done) => {
+      const fingerprint = 'SHA256:' + createHash('sha256').update(key).digest('base64').replace(/=+$/, '');
+      Promise.resolve().then(() => verifyHost({host, port, fingerprint})).then(approved => {
+        if (approved !== true) verificationError = '未确认服务器身份，已取消连接。';
+        done(approved === true);
+      }, err => {
+        verificationError = err?.message || '无法校验服务器身份，已取消连接。';
+        done(false);
+      }).catch(fail);
+    };
     try {
       if (cfg.authMethod === 'key') {
         opts.privateKey = readPrivateKey(cfg);
         if (cfg.passphrase) opts.passphrase = cfg.passphrase;
-      } else {
-        opts.password = cfg.password;
-      }
+      } else opts.password = cfg.password;
       conn.connect(opts);
-    } catch (err) {
-      fail(err);
-    }
+    } catch (err) { fail(err); }
   });
 }
 
 async function withConnection(input, use) {
-  const cfg = normalizeConfig(input);
-  const conn = await connect(cfg);
-  try {
-    return await use(conn, cfg);
-  } finally {
-    conn.end();
-  }
+  const cfg = normalizeConfig(input), conn = await connect(cfg);
+  try { return await use(conn, cfg); }
+  finally { conn.end(); }
 }
 
 async function exec(conn, command) {
@@ -237,32 +155,21 @@ async function exec(conn, command) {
   });
 }
 
-/* ---------------- 本地文件枚举 ---------------- */
-
+// 只处理普通文件和真实子目录；保留 POSIX 相对路径供 ZIP、SFTP 共用。
 function listSiteFiles(siteDir) {
-  const root = path.resolve(siteDir);
-  const out = [];
-  function walk(dir) {
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      const abs = path.join(dir, entry.name);
-      const rel = path.relative(root, abs).split(path.sep).join('/');
-      if (entry.name.startsWith('.')) continue;
-      if (entry.name === 'Thumbs.db' || entry.name === 'desktop.ini') continue;
-      if (entry.name.endsWith('.tmp')) continue;
-      if (entry.isDirectory()) {
-        walk(abs);
-      } else if (entry.isFile()) {
-        out.push({ abs, rel, size: fs.statSync(abs).size });
-      }
+  const files = [], root = path.resolve(siteDir);
+  function walk(dir, prefix) {
+    for (const item of fs.readdirSync(dir, {withFileTypes:true})) {
+      if (/^\.|\.tmp$|^(?:Thumbs\.db|desktop\.ini)$/.test(item.name)) continue;
+      const abs = path.join(dir,item.name), rel = prefix + item.name;
+      if (item.isDirectory()) walk(abs, rel + '/');
+      else if (item.isFile()) files.push({abs, rel, size:fs.statSync(abs).size});
     }
   }
-  walk(root);
-  out.sort((a, b) => a.rel.localeCompare(b.rel, 'en'));
-  return out;
+  walk(root, '');
+  const {compare} = new Intl.Collator('en');
+  return files.sort((a,b) => compare(a.rel, b.rel));
 }
-
-/* ---------------- 时间戳与版本号 ---------------- */
 
 function stamp(date = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
@@ -310,25 +217,20 @@ async function inspectRemoteTarget(conn, B, test = false) {
   return { currentState, currentTarget, writable, error };
 }
 
+const check = (key, label, detail, ok = true) => ({key, label, detail, ok});
 function testConnection(input) {
-  return withConnection(input, async (conn, { host, port, username, remoteDir }) => {
-    const login = `${username}@${host}:${port}`;
-    const result = await exec(conn, 'printf MAOZI_OK');
-    if (result.code !== 0 || !result.stdout.includes('MAOZI_OK')) {
+  return withConnection(input, async (conn, {host, port, username, remoteDir}) => {
+    const login = `${username}@${host}:${port}`, result = await exec(conn, 'printf MAOZI_OK');
+    if (result.code !== 0 || !result.stdout.includes('MAOZI_OK'))
       throw new DeployError('SSH 已连上，但服务器无法执行命令。请换用有终端权限的 SSH 账号。', 'test');
-    }
-    const { currentState, currentTarget, writable, error } = await inspectRemoteTarget(conn, remoteDir, true);
+    const {currentState, currentTarget, writable, error} = await inspectRemoteTarget(conn, remoteDir, true);
     const checks = [
-      { key: 'login', label: 'SSH 登录', ok: true, detail: login },
-      { key: 'shell', label: '服务器终端命令', ok: true, detail: '可以执行终端命令' },
-      { key: 'dir', label: '网站目录可写', ok: writable, detail: writable ? remoteDir + '/releases 可以写入' : error },
-      { key: 'current', label: '线上版本链接', ok: !error,
-        detail: error || (currentTarget ? '已上线：current → ' + currentTarget : '尚未发布，首次发布会创建 current') },
+      check('login', 'SSH 登录', login), check('shell', '服务器终端命令', '可以执行终端命令'),
+      check('dir', '网站目录可写', writable ? remoteDir + '/releases 可以写入' : error, writable),
+      check('current', '线上版本链接', error || (currentTarget ? '已上线：current → ' + currentTarget : '尚未发布，首次发布会创建 current'), !error),
     ];
-    return {
-      ok: !error, host, port, username, remoteDir, checks, currentState, currentTarget, error,
-      message: error ? 'SSH 登录成功，但发布条件检查未通过。' : `检查通过：SSH 登录、目录权限与线上版本状态都正常（${login}）。`,
-    };
+    const message = error ? 'SSH 登录成功，但发布条件检查未通过。' : `检查通过：SSH 登录、目录权限与线上版本状态都正常（${login}）。`;
+    return {ok:!error, host, port, username, remoteDir, checks, currentState, currentTarget, error, message};
   });
 }
 
@@ -340,8 +242,10 @@ function releaseList(forCleanup = false) {
       case "$d" in *[!0-9-]*) continue ;; esac
       [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/index.html" ] || continue
       ${forCleanup ? '[ -f "$d/content.js" ] && [ "$d" != "$name" ] || continue' : ''}
-      printf '%s\\n' "$d" | grep -Eq '${RELEASE_NAME_RE.source}' && set -- "$@" "$d"
+      set -- "$@" "$d"
     done
+    # 上面已排除非数字和非短横线字符；批量验证版本号，避免每个版本单独启动 grep。
+    set -- $(printf '%s\\n' "$@" | grep -E '${RELEASE_NAME_RE.source}')
     if [ "$#" -gt 0 ]; then
       names=$(ls -1dt "$@") || exit 1
       ${forCleanup ? '' : 'printf "%s\\n" "$names"'}
@@ -377,10 +281,6 @@ async function switchRelease(conn, B, previous, name, staging) {
       name=${name}-$n
     done
     mv ${quote(staging)} "releases/$name" || exit 3`;
-  const clean = `
-    cd releases || exit 1
-    ${releaseList(true)}
-    keep=$((${RELEASE_KEEP} - 1))`;
   const { code, stdout } = await exec(conn, `
     cd ${quote(B)} && [ ! -L releases ] && mkdir .maozi-lock || exit 2
     trap 'rm -f .maozi-lock/next; rmdir .maozi-lock' EXIT
@@ -414,7 +314,9 @@ async function switchRelease(conn, B, previous, name, staging) {
     fi
     echo "$name"
     ${staging ? `(
-      ${clean}
+      cd releases || exit 1
+      ${releaseList(true)}
+      keep=${RELEASE_KEEP - 1}
       for d in $names; do
         if [ "$keep" -gt 0 ]; then keep=$((keep - 1))
         else rm -rf "./$d" || exit 1
@@ -451,94 +353,59 @@ async function rollbackRelease(input, releaseName) {
   });
 }
 
-/* 发布后从本机检查网站地址是否可访问（仅作提示，不影响“文件已发布”的结论） */
+// 本机访问网站只作提示，检查失败不撤销已完成的发布。
 async function checkWebsite(siteUrl, timeoutMs = 4500) {
-  if (!siteUrl) {
-    return { checked: false, ok: null, status: 0, message: '未填写网站访问地址，未检查网站是否可访问。' };
-  }
+  if (!siteUrl) return {checked:false, ok:null, status:0, message:'未填写网站访问地址，未检查网站是否可访问。'};
   try {
     const res = await fetch(siteUrl, {
-      method: 'GET',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(timeoutMs),
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; YeyuBlogManager; local-preview-check)' },
+      signal:AbortSignal.timeout(timeoutMs), headers:{'user-agent':'Mozilla/5.0 (compatible; YeyuBlogManager; local-preview-check)'},
     });
-    const status = res.status;
-    try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (_) { /* ignore */ }
-    const ok = status >= 200 && status < 400;
-    return {
-      checked: true,
-      ok,
-      status,
-      finalUrl: res.url || siteUrl,
-      message: ok
-        ? `网站地址可以访问（HTTP ${status}）。`
-        : `网站地址返回 HTTP ${status}，请检查域名解析、HTTPS 与 Nginx 配置。服务器上的发布操作已经完成。`,
-    };
-  } catch (err) {
-    return {
-      checked: true,
-      ok: false,
-      status: 0,
-      message: '暂时无法从本机访问该网站地址（可能是域名未生效、HTTPS 未配置或网络原因）。服务器上的文件已经发布成功。',
-    };
-
+    try { await res.body?.cancel(); } catch { /* 已收到状态码 */ }
+    const status = res.status, ok = status >= 200 && status < 400;
+    const message = ok ? `网站地址可以访问（HTTP ${status}）。` :
+      `网站地址返回 HTTP ${status}，请检查域名解析、HTTPS 与 Nginx 配置。服务器上的发布操作已经完成。`;
+    return {checked:true, ok, status, finalUrl:res.url || siteUrl, message};
+  } catch {
+    return {checked:true, ok:false, status:0,
+      message:'暂时无法从本机访问该网站地址（可能是域名未生效、HTTPS 未配置或网络原因）。服务器上的文件已经发布成功。'};
   }
 }
 
+function checkCancelled(signal) {
+  if (signal?.aborted) throw new DeployError('已取消上传，原有线上版本没有被改动。', 'upload');
+}
 
-// 每个子目录仅创建一次。小文件共享 4 个并行上传名额，大图片保留分块传输。
+// 只建立一次父目录。4 个上传任务共享迭代器；出错时等在途请求全部返回后再清理暂存目录。
 async function upload(conn, staging, files, totalBytes, progress, signal) {
   const sftp = await promisify(conn.sftp).call(conn);
-  // 协议异常也会通过挂起的请求回调报告。监听通道错误以免进程被未处理的 error 事件中断。
   sftp.on('error', () => sftp.end());
-  const put = promisify(sftp.fastPut).bind(sftp);
-  const mkdir = promisify(sftp.mkdir).bind(sftp);
-  const directories = new Set();
-  for (const { rel } of files) {
-    for (let dir = path.posix.dirname(rel); dir !== '.'; dir = path.posix.dirname(dir)) {
-      if (directories.has(dir)) break;
-      directories.add(dir);
-    }
-  }
-  let bytes = 0, uploaded = 0, stopped = false;
-  const pending = files.values();
-  function checkCancelled() {
-    if (signal?.aborted) throw new DeployError('已取消上传，原有线上版本没有被改动。', 'upload');
-  }
+  const put = promisify(sftp.fastPut).bind(sftp), mkdir = promisify(sftp.mkdir).bind(sftp);
+  const pending = files.values(), total = files.length, directories = new Set();
+  let bytes = 0, uploaded = 0, failure;
   async function worker() {
-    for (const file of pending) {
-      if (stopped) return;
-      checkCancelled();
-      try {
-        await put(file.abs, staging + '/' + file.rel, { concurrency: 4, chunkSize: 32768 });
-      } catch (err) {
-        throw new DeployError(`上传文件 ${file.rel} 失败：${err.message}。原有线上版本没有被改动。`, 'upload', err);
-      }
-      if (stopped) return;
+    for (const {abs, rel, size} of pending) {
+      if (failure) return;
+      checkCancelled(signal);
+      try { await put(abs, staging + '/' + rel, {concurrency:4, chunkSize:32768}); }
+      catch (err) { throw new DeployError(`上传文件 ${rel} 失败：${err.message}。原有线上版本没有被改动。`, 'upload', err); }
+      if (failure) return;
       uploaded++;
-      bytes += file.size;
+      bytes += size;
       const percent = 14 + Math.round(bytes / Math.max(1, totalBytes) * 66);
-      progress('upload', percent, `正在上传 ${file.rel}（${uploaded}/${files.length}）`, {
-        file: file.rel, uploaded, total: files.length,
-      });
+      progress('upload', percent, `正在上传 ${rel}（${uploaded}/${total}）`, {file:rel, uploaded, total});
     }
   }
   try {
-    for (const dir of [...directories].sort()) await mkdir(staging + '/' + dir);
-    progress('upload', 14, `开始上传 ${files.length} 个文件……`, { file: '', uploaded: 0, total: files.length });
-    const workers = Array.from({ length: Math.min(files.length, 4) }, worker);
-    try {
-      await Promise.all(workers);
-      checkCancelled();
-    } catch (err) {
-      stopped = true;
-      await Promise.allSettled(workers);
-      throw err;
+    for (const {rel} of files) {
+      for (let dir = path.posix.dirname(rel); dir !== '.' && !directories.has(dir); dir = path.posix.dirname(dir))
+        directories.add(dir);
     }
-  } finally {
-    sftp.end();
-  }
+    for (const dir of [...directories].sort()) await mkdir(staging + '/' + dir);
+    progress('upload', 14, `开始上传 ${total} 个文件……`, {file:'', uploaded, total});
+    await Promise.all(Array.from({length:Math.min(total,4)}, () => worker().catch(err => { failure ??= err; })));
+    if (failure) throw failure;
+    checkCancelled(signal);
+  } finally { sftp.end(); }
 }
 
 async function deploy(input, siteDir, { onProgress, signal } = {}) {
@@ -574,7 +441,7 @@ async function deploy(input, siteDir, { onProgress, signal } = {}) {
       throw new DeployError('设置文件权限失败，原有线上版本没有被改动。', 'chmod');
     }
     progress('switch', 88, '正在切换到新版本……');
-    if (signal?.aborted) throw new DeployError('已取消上传，原有线上版本没有被改动。', 'upload');
+    checkCancelled(signal);
     const { release, warning } = await switchRelease(conn, remoteDir, currentTarget, stamp(), staging);
     online = true;
     staging = null;
@@ -584,10 +451,10 @@ async function deploy(input, siteDir, { onProgress, signal } = {}) {
     progress('sitecheck', 98, '服务器上的新版本已上线，正在检查网站地址是否可访问……');
     const siteCheck = await checkWebsite(siteUrl);
     const checks = [
-      { key: 'upload', label: '站点文件已上传', ok: true, detail: `${files.length} 个文件` },
-      { key: 'link', label: '线上版本已切换', ok: true, detail: `current → releases/${release}` },
-      { key: 'index', label: '首页文件校验', ok: true, detail: 'current/index.html 存在且版本链接一致' },
-      { key: 'site', label: '网站地址访问', ok: siteCheck.ok, detail: siteCheck.message },
+      check('upload', '站点文件已上传', `${files.length} 个文件`),
+      check('link', '线上版本已切换', `current → releases/${release}`),
+      check('index', '首页文件校验', 'current/index.html 存在且版本链接一致'),
+      check('site', '网站地址访问', siteCheck.message, siteCheck.ok),
     ];
     progress('done', 100, '发布成功！', { release, url: siteUrl, siteCheck });
     return {
@@ -613,19 +480,6 @@ async function deploy(input, siteDir, { onProgress, signal } = {}) {
 }
 
 module.exports = {
-  DeployError,
-  RELEASE_KEEP,
-  normalizeConfig,
-  friendlyError,
-  quote,
-  connect,
-  exec,
-  listSiteFiles,
-  stamp,
-  releaseLabel,
-  testConnection,
-  listReleases,
-  rollbackRelease,
-  checkWebsite,
-  deploy,
+  DeployError, RELEASE_KEEP, normalizeConfig, friendlyError, quote, connect, exec, listSiteFiles,
+  stamp, releaseLabel, testConnection, listReleases, rollbackRelease, checkWebsite, deploy,
 };

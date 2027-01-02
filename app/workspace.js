@@ -59,35 +59,46 @@ function checkImage(name, data) {
   check(data.length >= 24 && valid[type === 'jpeg' ? 'jpg' : type], '图片格式不匹配：' + name);
 }
 
-function summary() {
+// 打包与还原走同一份校验和引用统计。只有导出时允许跳过已损坏的历史备份。
+function archive(api, packing = false) {
   const keys = new Set(), refs = new Set(), photos = new Set();
   const stats = {images:0, backups:0, skipped:0};
-  return {
-    stats,
-    count(name, group, content, api) {
-      if (group === 'images') {
-        photos.add(path.posix.basename(name));
-        stats.images++;
-        return;
-      }
+  function convert(name, group, data) {
+    if (group === 'images') {
+      checkImage(name, data);
+      photos.add(path.posix.basename(name));
+      stats.images++;
+      return data;
+    }
+    let content;
+    try { content = packing ? api.parseContentText(decode(data)) : api.validateContent(readJSON(data)); }
+    catch (err) {
+      if (!packing || group !== 'backups') throw err;
+      stats.skipped++;
+      return null;
+    }
+    const json = Buffer.from(JSON.stringify(content));
+    if (!packing) check(!data.includes('"__proto__":') && data.equals(json));
+    if (group === 'backups') stats.backups++;
+    else {
       const key = api.projectKey(content.design?.theme);
-      if (group === 'backups') stats.backups++;
-      else {
-        check(name === active || name === 'projects/' + key + '.json', '身份与草稿不匹配。');
-        if (name === active) stats.siteName = content.site.name;
-        keys.add(key);
-      }
-      for (const rel of imagePaths(content)) refs.add(path.posix.basename(rel));
-    },
-    result(bytes) {
-      check(stats.siteName);
-      return {...stats, bytes, drafts:keys.size, missing:[...refs].filter(name => !photos.has(name)).length};
-    },
-  };
+      check(name === active || name === 'projects/' + key + '.json', '身份与草稿不匹配。');
+      if (name === active) stats.siteName = content.site.name;
+      keys.add(key);
+    }
+    for (const rel of imagePaths(content)) refs.add(path.posix.basename(rel));
+    return packing ? json : api.serializeContent(content);
+  }
+  function result(bytes) {
+    check(stats.siteName);
+    return {...stats, bytes, drafts:keys.size, missing:[...refs].filter(name => !photos.has(name)).length};
+  }
+  return {convert, result};
 }
 
-function entries(root, api) {
-  const files = [active];
+function* entries(root, api) {
+  yield active;
+  let count = 1;
   for (const [dir, accept] of [
     ['projects', name => name.endsWith('.js') && drafts.has('projects/' + name.replace(/\.js$/, '.json'))],
     ['backups', name => api.backupName.test(name)],
@@ -98,18 +109,17 @@ function entries(root, api) {
     check(fs.realpathSync(folder) === folder, '请移除工作区中的目录链接后再导出。');
     for (const name of fs.readdirSync(folder)) {
       if (!accept(name)) continue;
-      files.push(dir + '/' + name.replace(/\.js$/, '.json'));
-      check(files.length <= COUNT, '工程超过 20,000 个文件，请退出软件后复制工作区。');
+      check(++count <= COUNT, '工程超过 20,000 个文件，请退出软件后复制工作区。');
+      yield dir + '/' + name.replace(/\.js$/, '.json');
     }
   }
-  return files;
 }
 
 async function pack(root, target, api) {
   root = fs.realpathSync(root);
   const folder = fs.realpathSync(path.dirname(target));
   check(folder !== root && !folder.startsWith(root + path.sep), '请把工程包保存到工作区以外的文件夹。');
-  const report = summary(), files = [], tmp = path.join(folder, '.' + randomUUID() + '.tmp');
+  const report = archive(api, true), files = [], tmp = path.join(folder, '.' + randomUUID() + '.tmp');
   let output, bytes = MAGIC.length;
   try {
     output = await fs.promises.open(tmp, 'wx', 0o600);
@@ -119,18 +129,8 @@ async function pack(root, target, api) {
       const stat = fs.lstatSync(source);
       check(stat.isFile() && fs.realpathSync(source) === source, '工程中存在非常规文件：' + name);
       check(stat.size <= fileLimit(group), '单个文件超过迁移上限：' + name);
-      let data = await fs.promises.readFile(source), content;
-      if (group === 'images') checkImage(name, data);
-      else {
-        try { content = api.parseContentText(decode(data)); }
-        catch (err) {
-          if (group !== 'backups') throw err;
-          report.stats.skipped++;
-          continue;
-        }
-        data = Buffer.from(JSON.stringify(content));
-      }
-      report.count(name, group, content, api);
+      const data = report.convert(name, group, await fs.promises.readFile(source));
+      if (!data) continue;
       files.push({name, size:data.length, mtime:Math.max(0, Math.floor(stat.mtimeMs)), sha256:hash(data).toString('hex')});
       bytes += data.length;
       check(bytes <= LIMIT, '工程包超过 4 GiB，请退出软件后复制工作区。');
@@ -174,7 +174,7 @@ async function restore(file, stage, api) {
   check(hash(index).equals(footer.subarray(0,32)));
   const {version, files} = readJSON(index) || {};
   check(version === 1 && Array.isArray(files) && files.length <= COUNT && index.equals(Buffer.from(JSON.stringify({version,files}))));
-  const seen = new Set(), report = summary();
+  const seen = new Set(), directories = new Set(), report = archive(api);
   let offset = magic.length;
   for (const {name, size, mtime, sha256} of files) {
     check(typeof name === 'string' && name.length <= 200 && !seen.has(name));
@@ -182,19 +182,15 @@ async function restore(file, stage, api) {
     const group = kind(name, api);
     check(Number.isSafeInteger(size) && size > 0 && size <= fileLimit(group) && offset + size <= end);
     check(Number.isSafeInteger(mtime) && mtime >= 0 && mtime < 8640000000000000);
-    let data = await read(size, offset), content;
+    const data = await read(size, offset);
     offset += size;
     check(hash(data).toString('hex') === sha256);
-    if (group === 'images') checkImage(name,data);
-    else {
-      content = api.validateContent(readJSON(data));
-      check(!data.includes('"__proto__":') && data.equals(Buffer.from(JSON.stringify(content))));
-      data = api.serializeContent(content);
+    const target = path.join(stage, name.replace(/\.json$/, '.js')), dir = path.dirname(target);
+    if (!directories.has(dir)) {
+      fs.mkdirSync(dir, {recursive:true});
+      directories.add(dir);
     }
-    report.count(name, group, content, api);
-    const target = path.join(stage, name.replace(/\.json$/, '.js'));
-    fs.mkdirSync(path.dirname(target), {recursive:true});
-    await fs.promises.writeFile(target, data, {flag:'wx', mode:0o600, flush:true});
+    await fs.promises.writeFile(target, report.convert(name, group, data), {flag:'wx', mode:0o600, flush:true});
     fs.utimesSync(target, mtime / 1000, mtime / 1000);
   }
   check(offset === end && seen.has(active));

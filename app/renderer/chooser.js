@@ -4,7 +4,7 @@
   const { themes, looks, create } = window.BlogDesign;
   const storeKey = 'maozi.favoriteLooks.v1';
   const filters = {all:'全部', write:'写日常', photo:'晒照片', work:'秀作品', saved:'收藏'};
-  const { uses, swatches } = window.TemplateCatalog;
+  const { uses, swatches, describe } = window.TemplateCatalog;
   const icons = {
     saved:'M12 21S2 14.8 2 8.5A5.5 5.5 0 0 1 12 5.34 5.5 5.5 0 0 1 22 8.5C22 14.8 12 21 12 21Z',
     desktop:'M4 3.5h16A2 2 0 0 1 22 5.5v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM12 17v3m-4 .5h8',
@@ -28,10 +28,11 @@
     const base = (role || Object.hasOwn(themes,current.theme)) ? current.theme : 'dark';
     const keys = window.TemplateCatalog.keys(base,!!role);
     const active = current.look === 'auto' ? current.theme : current.look;
-    const sample = !first && content ? structuredClone(content) : (role ? window.BlogProfiles.create(base) : structuredClone(window.MAOZI_CONTENT));
+    // 预览只替换顶层 design，postMessage 已经复制了发送给预览的数据。
+    const sample = {...(!first && content ? content : role ? window.BlogProfiles.create(base) : window.MAOZI_CONTENT)};
     const design = create(first ? sample.design : current);
-    const title = k => (themes[k] || looks[k])?.[0] || role.title;
-    const purpose = k => uses[k]?.[0] || role.tag;
+    const entries = new Map(keys.map(k => [k,describe(k)]));
+    const title = k => entries.get(k).name;
     const result = k => Object.hasOwn(looks,k) ? {theme:base,look:k} : {theme:k,look:'auto'};
     const saved = favorites();
     let group = 'all', visible = keys, key = !first && keys.includes(active) ? active : keys[0];
@@ -58,11 +59,11 @@
         </header>
         <div class="choose-cards">
           ${keys.map(k => `<div class="choose-card">
-            <button data-choice="${k}"${key === k ? ' autofocus' : ''}>
+            <button data-choice="${k}" aria-pressed="false"${key === k ? ' autofocus' : ''}>
               <span class="choose-cover"><img src="themes/${k}.jpg" alt="">${icon('check')}</span>
-              <strong>${title(k)}${!first && active === k ? '<span>正在用</span>' : ''}</strong><small>${purpose(k)}</small>
+              <strong>${title(k)}${!first && active === k ? '<span>正在用</span>' : ''}</strong><small>${entries.get(k).purpose}</small>
             </button>
-            <button data-save="${k}" aria-label="收藏${title(k)}" aria-pressed="${saved.has(k)}">${icon('saved')}</button>
+            <button data-save="${k}" aria-label="收藏${title(k)}" aria-pressed="${saved.has(k)}" title="${saved.has(k) ? '取消收藏' : '收藏'}${title(k)}">${icon('saved')}</button>
           </div>`).join('')}
           <div class="choose-empty" hidden>${icon('saved')}<strong>还没有收藏</strong>
             <p>点款式上的爱心，喜欢的就会留在这台电脑上。</p><button data-filter="all">看看全部款式</button>
@@ -105,6 +106,7 @@
 
     const frame = $('iframe'), device = $('.choose-device'), stage = $('.choose-stage');
     const hint = $('#choose-hint span'), zoom = $('#choose-zoom'), heart = $('#choose-save');
+    const cards = new Map(Array.from(dialog.querySelectorAll('[data-choice]'), el => [el.dataset.choice,el]));
     const url = previewUrl && new URL(previewUrl);
     const observer = new ResizeObserver(fit);
     function fit() {
@@ -118,13 +120,17 @@
       device.style.height = height * scale + 'px';
       frame.style.cssText = `width:${width}px;height:${height}px;transform:scale(${scale})`;
     }
+    let lastRender;
     function render() {
+      if (lastRender === key) return frame.contentWindow.postMessage({section:'top'},url.origin);
+      lastRender = key;
       sample.design = {...design,...result(key),accent:key === active ? design.accent : ''};
       frame.contentWindow.postMessage({content:sample,pick:false,arrange:false,section:'top'},url.origin);
     }
     function message(e) {
       if (e.source !== frame.contentWindow || e.origin !== url?.origin || e.data?.type !== 'ready') return;
       ready = true;
+      lastRender = undefined;
       $('.choose-devices').hidden = false;
       render();
       device.hidden = false;
@@ -132,21 +138,21 @@
       hint.textContent = '在预览中滚动，查看完整页面';
     }
     function syncHeart(k) {
-      const label = (saved.has(k) ? '取消收藏' : '收藏') + title(k);
-      for (const btn of [$(`[data-save="${k}"]`), k === key && heart]) if (btn) {
-        btn.setAttribute('aria-pressed',saved.has(k));
-        btn.setAttribute('aria-label','收藏' + title(k));
-        btn.title = label;
+      for (const btn of [cards.get(k).nextElementSibling, k === key && heart]) if (btn) {
+        btn.ariaPressed = String(saved.has(k));
+        btn.ariaLabel = '收藏' + title(k);
+        btn.title = (saved.has(k) ? '取消收藏' : '收藏') + title(k);
       }
     }
-    const currentButton = k => $(group === 'ai' ? `[data-ai-choice="${k}"]` : `[data-choice="${k}"]`);
+    const currentButton = k => group === 'ai' ? $(`[data-ai-choice="${k}"]`) : cards.get(k);
+    let selected;
     function select(k) {
+      if (selected) selected.ariaPressed = 'false';
       key = k;
-      for (const btn of dialog.querySelectorAll('[data-choice],[data-ai-choice]')) {
-        btn.setAttribute('aria-pressed',(btn.dataset.choice || btn.dataset.aiChoice) === k);
-      }
+      selected = currentButton(k);
+      selected.ariaPressed = 'true';
       $('.choose-demo h3 span').textContent = title(k);
-      $('.choose-demo footer p').textContent = purpose(k);
+      $('.choose-demo footer p').textContent = entries.get(k).purpose;
       const [ink,paper] = (swatches[k] || swatches.paper).split(' ');
       const colors = ['#'+ink,(k === active && design.accent) || themes[k]?.[2] || looks[k]?.[1] || role.accent,'#'+paper];
       dialog.querySelectorAll('.choose-swatches i').forEach((el,i) => el.style.background = colors[i]);
@@ -154,15 +160,18 @@
       $('.choose-page').textContent = visible.length ? `${visible.indexOf(k)+1} / ${visible.length}` : '暂无收藏';
       for (const btn of dialog.querySelectorAll('[data-move]')) btn.disabled = visible.length < 2;
       $('#choose-confirm').disabled = !visible.length;
-      currentButton(k).scrollIntoView({block:'nearest'});
+      selected.scrollIntoView({block:'nearest'});
       if (ready) render();
       else $('.choose-stage img').src = `themes/${k}.jpg`;
     }
     function filter(id) {
       group = id;
-      visible = keys.filter(k => id === 'all' || (id === 'saved' ? saved.has(k) : (uses[k]?.[1] || 'work').includes(id)));
+      visible = keys.filter(k => {
+        const match = id === 'all' || (id === 'saved' ? saved.has(k) : (uses[k]?.[1] || 'work').includes(id));
+        cards.get(k).parentElement.hidden = !match;
+        return match;
+      });
       for (const btn of dialog.querySelectorAll('.choose-filters button')) btn.setAttribute('aria-pressed',btn.dataset.filter === id);
-      for (const btn of dialog.querySelectorAll('[data-choice]')) btn.parentElement.hidden = !visible.includes(btn.dataset.choice);
       $('.choose-empty').hidden = !!visible.length;
       $('.choose-cards').scrollTop = 0;
       select(visible.includes(key) ? key : visible[0] || key);
@@ -204,7 +213,7 @@
         zoom.innerHTML = bigger ? icon('back')+'返回' : icon('zoom')+'放大';
         zoom.setAttribute('aria-expanded',bigger);
         zoom.title = zoom.ariaLabel = bigger ? '返回选款' : '放大预览';
-        if (!bigger) currentButton(key).scrollIntoView({block:'nearest'});
+        if (!bigger) selected.scrollIntoView({block:'nearest'});
       }
       if (btn.id === 'choose-confirm') dialog.close('ok');
       if (btn.id === 'choose-import') dialog.close('import');
@@ -218,7 +227,7 @@
       if (!step || !(choice || aiChoice)) return;
       e.preventDefault();
       const next = visible[visible.indexOf(choice || aiChoice) + step];
-      if (next) { select(next); currentButton(next).focus(); }
+      if (next) { select(next); selected.focus(); }
     };
     document.body.append(dialog);
     dialog.showModal();

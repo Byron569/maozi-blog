@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { create, problem } = require('../app/site/design');
+const { create, problem, editions, themes, jobs } = require('../app/site/design');
 const { withPublicSite } = require('../app/public-site');
 
 const source = path.resolve(__dirname, '../app/site');
@@ -13,6 +13,34 @@ const read = (dir, name) => fs.readFileSync(path.join(dir, name), 'utf8');
 const content = dir => JSON.parse(read(dir, 'content.js').split('window.MAOZI_CONTENT = ')[1].trim().slice(0, -1));
 const serialize = data => 'window.MAOZI_CONTENT = ' + JSON.stringify(data, null, 2) + ';\n';
 const images = dir => fs.readdirSync(path.join(dir, 'assets/images')).sort();
+const sheets = html => [...html.matchAll(/href="([^"]+\.css)"/g)].map(match => match[1]);
+
+test('每种外观只导出所需的模板样式，保持共享层叠顺序与离线文件一致', async () => {
+  const all = sheets(read(source,'index.html'));
+  const shared = ['fonts/fonts.css','styles.css','custom.css','mobile.css','mobile-classic.css','mobile-profile.css'];
+  const templates = [...Object.keys(themes), ...jobs, ...Object.keys(editions),'folio','landscape'];
+  for (const name of templates) {
+    const data = content(source);
+    if (jobs.includes(name) || ['folio','landscape'].includes(name)) {
+      data.design = create({theme:jobs.includes(name) ? name : jobs[0],profile:{blocks:Array.from({length:3},() => ({items:[]}))},
+        look:jobs.includes(name) ? 'auto' : name});
+    } else data.design = create(Object.hasOwn(themes,name) ? {theme:name} : {look:name});
+    await withPublicSite(source,data,serialize,dir => {
+      const kept = sheets(read(dir,'index.html'));
+      assert.deepEqual(kept,all.filter(file => kept.includes(file)),name);
+      for (const file of shared) assert.ok(kept.includes(file),file);
+      for (const file of all) assert.equal(fs.existsSync(path.join(dir,file)),kept.includes(file),name+' '+file);
+      assert.ok(kept.length < all.length, name);
+      if (name !== 'dark') {
+        const css = kept.map(file => read(dir,file)).join('\n');
+        assert.ok(css.includes(editionMarker(name)), name);
+      }
+    });
+  }
+  function editionMarker(name) {
+    return Object.hasOwn(editions,name) ? 'art/' + name + '.svg' : 'html[data-theme="' + name + '"]';
+  }
+});
 
 test('旧内容仍能离线显示，脚本、样式、字体和图片均可用', async () => {
   const old = content(source);
@@ -57,7 +85,8 @@ test('隐藏的栏目、配图、联系方式及文案只留在本地，公开�
     assert.equal(fs.existsSync(path.join(dir, 'content.previous.js')), false);
     assert.equal(fs.existsSync(path.join(dir, 'old-theme.css')), false);
     assert.equal(fs.existsSync(path.join(dir, 'fonts/retired.css')), false);
-    for (const [, rel] of html.matchAll(/href="([^"]+\.css)"/g)) {
+    assert.equal(fs.existsSync(path.join(dir,'looks-gallery.css')),false);
+    for (const rel of sheets(read(dir,'index.html'))) {
       assert.equal(read(dir, rel), read(local, rel));
     }
     const draft = content(dir);

@@ -51,10 +51,7 @@
     <div class="container header-inner">
       <a class="brand" href="#top" id="brand-link" aria-label="返回首页">
         <span class="brand-seal" id="brand-seal" aria-hidden="true"></span>
-        <span class="brand-type">
-          <span class="brand-cn" id="brand-cn"></span>
-          <span class="brand-en" id="brand-en"></span>
-        </span>
+        <span class="brand-type"><span class="brand-cn" id="brand-cn"></span> <span class="brand-en" id="brand-en"></span></span>
       </a>
       <nav class="primary-nav" aria-label="主导航"></nav>
       <div class="header-actions">
@@ -66,167 +63,130 @@
 
   <dialog class="mobile-menu" id="mobile-menu" aria-label="导航菜单">
     <div class="menu-top">
-      <span class="menu-label"></span>
+      <span class="menu-label" data-edit="menuTitle"></span>
       <button class="menu-close" type="button" data-close-menu aria-label="关闭导航菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-close"/></svg></button>
     </div>
-    <div class="menu-watermark" id="menu-watermark" aria-hidden="true"></div>
+    <div class="menu-watermark" id="menu-watermark" aria-hidden="true" data-edit="mark"></div>
     <nav class="menu-nav" aria-label="移动端导航"></nav>
-    <div class="menu-foot">
-      <div><span id="menu-city"></span><span id="menu-time">--:--</span></div>
-      <a href="#" id="menu-email"></a>
-    </div>
+    <div class="menu-foot"><div><span id="menu-city"></span><span id="menu-time">--:--</span></div> <a href="#" id="menu-email"></a></div>
   </dialog>
 
   <main id="main">
-    <!-- ============================= HERO ============================= -->
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-bg" aria-hidden="true"><img id="hero-image" width="2400" height="1500" alt="" decoding="async"></div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-frame" aria-hidden="true"></div>
       <div class="container hero-inner">
         <div class="hero-top">
-          <p class="hero-topline" id="hero-kicker"></p>
-          <p class="hero-topline hero-topline--right" id="hero-topright"></p>
+          <p class="hero-topline" id="hero-kicker" data-edit="hero.kicker"></p>
+          <p class="hero-topline hero-topline--right" id="hero-topright" data-edit="hero.topRight"></p>
         </div>
         <div class="hero-content">
-          <p class="hero-role" id="hero-role"></p>
+          <p class="hero-role" id="hero-role" data-edit="hero.role"></p>
           <h1 class="hero-title" id="hero-title">
-            <span class="hero-title-small" id="hero-prefix"></span>
+            <span class="hero-title-small" id="hero-prefix" data-edit="prefix"></span>
             <span class="hero-title-main" id="hero-title-main"></span>
-            <span class="hero-title-cn" id="hero-title-cn"></span>
+            <span class="hero-title-cn" id="hero-title-cn" data-edit="hero.titleCn"></span>
           </h1>
           <div class="hero-bottom">
-            <p class="hero-lede" id="hero-lede"></p>
-            <div class="hero-actions">
-              <a class="btn btn--gold" href="#stories"></a>
-              <a class="btn btn--ghost" href="#contact"></a>
-            </div>
+            <p class="hero-lede" id="hero-lede" data-edit="hero.lede"></p>
+            <div class="hero-actions"><a class="btn btn--gold" href="#stories"></a> <a class="btn btn--ghost" href="#contact"></a></div>
           </div>
         </div>
-        <div class="hero-foot">
-          <div class="hero-roll" aria-label="胶片信息"></div>
-          <p class="hero-coords"></p>
-          <a class="hero-scroll" href="#stories"></a>
-        </div>
+        <div class="hero-foot"><div class="hero-roll" aria-label="胶片信息"></div> <p class="hero-coords" data-edit="coords"></p> <a class="hero-scroll" href="#stories"></a></div>
       </div>
     </section>
 
-    <!-- ============================= WORKS ============================= -->
     <section class="stories section" id="stories" aria-labelledby="stories-title">
       <div class="container">
         <header class="stories-head reveal">
-          <div>
-            <p class="eyebrow"></p>
-            <h2 class="display-heading" id="stories-title"></h2>
-          </div>
-          <div class="stories-aside">
-            <p></p>
-            <span id="works-range">SELECTED WORK</span>
-          </div>
+          <div><p class="eyebrow" data-edit="storiesKicker"></p> <h2 class="display-heading" id="stories-title" data-edit="storiesTitle"></h2></div>
+          <div class="stories-aside"><p data-edit="storiesIntro"></p> <span id="works-range"></span></div>
         </header>
         <div class="stories-list" id="works-list"></div>
         <div class="stories-end reveal">
           <span class="stories-end-line" aria-hidden="true"></span>
-          <p></p>
+          <p data-edit="storiesQuote"></p>
           <span class="stories-end-line" aria-hidden="true"></span>
         </div>
       </div>
     </section>
 
-    <!-- ============================= CONTACT SHEET ============================= -->
     <section class="contact-sheet" id="contact-sheet" aria-labelledby="sheet-title">
       <div class="container">
         <header class="sheet-head reveal">
-          <div>
-            <p class="eyebrow eyebrow--ink"></p>
-            <h2 class="sheet-title" id="sheet-title"></h2>
-          </div>
-          <div class="sheet-aside">
-            <p></p>
-            <span class="sheet-hand"></span>
-          </div>
+          <div><p class="eyebrow eyebrow--ink" data-edit="sheetKicker"></p> <h2 class="sheet-title" id="sheet-title" data-edit="sheetTitle"></h2></div>
+          <div class="sheet-aside"><p data-edit="sheetIntro"></p> <span class="sheet-hand" data-edit="sheetHand"></span></div>
         </header>
         <div class="roll-grid" id="frames-grid" role="group" aria-label="暗房印相：点击任意一格查看"></div>
-        <p class="sheet-hint reveal"></p>
+        <p class="sheet-hint reveal" data-edit="sheetHint"></p>
       </div>
     </section>
 
-    <!-- ============================= ABOUT ============================= -->
     <section class="about section" id="about" aria-labelledby="about-title">
       <div class="container">
         <div class="about-grid">
           <figure class="about-portrait reveal">
             <div class="portrait-frame">
               <img id="about-portrait" width="1000" height="1250" loading="lazy" decoding="async" alt="">
-              <span class="portrait-mark" aria-hidden="true"></span>
+              <span class="portrait-mark" aria-hidden="true" data-edit="portraitMark"></span>
             </div>
             <figcaption><span id="about-caption-name"></span><span id="about-caption-meta"></span></figcaption>
           </figure>
           <div class="about-copy">
-            <p class="eyebrow reveal"></p>
-            <h2 class="display-heading about-title reveal" id="about-title"></h2>
-            <p class="about-lead reveal" id="about-lead"></p>
+            <p class="eyebrow reveal" data-edit="aboutKicker"></p>
+            <h2 class="display-heading about-title reveal" id="about-title" data-edit="about.title"></h2>
+            <p class="about-lead reveal" id="about-lead" data-edit="about.lead"></p>
             <div class="about-text reveal" id="about-body"></div>
-            <p class="signature reveal"><span class="signature-cn" id="about-signature"></span> <span class="signature-en" id="about-signature-en"></span></p>
+            <p class="signature reveal"><span class="signature-cn" id="about-signature" data-edit="about.signature"></span> <span class="signature-en" id="about-signature-en" data-edit="about.signatureEn"></span></p>
             <dl class="about-stats reveal"></dl>
           </div>
         </div>
 
         <div class="about-lower">
-          <div class="commission-block reveal">
-            <h3 class="mini-heading"></h3>
-            <div class="commission-grid"></div>
-          </div>
+          <div class="commission-block reveal"><h3 class="mini-heading" data-edit="servicesTitle"></h3> <div class="commission-grid"></div></div>
           <div class="credentials-grid">
+            <div class="credential-block reveal"><h3 class="mini-heading" data-edit="historyTitle"></h3> <ul class="credential-list"></ul></div>
             <div class="credential-block reveal">
-              <h3 class="mini-heading"></h3>
-              <ul class="credential-list"></ul>
-            </div>
-            <div class="credential-block reveal">
-              <h3 class="mini-heading"></h3>
+              <h3 class="mini-heading" data-edit="clientsTitle"></h3>
               <ul class="client-list"></ul>
-              <p class="client-note"></p>
+              <p class="client-note" data-edit="clientsNote"></p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============================= JOURNAL ============================= -->
     <section class="journal section" id="journal" aria-labelledby="journal-title">
       <div class="container">
         <header class="journal-head reveal">
-          <div>
-            <p class="eyebrow"></p>
-            <h2 class="display-heading" id="journal-title"></h2>
-          </div>
-          <p class="journal-aside"></p>
+          <div><p class="eyebrow" data-edit="journalKicker"></p> <h2 class="display-heading" id="journal-title" data-edit="journalTitle"></h2></div>
+          <p class="journal-aside" data-edit="journalIntro"></p>
         </header>
         <div class="journal-grid" id="notes-grid"></div>
       </div>
     </section>
 
-    <!-- ============================= CONTACT ============================= -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <div class="container">
         <div class="contact-top reveal">
-          <p class="eyebrow"></p>
-          <span class="contact-avail"><span class="pulse-dot" aria-hidden="true"></span><span id="contact-availability"></span></span>
+          <p class="eyebrow" data-edit="contactKicker"></p>
+          <span class="contact-avail"><span class="pulse-dot" aria-hidden="true"></span><span id="contact-availability" data-edit="site.booking"></span></span>
         </div>
         <div class="contact-grid">
           <div class="contact-copy">
-            <h2 class="contact-title reveal" id="contact-title"></h2>
-            <p class="contact-lede reveal" id="contact-lede"></p>
+            <h2 class="contact-title reveal" id="contact-title" data-edit="contactTitle"></h2>
+            <p class="contact-lede reveal" id="contact-lede" data-edit="contact.lede"></p>
             <div class="contact-email reveal">
-              <span></span>
-              <a href="#" id="contact-email-link"> <span aria-hidden="true">↗</span></a>
-              <button class="copy-btn" type="button" id="contact-copy-email">复制邮箱</button>
+              <span data-edit="emailLabel"></span>
+              <a href="#" id="contact-email-link"></a>
+              <button class="copy-btn" type="button" id="contact-copy-email" data-edit="copyEmail"></button>
             </div>
             <dl class="contact-details reveal"></dl>
             <div class="social-links reveal"></div>
           </div>
           <div class="contact-form-wrap reveal">
-            <p class="form-kicker"><span></span><span></span></p>
+            <p class="form-kicker"><span data-edit="formKicker"></span><span data-edit="formTitle"></span></p>
             <form class="contact-form" id="contact-form" novalidate>
               <div class="form-row">
                 <div class="field"><label for="sf-name"></label><input id="sf-name" name="name" type="text" autocomplete="name" required></div>
@@ -250,18 +210,15 @@
   <footer class="site-footer" id="footer">
     <div class="container">
       <div class="footer-top">
-        <div class="footer-brand-block">
-          <a class="footer-brand" href="#top" id="footer-brand-link"></a>
-          <p id="footer-motto"></p>
-        </div>
+        <div class="footer-brand-block"><a class="footer-brand" href="#top" id="footer-brand-link"></a> <p id="footer-motto"></p></div>
         <p class="footer-issue"></p>
-        <a class="back-top" href="#top">回到顶部 <svg aria-hidden="true"><use href="#icon-arrow-up"/></svg></a>
+        <a class="back-top" href="#top"></a>
       </div>
       <div class="footer-wordmark" id="footer-wordmark" aria-hidden="true"></div>
       <div class="footer-bottom">
-        <p>© <span id="footer-year">2026</span> <span id="footer-copy"></span><span id="footer-rights"></span></p>
+        <p>© <span id="footer-year"></span> <span id="footer-copy"></span><span id="footer-rights"></span></p>
         <nav class="footer-nav" aria-label="页脚导航"></nav>
-        <p class="footer-disclaimer"></p>
+        <p class="footer-disclaimer" data-edit="disclaimer"></p>
         <p class="footer-clocks"></p>
       </div>
     </div>
@@ -269,7 +226,7 @@
 
   <dialog class="reading-dialog" id="reading-dialog" aria-labelledby="reading-title">
     <div class="reading-topbar">
-      <span class="reading-kicker" id="reading-kicker">STORY</span>
+      <span class="reading-kicker" id="reading-kicker"></span>
       <button class="dialog-close" type="button" data-close-dialog aria-label="关闭阅读窗口"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-close"/></svg></button>
     </div>
     <div class="reading-content" id="reading-content"></div>

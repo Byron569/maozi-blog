@@ -91,10 +91,10 @@ window.createAIPicker = ({ dialog, keys, theme, profile, icon, title, show }) =>
     const selected = provider.value, preset = config.providers[selected];
     if (resetKey) key.value = '';
     key.placeholder = preset ? '粘贴 ' + providers[selected] + ' 的 API Key' : '在这里粘贴 API Key';
-    baseURL.placeholder = preset?.baseURL || '按所选服务商自动填写';
-    model.placeholder = preset?.model || '按所选服务商自动填写';
-    baseURL.value = selected === config.provider && config.baseURL !== preset.baseURL ? config.baseURL : '';
-    model.value = selected === config.provider && config.model !== preset.model ? config.model : '';
+    for (const [name, input] of Object.entries({baseURL,model})) {
+      input.placeholder = preset?.[name] || '按所选服务商自动填写';
+      input.value = preset && selected === config.provider && config[name] !== preset[name] ? config[name] : '';
+    }
     $('#ai-advanced').open = !!(baseURL.value || model.value);
   }
   function edit(editing) {
@@ -133,22 +133,17 @@ window.createAIPicker = ({ dialog, keys, theme, profile, icon, title, show }) =>
     show();
     edit(!config.hasKey);
   }
-  entry.onclick = () => {
-    catalog.classList.add('matching');
-    entry.setAttribute('aria-expanded','true');
-    panel.hidden = false;
+  function toggle(open) {
+    catalog.classList.toggle('matching',open);
+    entry.ariaExpanded = String(open);
+    panel.hidden = !open;
+    if (!open) { dispose(); show(); return entry.focus(); }
     form.hidden = $('#ai-match').hidden = done.hidden = settings.hidden = true;
     $('#ai-back').focus();
     configure(() => api.aiConfig());
-  };
-  $('#ai-back').onclick = () => {
-    dispose();
-    panel.hidden = true;
-    catalog.classList.remove('matching');
-    entry.setAttribute('aria-expanded','false');
-    show();
-    entry.focus();
-  };
+  }
+  entry.onclick = () => toggle(true);
+  $('#ai-back').onclick = () => toggle(false);
   settings.onclick = () => edit(true);
   done.onclick = () => edit(false);
   provider.onchange = () => { defaults(!inferProvider); inferProvider = false; };
@@ -193,6 +188,7 @@ window.createAIPicker = ({ dialog, keys, theme, profile, icon, title, show }) =>
     picks.replaceChildren(...reply.choices.map(({id,reason},i) => {
       const button = document.createElement('button');
       button.dataset.aiChoice = id;
+      button.ariaPressed = 'false';
       button.innerHTML = `<img alt=""><span><strong></strong><small></small></span>`;
       button.querySelector('img').src = `themes/${id}.jpg`;
       button.querySelector('strong').textContent = title(id) + (i ? '' : ' · 首选');

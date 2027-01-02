@@ -2,36 +2,40 @@
 window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape: esc, markDirty, askConfirm, editEntry, changeField }) => {
   const { themes: classic, jobs, lists, validLink, editions, looks, supportsArt } = window.BlogDesign;
   const jobThemes = Object.fromEntries(jobs.map(key => {
-    const item = window.BlogRoles[key];
-    return [key,[item.title,item.tag,item.accent]];
+    const {title,tag,accent} = window.BlogRoles[key];
+    return [key,[title,tag,accent]];
   }));
   const themes = {...jobThemes,...classic};
+  // 默认字段仅供读取。切换版式和修改导航时只派生展示名称有变化的部分。
+  const base = window.BlogDesign, card = {'hero.topRight':'信息卡标题', roll:'信息卡内容（每行一项）'};
+  const sharedHero = base.fields.hero.filter(([key]) => !['prefix','coords','scroll'].includes(key));
+  const cardHero = sharedHero.map(([key,title,...rest]) => [key,card[key] || title,...rest]);
+  const roleHero = [...sharedHero.filter(([key]) => !card[key]),
+    ['profile.panelTitle',card['hero.topRight'],null,80], ['profile.panel',card.roll,null,1200,7]];
   let sections, fields, groups;
   function setVocabulary(d) {
-    sections = structuredClone(window.BlogDesign.sections);
-    fields = structuredClone(window.BlogDesign.fields);
-    groups = structuredClone(window.BlogDesign.groups);
+    ({sections,fields,groups} = base);
     if (!d.profile) {
-      if (Object.hasOwn(editions,d.look)) {
-        fields.hero = fields.hero.filter(([key]) => !['prefix','coords','scroll'].includes(key));
-        fields.hero.find(row => row[0] === 'roll')[1] = '信息卡内容（每行一项）';
-        fields.hero.find(row => row[0] === 'hero.topRight')[1] = '信息卡标题';
-      }
+      if (Object.hasOwn(editions,d.look)) fields = {...fields,hero:cardHero};
       return;
     }
-    const role = window.BlogRoles[d.theme];
+    fields = {...fields,hero:roleHero};
+    sections = {...sections}; groups = {...groups};
+    const names = {};
+    function label(id, group, title) {
+      sections[id] = [title,sections[id][1]];
+      groups[group] = [title,groups[group][1]];
+    }
     window.BlogProfiles.ids.forEach((id,i) => {
       const group = ['stories','sheet','about'][i];
-      const nav = d.copy['nav-' + id].trim() || role.blocks[i].nav;
-      sections[id][0] = groups[group][0] = nav;
+      const nav = d.copy['nav-' + id].trim() || window.BlogRoles[d.theme].blocks[i].nav;
+      label(id,group,nav);
       fields[group] = [[`block${i}.title`,'栏目标题',null,120],[`block${i}.intro`,'栏目介绍',null,500,3]];
-      fields.nav.find(x=>x[0]==='nav-'+id)[1] = nav+' · 导航名称';
-      fields.nav.find(x=>x[0]==='sub-'+id)[1] = nav+' · 栏目小字';
+      names['nav-'+id] = nav+' · 导航名称';
+      names['sub-'+id] = nav+' · 栏目小字';
     });
-    fields.hero = fields.hero.filter(([key]) => !['prefix','hero.topRight','roll','coords','scroll'].includes(key));
-    fields.hero.push(['profile.panelTitle','信息卡标题',null,80],['profile.panel','信息卡内容（每行一项）',null,1200,7]);
-    groups.journal[0] = sections.journal[0] = '文章';
-    fields.nav = fields.nav.filter(([key]) => key !== 'mark');
+    label('journal','journal','文章');
+    fields.nav = fields.nav.filter(([key]) => key !== 'mark').map(([key,title,...rest]) => [key,names[key] || title,...rest]);
   }
   const $ = id => document.getElementById(id);
   const panel = $('panel-design');
@@ -126,16 +130,14 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   new ResizeObserver(resize).observe($('stage'));
 
   function updatePick() {
-    if (mode === 'position') {
-      $('pick').setAttribute('aria-pressed', 'true');
-      $('pick').innerHTML = svg('check') + '完成微调';
-      $('canvas-tip').textContent = '拖动调整位置 · 粉色线表示对齐 · 完成后自动保存在本机';
-      return;
-    }
-    $('pick').setAttribute('aria-pressed', String(picking));
-    $('pick').innerHTML = svg(picking ? 'pick' : 'eye') + (picking ? '点选编辑' : '浏览模式');
-    $('canvas-tip').textContent = picking ? '点预览中的文字或图片，即可编辑对应内容' : '可浏览网页和打开文章，点「浏览模式」恢复编辑';
-    send({pick: picking, arrange:false});
+    const placing = mode === 'position';
+    const [icon,caption,tip] = placing ? ['check','完成微调','拖动调整位置 · 粉色线表示对齐 · 完成后自动保存在本机']
+      : picking ? ['pick','点选编辑','点预览中的文字或图片，即可编辑对应内容']
+      : ['eye','浏览模式','可浏览网页和打开文章，点「浏览模式」恢复编辑'];
+    $('pick').ariaPressed = String(placing || picking);
+    $('pick').innerHTML = svg(icon) + caption;
+    $('canvas-tip').textContent = tip;
+    if (!placing) send({pick:picking,arrange:false});
   }
   function locate(section) {
     if (!section || ![...jump.options].some(opt => opt.value === section)) return;
@@ -264,13 +266,14 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     options.innerHTML = mode === 'theme' ? themePane(state.design) : mode === 'layout' ? layoutPane(state.design) : textPane(state);
     options.scrollTop = offset;
   }
+  function focusField(el) {
+    el.scrollIntoView({block:'center'});
+    el.focus({preventScroll:true});
+  }
   function focusList(key, index) {
     const details = options.querySelector(`[data-list="${key}"]`);
     details.open = true;
-    const input = $(`input-${key}.${index}.0`);
-    const el = input || details.querySelector('summary');
-    el.scrollIntoView({block:'center'});
-    el.focus({preventScroll:true});
+    focusField($(`input-${key}.${index}.0`) || details.querySelector('summary'));
   }
   function pickField(field) {
     if (field === 'profileImage') return editEntry('hero');
@@ -286,9 +289,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     draw();
     if (list) return focusList(key, Number(index));
     const el = $('input-' + field);
-    el.scrollIntoView({block:'center'});
-    el.focus({preventScroll:true});
-    el.select();
+    if (el) { focusField(el); el.select(); }
   }
   window.addEventListener('message', e => {
     if (e.source !== frame.contentWindow || e.origin !== origin) return;
@@ -329,10 +330,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     const a = btn.dataset;
     const d = read().design;
     if (a.lookbook !== undefined) {
-      window.Lookbook.open(d.look, key => {
-        if (key === d.look) return locate('top');
-        applyLook(d, key);
-      }, true);
+      window.Lookbook.open(d.look, key => key === d.look ? locate('top') : applyLook(d,key), true);
     } else if (a.device) {
       mobile = a.device === 'mobile';
       resize();
@@ -404,14 +402,12 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       if (j !== undefined) {
         d[key][i][j] = el.value;
         if (key === 'links') el.closest('.repeat').querySelector('.url-error').hidden = validLink(d[key][i][1]);
-        changed();
       } else if (key === 'profile' || key.startsWith('block')) {
         const target = key === 'profile' ? d.profile : d.profile.blocks[Number(key.at(-1))];
         target[i] = el.value;
-        changed();
       } else if (i !== undefined) {
         changeField(field, el.value);
-        refresh(undefined, 100);
+        return refresh(undefined, 100);
       } else {
         d.copy[field] = el.value;
         if (field.startsWith('nav-')) {
@@ -419,8 +415,8 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
           setVocabulary(d);
           updateJump();
         }
-        changed();
       }
+      changed();
     }
   });
   panel.addEventListener('change', e => {

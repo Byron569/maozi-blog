@@ -16,6 +16,7 @@ const { execFileSync } = require('node:child_process');
 const app = path.resolve(__dirname, '../app');
 const local = createRequire(path.join(app, 'package.json'));
 const pkg = local('./package.json');
+const {compile} = local('./scripts/release');
 const { productName: name, version } = pkg;
 const lock = local('./package-lock.json');
 assert.equal(name, '页屿');
@@ -44,7 +45,7 @@ function filesIn(dir) {
 
 const site = filesIn('site');
 const sources = new Set(['main.js', 'ai-client.js', 'ai-graph.js', 'deploy.js', 'public-site.js', 'preload.js', 'workspace.js',
-  ...filesIn('renderer'), ...filesIn('assets'), ...site.filter(rel => rel.endsWith('.js'))]);
+  ...filesIn('renderer'), ...filesIn('assets'), ...site]);
 const { editions } = local('./site/design.js');
 for (const key of Object.keys(editions)) {
   for (const rel of ['site/art/' + key + '.svg', 'renderer/themes/' + key + '.jpg']) {
@@ -64,7 +65,7 @@ function checkPath(rel) {
 
 function compare(rel, buf) {
   const source = path.join(app, rel);
-  assert.ok(fs.existsSync(source) && buf.equals(fs.readFileSync(source)), '与源码不一致 ' + rel);
+  assert.ok(fs.existsSync(source) && buf.equals(compile(rel)), '与源码不一致 ' + rel);
 }
 
 function checkAsar(buf) {
@@ -85,7 +86,13 @@ function checkAsar(buf) {
       checkPath(file);
       const info = asar.statFile(archive, file, false);
       if ('files' in info || file === 'package.json') continue;
-      assert.ok(!info.unpacked && !info.link, '意外的 ASAR 外部文件 ' + file);
+      assert.ok(!info.link, 'ASAR 中不能有链接 ' + file);
+      if (file.startsWith('site/')) {
+        assert.ok(info.unpacked && sources.has(file), '网站文件缺失或存储了两份 ' + file);
+        continue; // ZIP 里的实际文件在 checkZip 单独比对。
+      }
+      assert.ok(!info.unpacked, '意外的 ASAR 外部文件 ' + file);
+      assert.doesNotMatch(file,/^node_modules\/(?:@langchain|langsmith|zod|esbuild|js-tiktoken)\//);
       // ssh2 可能自带测试密钥，因此依赖文件也逐字节比对本机安装的同一版本。
       assert.ok(sources.has(file) || file.startsWith('node_modules/'), 'ASAR 多出文件 ' + file);
       compare(file, asar.extractFile(archive, file, false));
@@ -167,8 +174,10 @@ function checkZip(platform) {
     if (rel === prefix + 'Info.plist') plist = data;
     if (rel === resources + 'app.asar') archive = data;
     if (rel === resources + noticeFile) assert.ok(data.equals(notices), '第三方声明与源码不一致 ' + rel);
-    if (rel.startsWith(resources + 'site/')) {
-      const sitePath = rel.slice(resources.length);
+    assert.ok(!rel.startsWith(resources + 'site/'), '旧版网站副本不应重复打包');
+    const unpacked = resources + 'app.asar.unpacked/';
+    if (rel.startsWith(unpacked)) {
+      const sitePath = rel.slice(unpacked.length);
       assert.ok(webFiles.delete(sitePath), '站点多出文件 ' + sitePath);
       compare(sitePath, data);
     }

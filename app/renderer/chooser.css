@@ -1,140 +1,56 @@
 /* 模板库。列表独立滚动，预览区的尺寸由窗口和设备共同决定。 */
-#blog-chooser {
-  --blue:#3859eb; --tint:#edf1ff; --sub:#66738b; --edge:#e4e8f1; --heart:#e34465;
-  --gap:clamp(18px,1.9vw,32px);
-  width:min(96vw,1660px); height:min(95vh,1050px); max-width:none; max-height:none; padding:0; overflow:hidden;
-  background:#fff; color:#182137; border:0; border-radius:17px; font:14px/1.5 var(--font);
-  box-shadow:0 28px 88px #0d183344,0 4px 15px #14203a1f;
-}
-#blog-chooser[open] { display:grid; grid-template-columns:clamp(375px,34.5%,530px) 1fr }
-#blog-chooser.expanded { grid-template-columns:1fr }
-#blog-chooser.expanded .choose-catalog { display:none }
-#blog-chooser::backdrop { background:#14224378; backdrop-filter:blur(10px) saturate(.7) }
-#blog-chooser :is(h2,h3,p) { margin:0 }
-#blog-chooser p { color:var(--sub); font-size:13px }
-#blog-chooser button {
-  display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0;
-  border:0; border-radius:8px; color:inherit; background:none; font:500 13px/1.4 var(--font);
-  white-space:nowrap; cursor:pointer;
-}
-#blog-chooser button:focus-visible { outline:2px solid var(--blue); outline-offset:3px }
-#blog-chooser button:disabled { opacity:.45; cursor:default }
-#blog-chooser svg {
-  width:17px; height:17px; stroke:currentColor; fill:none; pointer-events:none;
-  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
-}
-.choose-catalog, .choose-demo { display:flex; flex-direction:column; min-width:0; min-height:0 }
-.choose-catalog { border-right:1px solid var(--edge) }
+#blog-chooser { --blue:#3859eb; --tint:#edf1ff; --sub:#66738b; --edge:#e4e8f1; --heart:#e34465; --gap:clamp(18px,1.9vw,32px); width:min(96vw,1660px); height:min(95vh,1050px); max-width:none; max-height:none; padding:0; overflow:hidden; background:#fff; color:#182137; border:0; border-radius:17px; font:14px/1.5 var(--font); box-shadow:0 28px 88px #0d183344,0 4px 15px #14203a1f }
+#blog-chooser[open] { display:grid; grid-template-columns:clamp(375px,34.5%,530px) 1fr } #blog-chooser.expanded { grid-template-columns:1fr } #blog-chooser.expanded .choose-catalog { display:none }
+#blog-chooser::backdrop { background:#14224378; backdrop-filter:blur(10px) saturate(.7) } #blog-chooser :is(h2,h3,p) { margin:0 } #blog-chooser p { color:var(--sub); font-size:13px }
+#blog-chooser button { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0; border:0; border-radius:8px; color:inherit; background:none; font:500 13px/1.4 var(--font); white-space:nowrap; cursor:pointer }
+#blog-chooser button:focus-visible { outline:2px solid var(--blue); outline-offset:3px } #blog-chooser button:disabled { opacity:.45; cursor:default }
+#blog-chooser svg { width:17px; height:17px; stroke:currentColor; fill:none; pointer-events:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.choose-catalog, .choose-demo { display:flex; flex-direction:column; min-width:0; min-height:0 } .choose-catalog { border-right:1px solid var(--edge) }
 .choose-catalog header { padding:min(24px,var(--gap)) var(--gap) 0; border-bottom:1px solid var(--edge) }
-.choose-brand, .choose-filters, .choose-demo :is(footer,h3), .choose-demo header > div { display:flex; align-items:center }
-.choose-brand { gap:9px }
-.choose-brand b { font-size:21px; font-weight:710; letter-spacing:.03em }
-#blog-chooser h2 { margin-left:4px; padding-left:13px; border-left:1px solid #d4dbe8; font-size:17px; line-height:1.2; font-weight:620 }
-#blog-chooser #choose-import { margin-left:auto; padding:8px 0 8px 3px; color:#51617e }
-#blog-chooser #choose-intro { margin:14px 0 6px; font-size:13.5px }
-.choose-filters { justify-content:space-between }
-#blog-chooser [data-filter] { position:relative; min-height:44px; font-size:14px; color:#56647d }
-#blog-chooser [data-filter] small { color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums }
+.choose-brand, .choose-filters, .choose-demo :is(footer,h3), .choose-demo header > div { display:flex; align-items:center } .choose-brand { gap:9px }
+.choose-brand b { font-size:21px; font-weight:710; letter-spacing:.03em } #blog-chooser h2 { margin-left:4px; padding-left:13px; border-left:1px solid #d4dbe8; font-size:17px; line-height:1.2; font-weight:620 }
+#blog-chooser #choose-import { margin-left:auto; padding:8px 0 8px 3px; color:#51617e } #blog-chooser #choose-intro { margin:14px 0 6px; font-size:13.5px } .choose-filters { justify-content:space-between }
+#blog-chooser [data-filter] { position:relative; min-height:44px; font-size:14px; color:#56647d } #blog-chooser [data-filter] small { color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums }
 #blog-chooser [data-filter][aria-pressed=true] { color:var(--blue); font-weight:650 }
-#blog-chooser [data-filter][aria-pressed=true]::after {
-  content:""; position:absolute; bottom:-1px; inset-inline:0; height:3px; background:currentColor; border-radius:4px;
-}
+#blog-chooser [data-filter][aria-pressed=true]::after { content:""; position:absolute; bottom:-1px; inset-inline:0; height:3px; background:currentColor; border-radius:4px }
 #blog-chooser :is(#choose-import,[data-filter]):hover { color:var(--blue) }
-.choose-cards {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 16px; align-content:start;
-  padding:17px var(--gap) 24px; overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:16px;
-  scrollbar-width:thin; scrollbar-color:#c6cfdf transparent;
-}
-.choose-card { position:relative; min-width:0 }
-#blog-chooser [data-choice] { display:block; width:100%; text-align:left }
-.choose-cover {
-  display:block; position:relative; border-radius:8px; box-shadow:0 0 0 1px #15213f16,0 3px 7px #273b6010;
-}
+.choose-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 16px; align-content:start; padding:17px var(--gap) 24px; overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:16px; scrollbar-width:thin; scrollbar-color:#c6cfdf transparent }
+.choose-card { position:relative; min-width:0 } #blog-chooser [data-choice] { display:block; width:100%; text-align:left }
+.choose-cover { display:block; position:relative; border-radius:8px; box-shadow:0 0 0 1px #15213f16,0 3px 7px #273b6010 }
 .choose-cover img { display:block; width:100%; aspect-ratio:1.6; object-fit:cover; border-radius:inherit }
-#blog-chooser .choose-cover svg {
-  position:absolute; top:8px; right:8px; width:22px; height:22px; padding:3px; border-radius:50%;
-  background:var(--blue); stroke:white; stroke-width:2.6; box-shadow:0 0 0 2px white; opacity:0;
-}
+#blog-chooser .choose-cover svg { position:absolute; top:8px; right:8px; width:22px; height:22px; padding:3px; border-radius:50%; background:var(--blue); stroke:white; stroke-width:2.6; box-shadow:0 0 0 2px white; opacity:0 }
 .choose-card strong { display:flex; gap:6px; align-items:center; margin:7px 0 2px; font-size:15px; font-weight:620 }
-.choose-card strong span { padding:1px 4px; border-radius:4px; font-size:10.5px; color:var(--blue); background:var(--tint) }
-.choose-card small { display:block; color:var(--sub); font-size:12.5px; font-weight:400 }
-#blog-chooser [data-choice][aria-pressed=false]:hover .choose-cover { box-shadow:0 0 0 2px #adbefd,0 6px 12px #2b3b5c12 }
-#blog-chooser [data-choice]:focus-visible { outline:none }
-#blog-chooser [data-choice]:focus-visible .choose-cover { outline:2px solid var(--blue); outline-offset:2px; box-shadow:none }
-#blog-chooser [data-choice][aria-pressed=true] { color:var(--blue) }
-#blog-chooser [aria-pressed=true] .choose-cover { box-shadow:0 0 0 2px var(--blue),0 4px 12px #3859eb22 }
-#blog-chooser [aria-pressed=true] .choose-cover svg { opacity:1 }
-#blog-chooser [data-save] { position:absolute; right:-5px; bottom:14px; width:30px; height:30px; color:#77859f }
-#blog-chooser :is([data-save],#choose-save):is(:hover,[aria-pressed=true]) { color:var(--heart) }
-#blog-chooser :is([data-save],#choose-save)[aria-pressed=true] svg { fill:currentColor }
-.choose-empty { grid-column:1 / -1; text-align:center; padding:12% 20px }
-#blog-chooser .choose-empty svg { display:block; width:34px; height:34px; margin:0 auto 14px; color:var(--heart) }
-#blog-chooser .choose-empty p { margin:7px auto 20px; max-width:220px }
+.choose-card strong span { padding:1px 4px; border-radius:4px; font-size:10.5px; color:var(--blue); background:var(--tint) } .choose-card small { display:block; color:var(--sub); font-size:12.5px; font-weight:400 }
+#blog-chooser [data-choice][aria-pressed=false]:hover .choose-cover { box-shadow:0 0 0 2px #adbefd,0 6px 12px #2b3b5c12 } #blog-chooser [data-choice]:focus-visible { outline:none }
+#blog-chooser [data-choice]:focus-visible .choose-cover { outline:2px solid var(--blue); outline-offset:2px; box-shadow:none } #blog-chooser [data-choice][aria-pressed=true] { color:var(--blue) }
+#blog-chooser [aria-pressed=true] .choose-cover { box-shadow:0 0 0 2px var(--blue),0 4px 12px #3859eb22 } #blog-chooser [aria-pressed=true] .choose-cover svg { opacity:1 }
+#blog-chooser [data-save] { position:absolute; right:-5px; bottom:14px; width:30px; height:30px; color:#77859f } #blog-chooser :is([data-save],#choose-save):is(:hover,[aria-pressed=true]) { color:var(--heart) }
+#blog-chooser :is([data-save],#choose-save)[aria-pressed=true] svg { fill:currentColor } .choose-empty { grid-column:1 / -1; text-align:center; padding:12% 20px }
+#blog-chooser .choose-empty svg { display:block; width:34px; height:34px; margin:0 auto 14px; color:var(--heart) } #blog-chooser .choose-empty p { margin:7px auto 20px; max-width:220px }
 #blog-chooser .choose-empty button { padding:8px 17px; color:var(--blue); background:var(--tint) }
-
 /* 设备工具在画布中央，两端留给翻页与窗口控制。 */
-.choose-demo {
-  background:radial-gradient(#6481dd24 .75px,transparent .95px) center / 17px 17px,
-    radial-gradient(ellipse at 48% 60%,#e4ebfc 0%,#f4f7fe 64%,#f7f9fd 100%);
-}
-.choose-demo header { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:17px var(--gap) }
-.choose-pager, .choose-tools { gap:6px; color:#485674 }
-.choose-tools { justify-self:end }
-.choose-page { text-align:center; min-width:46px; font-size:13px; font-weight:550; font-variant-numeric:tabular-nums }
-#blog-chooser .choose-demo header button { height:34px; min-width:34px }
-#blog-chooser :is(.choose-pager,.choose-tools) button:hover:not(:disabled) { background:#e2e9fb; color:var(--blue) }
-#blog-chooser #choose-cancel svg { width:20px; height:20px }
-#blog-chooser #choose-zoom { padding-inline:9px }
-.choose-devices {
-  padding:3px; color:#53617c; background:#fff; border-radius:11px;
-  box-shadow:0 0 0 1px #19295312,0 2px 5px #273b600d;
-}
-#blog-chooser [data-device] { padding:0 17px; gap:8px }
-#blog-chooser [data-device]:hover { color:var(--blue) }
+.choose-demo { background:radial-gradient(#6481dd24 .75px,transparent .95px) center / 17px 17px,radial-gradient(ellipse at 48% 60%,#e4ebfc 0%,#f4f7fe 64%,#f7f9fd 100%) }
+.choose-demo header { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:17px var(--gap) } .choose-pager, .choose-tools { gap:6px; color:#485674 } .choose-tools { justify-self:end }
+.choose-page { text-align:center; min-width:46px; font-size:13px; font-weight:550; font-variant-numeric:tabular-nums } #blog-chooser .choose-demo header button { height:34px; min-width:34px }
+#blog-chooser :is(.choose-pager,.choose-tools) button:hover:not(:disabled) { background:#e2e9fb; color:var(--blue) } #blog-chooser #choose-cancel svg { width:20px; height:20px }
+#blog-chooser #choose-zoom { padding-inline:9px } .choose-devices { padding:3px; color:#53617c; background:#fff; border-radius:11px; box-shadow:0 0 0 1px #19295312,0 2px 5px #273b600d }
+#blog-chooser [data-device] { padding:0 17px; gap:8px } #blog-chooser [data-device]:hover { color:var(--blue) }
 #blog-chooser [data-device][aria-pressed=true] { color:var(--blue); background:var(--tint); font-weight:650 }
-.choose-stage {
-  flex:1; min-height:0; margin:0 var(--gap); display:grid; place-items:center;
-  grid-template:minmax(0,1fr) / minmax(0,1fr);
-}
-.choose-stage img { width:100%; height:100%; object-fit:contain }
-.choose-device {
-  box-sizing:content-box; overflow:clip; position:relative; padding-top:28px; border-radius:11px;
-  background:white; box-shadow:0 0 0 1px #31427417,0 4px 8px #1a2d5810,0 18px 32px -8px #22355d26;
-}
-.choose-browser {
-  display:grid; place-items:center; position:absolute; inset:0 0 auto; height:28px; font-size:11px; color:var(--sub);
-  border-bottom:1px solid #20356110; background:linear-gradient(#fff,#fbfcff);
-}
-.choose-browser::before {
-  content:""; position:absolute; left:12px; width:7px; height:7px; border-radius:50%;
-  background:#b5c1d8; box-shadow:12px 0 #cbd4e6,24px 0 #dce2ed;
-}
-.choose-device.phone { padding:0; border:6px solid #182137; border-radius:27px; outline:1px solid #8791ac }
-.choose-device.phone .choose-browser { display:none }
-.choose-device iframe { display:block; transform-origin:0 0; border:0 }
-#blog-chooser #choose-hint { display:flex; align-items:center; justify-content:center; gap:6px; padding:15px 0; font-size:12.5px; color:#536581 }
-#blog-chooser #choose-hint svg { width:15px; height:15px }
-.choose-demo footer { gap:12px; padding:18px var(--gap); border-top:1px solid var(--edge); background:white }
-.choose-demo footer > div { flex:1 }
-#blog-chooser .choose-demo h3 { gap:13px; font-size:20px; font-weight:650; margin-bottom:2px }
-.choose-swatches { display:flex; gap:4px }
+.choose-stage { flex:1; min-height:0; margin:0 var(--gap); display:grid; place-items:center; grid-template:minmax(0,1fr) / minmax(0,1fr) } .choose-stage img { width:100%; height:100%; object-fit:contain }
+.choose-device { box-sizing:content-box; overflow:clip; position:relative; padding-top:28px; border-radius:11px; background:white; box-shadow:0 0 0 1px #31427417,0 4px 8px #1a2d5810,0 18px 32px -8px #22355d26 }
+.choose-browser { display:grid; place-items:center; position:absolute; inset:0 0 auto; height:28px; font-size:11px; color:var(--sub); border-bottom:1px solid #20356110; background:linear-gradient(#fff,#fbfcff) }
+.choose-browser::before { content:""; position:absolute; left:12px; width:7px; height:7px; border-radius:50%; background:#b5c1d8; box-shadow:12px 0 #cbd4e6,24px 0 #dce2ed }
+.choose-device.phone { padding:0; border:6px solid #182137; border-radius:27px; outline:1px solid #8791ac } .choose-device.phone .choose-browser { display:none }
+.choose-device iframe { display:block; transform-origin:0 0; border:0 } #blog-chooser #choose-hint { display:flex; align-items:center; justify-content:center; gap:6px; padding:15px 0; font-size:12.5px; color:#536581 }
+#blog-chooser #choose-hint svg { width:15px; height:15px } .choose-demo footer { gap:12px; padding:18px var(--gap); border-top:1px solid var(--edge); background:white } .choose-demo footer > div { flex:1 }
+#blog-chooser .choose-demo h3 { gap:13px; font-size:20px; font-weight:650; margin-bottom:2px } .choose-swatches { display:flex; gap:4px }
 .choose-swatches i { width:12px; height:12px; border-radius:50%; box-shadow:inset 0 0 0 1px #20263916 }
-#blog-chooser #choose-save { color:#56647d; border:1px solid #d9e0ec; width:44px; height:44px; border-radius:10px }
-#blog-chooser #choose-save svg { width:20px; height:20px }
+#blog-chooser #choose-save { color:#56647d; border:1px solid #d9e0ec; width:44px; height:44px; border-radius:10px } #blog-chooser #choose-save svg { width:20px; height:20px }
 #blog-chooser #choose-save:hover { background:#fff2f5; border-color:#f7d6e1 }
-#blog-chooser #choose-confirm {
-  gap:15px; min-width:160px; padding:12px 20px; border-radius:10px; font-size:15px; font-weight:600;
-  background:var(--blue); color:white; box-shadow:0 3px 8px #3859eb29;
-}
+#blog-chooser #choose-confirm { gap:15px; min-width:160px; padding:12px 20px; border-radius:10px; font-size:15px; font-weight:600; background:var(--blue); color:white; box-shadow:0 3px 8px #3859eb29 }
 #blog-chooser #choose-confirm:hover:not(:disabled) { background:#2846d5 }
 @media (max-height:740px) {
-  .choose-catalog header { padding-top:16px }
-  #blog-chooser #choose-intro { margin-top:10px }
-  .choose-cards { gap:16px 14px; padding-top:16px }
-  .choose-demo header, .choose-demo footer { padding-block:13px }
+  .choose-catalog header { padding-top:16px } #blog-chooser #choose-intro { margin-top:10px } .choose-cards { gap:16px 14px; padding-top:16px } .choose-demo header, .choose-demo footer { padding-block:13px }
   #blog-chooser #choose-hint { padding-block:14px }
 }
-@media (prefers-reduced-motion:no-preference) {
-  #blog-chooser #choose-confirm { transition:background-color .15s }
-  #blog-chooser [data-save]:hover svg { transform:scale(1.1) }
-}
+@media (prefers-reduced-motion:no-preference) { #blog-chooser #choose-confirm { transition:background-color .15s } #blog-chooser [data-save]:hover svg { transform:scale(1.1) } }
