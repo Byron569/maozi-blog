@@ -15,35 +15,25 @@
     align-items: stretch;
 
     & > .note-card { min-width: 0; grid-column: auto; }
-    & .note-open, & .note-body {
-      display: flex; flex-direction: column; align-items: stretch; gap: 0;
-      width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere;
-    }
+    & .note-open, & .note-body { display: flex; flex-direction: column; align-items: stretch; gap: 0;
+      width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
     & .note-open { height: 100%; padding: 0; }
     & .note-media { flex: none; width: 100%; margin: 0; aspect-ratio: 3 / 2; }
     & .note-index { inset: 7px auto auto 7px; font-size: .68rem; padding: 3px 6px; color: white; background: rgb(26 24 20 / 62%); }
     & .note-body { flex: 1; padding: 10px 0 0; }
-    & .note-meta {
-      justify-content: flex-start; gap: 2px 8px; margin: 0 0 5px; font-size: .69rem; line-height: 1.45; letter-spacing: .02em;
-    }
+    & .note-meta { justify-content: flex-start; gap: 2px 8px; margin: 0 0 5px;
+      font-size: .69rem; line-height: 1.45; letter-spacing: .02em; }
     & .note-meta span { min-width: 0; overflow-wrap: anywhere; }
-    & .note-body h3 {
-      display: block; font-size: clamp(.94rem, 3.96vw, 1.14rem); line-height: 1.48; margin: 0 0 8px;
-      letter-spacing: 0; text-wrap: pretty; overflow: visible; -webkit-line-clamp: unset;
-    }
-    & .note-excerpt {
-      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
-      font-size: clamp(.8rem, 3.35vw, .9rem); line-height: 1.65; margin: 0 0 10px; text-align: left;
-    }
+    & .note-body h3 { display: block; font-size: clamp(.94rem, 3.96vw, 1.14rem); line-height: 1.48;
+      margin: 0 0 8px; letter-spacing: 0; text-wrap: pretty; overflow: visible; -webkit-line-clamp: unset; }
+    & .note-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+      font-size: clamp(.8rem, 3.35vw, .9rem); line-height: 1.65; margin: 0 0 10px; text-align: left; }
     & :is(.note-meta, .note-excerpt):empty { display: none; }
-    & .note-read {
-      align-self: flex-start; max-width: 100%; margin: auto 0 0; gap: 5px;
-      font-size: .75rem; line-height: 1.45; letter-spacing: .02em; overflow-wrap: anywhere;
-    }
+    & .note-read { align-self: flex-start; max-width: 100%; margin: auto 0 0; gap: 5px;
+      font-size: .75rem; line-height: 1.45; letter-spacing: .02em; overflow-wrap: anywhere; }
 
     /* 有图时目录突出封面和标题。文本稿保留摘要，点击整张卡片可阅读全文。 */
-    & .note-card:not(.no-image) .note-excerpt { display: none; }
-    & .note-card:not(.no-image) .note-meta span:nth-child(n+3) { display: none; }
+    & .note-card:not(.no-image) .note-excerpt, & .note-card:not(.no-image) .note-meta span:nth-child(n+3) { display: none; }
 
     /* 奇数末篇横排，插图和文字各占一侧。纯文本末篇不留半行空白。 */
     & > .note-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -74,17 +64,15 @@
   }
   #contact .contact-details > div { min-width: 0; grid-template-columns: minmax(0,1fr); align-content: start; gap: 3px; padding: 9px 0; }
   #contact .contact-details > div:last-child:nth-child(odd), #contact .social-links > a:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  #contact .contact-details :is(dt,dd,dd span) {
-    min-width: 0; margin-left: 0; overflow-wrap: anywhere; font-size: .74rem; line-height: 1.5; letter-spacing: .02em;
-  }
+  #contact .contact-details :is(dt,dd,dd span) { min-width: 0; margin-left: 0;
+    overflow-wrap: anywhere; font-size: .74rem; line-height: 1.5; letter-spacing: .02em; }
   #contact .contact-details dd, #contact .contact-details dd span[id] { font-size: .85rem; }
   #contact .social-links a { padding-block: 7px; min-width: 0; overflow-wrap: anywhere; }
   #contact .field :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
   #contact :is(.field label,.form-kicker,.form-note) { font-size: .72rem; line-height: 1.5; }
   #contact .copy-btn { font-size: .72rem; min-height: 32px; max-width: 100%; white-space: normal; }
-  html[data-theme="tutor"] #top .profile-panel li {
-    min-width: 0; font-size: clamp(.8rem, 3.5vw, .95rem); word-spacing: normal; letter-spacing: 0; overflow-wrap: anywhere;
-  }
+  html[data-theme="tutor"] #top .profile-panel li { min-width: 0;
+    font-size: clamp(.8rem, 3.5vw, .95rem); word-spacing: normal; letter-spacing: 0; overflow-wrap: anywhere; }
   html[data-theme="tutor"] #top .profile-panel li:last-child:nth-child(odd), #reading-dialog .reading-fact:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }

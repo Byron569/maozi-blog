@@ -1,9 +1,7 @@
 /* 图文博客沿用原来的作品、印相墙和关于我。颜色跟随所选版式，照片保留原色。 */
 html.edition[data-role=""] {
-  & :is(.stories,.contact-sheet,.about) {
-    padding-block:clamp(44px,6vw,88px); border-top:1px solid var(--line);
-    color:var(--cream); background:var(--black);
-  }
+  & :is(.stories,.contact-sheet,.about) { padding-block:clamp(44px,6vw,88px);
+    border-top:1px solid var(--line); color:var(--cream); background:var(--black); }
   & .contact-sheet { background:var(--black-deep) }
   & :is(.contact-sheet,.about-portrait)::before,
   & :is(.story-media,.reading-dialog:not(.reading-dialog--note) .reading-hero)::after { content:none }
@@ -26,20 +24,16 @@ html.edition[data-role=""] {
   & .story-excerpt { font-size:.94rem }
   & .story-link { max-width:100%; border-color:currentColor; font-weight:600 }
   & .story-link:hover { color:var(--cream); border-color:currentColor }
-  & .story-filmmark, & .story-open, & .portrait-mark {
-    max-width:calc(100% - 36px); max-height:80%; overflow:hidden;
-    padding:6px 10px; font-size:.63rem; color:white; background:#141411aa; border:0;
-  }
+  & .story-filmmark, & .story-open, & .portrait-mark { max-width:calc(100% - 36px); max-height:80%;
+    overflow:hidden; padding:6px 10px; font-size:.63rem; color:white; background:#141411aa; border:0; }
   & .portrait-mark { padding:7px 4px; font-size:.57rem }
   & .story-media:is(:hover,:focus-visible) .story-open { background:var(--black); color:var(--cream) }
   & .stories-end { margin-top:clamp(28px,5vw,68px) }
 
   /* 印相上的编号、标题和照片分开排，白底与深色模板均可读。 */
   & .roll-grid { align-items:start }
-  & .roll-frame {
-    padding:clamp(6px,.75vw,11px); background:var(--black); color:var(--cream); border:1px solid var(--line);
-    margin-top:0; rotate:0deg; box-shadow:none; overflow-wrap:anywhere;
-  }
+  & .roll-frame { padding:clamp(6px,.75vw,11px); background:var(--black); color:var(--cream); border:1px solid var(--line);
+    margin-top:0; rotate:0deg; box-shadow:none; overflow-wrap:anywhere; }
   & .roll-frame:is(:hover,:focus-visible) { border-color:var(--gold); translate:0 -4px }
   & .roll-img { width:100% }
   & .roll-top { font-size:clamp(.52rem,.72vw,.64rem); letter-spacing:.045em; white-space:normal; color:var(--cream-soft) }
@@ -169,10 +163,8 @@ html.edition[data-role=""] {
 
   @media(max-width:760px) {
     & .stories-list { gap:26px 14px }
-    & .story-info .eyebrow {
-      font-size:.64rem; letter-spacing:.02em; white-space:normal; text-wrap:balance;
-      display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
-    }
+    & .story-info .eyebrow { font-size:.64rem; letter-spacing:.02em; white-space:normal; text-wrap:balance;
+      display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
     & .story-info .eyebrow::before, & .story-info .eyebrow::after { content:none }
     & .story-no { top:6px; left:6px; padding:3px 6px; font-size:.88rem; background:var(--black); text-shadow:none }
     & .story-info h3 { max-width:100%; font-size:clamp(1rem,4.3vw,1.16rem) }

@@ -40,6 +40,7 @@ async function editor(check) {
     assert.equal(await page.evaluate(async () => (await window.maozi.getAppInfo()).dataDir), dataDir);
     const iframe = await page.waitForSelector('#live-site');
     const frame = await iframe.contentFrame();
+    if (check === edit) await page.click('#choose-cancel');
     await page.click('button[data-mode=position]');
     await frame.waitForSelector('html.arranging ' + title + '[data-place]');
     await check(page, frame);

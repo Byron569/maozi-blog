@@ -292,17 +292,19 @@
     const wechat = String(content.site.wechat || '').trim();
     const visible = id => !content.design?.hidden.includes(id);
     const template = window.BlogRoles[content.design?.theme];
+    const works = !template && visible('stories') ? content.works.filter(item => !item.draft) : [];
+    const notes = visible('journal') ? content.notes.filter(item => !item.draft) : [];
     if (template && (template.name === content.site.name || content.hero.lede === template.lede ||
         content.design.profile.blocks.some((b,i) => visible(window.BlogProfiles.ids[i]) && b.items.some(row => template.blocks[i].items.some(x => x[1] === row[1]))) ||
-        (visible('journal') && content.notes.some(n => template.notes.some(m => n.title === m.title))))) {
+        notes.some(n => template.notes.some(m => n.title === m.title)))) {
       risks.push(template.title + '模板中仍有示例资料，请检查姓名、条目和文章');
     }
     if (visible('contact') && (email === SAMPLE_EMAIL || email === 'hello@example.com')) risks.push(`联系邮箱还是示例地址 ${email}`);
     if (visible('contact') && wechat === SAMPLE_WECHAT) risks.push(`微信号还是示例 ${SAMPLE_WECHAT}`);
-    const untitledWorks = content.works.filter((w) => !w.title || w.title.trim() === '未命名作品').length;
-    if (visible('stories') && untitledWorks) risks.push(`${untitledWorks} 个作品标题还是「未命名作品」`);
-    const untitledNotes = content.notes.filter((n) => !n.title || n.title.trim() === '未命名手记').length;
-    if (visible('journal') && untitledNotes) risks.push(`${untitledNotes} 篇手记标题还是「未命名手记」`);
+    const untitledWorks = works.filter(w => !w.title || w.title.trim() === '未命名作品').length;
+    if (untitledWorks) risks.push(`${untitledWorks} 个作品标题还是「未命名作品」`);
+    const untitledNotes = notes.filter(n => !n.title || n.title.trim() === '未命名手记').length;
+    if (untitledNotes) risks.push(`${untitledNotes} 篇手记标题还是「未命名手记」`);
     let placeholders = 0;
     let samples = 0;
     let sampleHero = 0;
@@ -314,7 +316,7 @@
     };
     if (String(content.hero.image || '').split('/').pop() === 'hero.webp') sampleHero = 1;
     if (window.BlogDesign.usesPhoto(content.design)) checkImage(content.hero.image);
-    if (visible('stories')) content.works.forEach((w) => { checkImage(w.cover); (w.gallery || []).forEach(checkImage); });
+    works.forEach(w => { checkImage(w.cover); w.gallery.forEach(checkImage); });
     if (visible('contact-sheet')) content.frames.forEach((f) => checkImage(f.image));
     if (!template && visible('about')) {
       checkImage(content.about.portrait);
@@ -323,7 +325,7 @@
         risks.push('关于我仍含示例数字、服务、经历或合作方');
       }
     }
-    if (visible('journal')) content.notes.forEach((n) => {
+    notes.forEach(n => {
       if (!n.hideImage && !content.design?.textNotes) checkImage(n.image);
     });
     if (placeholders) risks.push(`还有 ${placeholders} 处图片是占位图，发布后访客会看到“请更换…”提示`);
@@ -344,7 +346,27 @@
         JSON.stringify(design[key]) === JSON.stringify(defaults[key]));
   }
 
-  function setupStartDialog() {
+  let startStyle;
+  async function chooseStyle() {
+    const first = isSample(), d = state.design;
+    const {url, error} = await request('designer');
+    if (!url) return showToast(error || '暂时无法打开样板，请重试。','error');
+    const choice = await window.chooseBlog({first, current:d, content:structuredClone(state), previewUrl:url});
+    if (choice === 'import') return transferProject('importProject');
+    if (!choice || state.design !== d) return;
+    if (first) return setupStartDialog(choice);
+    if (choice.look === d.look && choice.theme === d.theme) return;
+    Object.assign(d, {theme:choice.theme, look:choice.look, accent:''});
+    designer.reset();
+    markDirty();
+    showToast('已换好风格。文字、图片和栏目顺序都保留了。','ok');
+  }
+
+  function setupStartDialog(style = state.design) {
+    startStyle = {theme:style.theme, look:style.look};
+    const {themes, looks} = window.BlogDesign;
+    const label = style.look === 'auto' ? themes[style.theme]?.[0] || window.BlogRoles[style.theme].title : looks[style.look][0];
+    $('#start-style').textContent = '已选「' + label + '」。只填昵称就能开始，其他内容以后随时可以补。';
     const role = window.BlogRoles[state.design.theme];
     const project = role ? state.design.theme : 'blog';
     const form = $('#start-form');
@@ -358,6 +380,7 @@
       $('#start-title').textContent = role ? '创建' + role.title + '博客' : '创建自己的博客';
     }
     $('#start-error').textContent = '';
+    $('#first-note').hidden = $('#start-kind').value !== 'journal';
     $('#start-dialog').showModal();
   }
 
@@ -374,6 +397,7 @@
     const title = $('#start-title-text').value.trim() || name;
     const bio = $('#start-bio').value.trim();
     const d = structuredClone(state.design);
+    if (d.theme !== startStyle.theme || d.look !== startStyle.look) Object.assign(d, startStyle, {accent:''});
     const role = window.BlogRoles[d.theme];
     const writing = kind === 'journal';
     const section = role ? (writing ? '文章管理' : d.copy['nav-' + kind]) : window.BlogDesign.sections[kind][0];
@@ -381,7 +405,7 @@
     d.hidden = d.order.filter(id => id !== kind);
     d.order = [kind, ...d.hidden];
     d.primaryTarget = kind;
-    d.textNotes = writing;
+    d.textNotes = false;
     d.showForm = false;
     for (const key of Object.keys(window.BlogDesign.lists)) d[key] = [];
     // 先移除示例作者的文案，保留以后开启其他栏目时所需的通用标签。
@@ -412,9 +436,17 @@
       about: {portrait:PLACEHOLDER_GALLERY, title:'关于我', lead:bio, body:'', signature:name, signatureEn:''},
       contact: {lede:''}, design:d,
     };
+    const body = $('#first-body').value.trim(), headline = $('#first-title').value.trim();
+    if (writing && (headline || body)) {
+      const post = { ...newItem('note'), title:headline || '我的第一篇博客', body, meta:name,
+        excerpt:Array.from(body.replace(/\s+/g, ' ')).slice(0, 70).join(''), hideImage:true };
+      if ($('#first-public').checked) delete post.draft;
+      next.notes.push(post);
+    }
     const submit = $('#start-submit');
     submit.disabled = true;
     $('#start-cancel').disabled = true;
+    $('#start-repick').disabled = true;
     const preventCancel = event => event.preventDefault();
     $('#start-dialog').addEventListener('cancel', preventCancel);
     try {
@@ -426,15 +458,19 @@
       state = next;
       hydrateContent();
       $('#start-dialog').close();
+      $('#start-form').reset();
+      $('#first-note').open = false;
       selectTab('design');
       designer.reset();
-      showToast(`已创建并备份。点左侧「${section}」添加第一条内容。`, 'ok', 5600);
+      showToast(next.notes.length ? (next.notes[0].draft ? '第一篇已存为草稿。点「编辑文章」可以设置公开。' : '第一篇已写好。用浏览器预览查看效果。') :
+        `已创建并备份。点左侧「${section}」添加第一条内容。`, 'ok', 5600);
     } catch (err) {
       $('#start-error').textContent = err.message;
     } finally {
       $('#start-dialog').removeEventListener('cancel', preventCancel);
       submit.disabled = false;
       $('#start-cancel').disabled = false;
+      $('#start-repick').disabled = false;
     }
   }
 
@@ -448,6 +484,8 @@
     }
     const risks = collectDemoRisks();
     $('#start-blog').hidden = !isSample();
+    $('#blog-write').textContent = !$('#start-blog').hidden || !state.notes.length ? '写第一篇文章' : '编辑文章';
+    $('#btn-choose-blog b').textContent = $('#start-blog').hidden ? '试换博客风格 →' : '挑选喜欢的博客 →';
     if (!risks.length) {
       banner.hidden = true;
       banner.textContent = '';
@@ -647,15 +685,21 @@
     const items = state[kind + 's'];
     const list = $('#' + kind + 's-list-admin');
     const query = $('#' + kind + 's-search').value.trim().toLowerCase();
+    const filter = $('#' + kind + 's-filter').value;
     let matches = 0;
     for (const row of $$('.list-item', list)) {
       const item = items[Number(row.dataset.index)];
-      row.hidden = !matchesQuery(kind, item, query);
+      row.hidden = (filter && filter !== visibilityOf(item)) || !matchesQuery(kind, item, query);
       if (!row.hidden) matches += 1;
     }
     $('.no-matches', list).hidden = !items.length || !!matches;
-    $('#' + kind + 's-count').textContent = query ? `${matches} 条结果` : `${items.length} / ${COLLECTION_MAX[kind]}`;
+    $('#' + kind + 's-count').textContent = query || filter ? `${matches} 条结果` : `${items.length} / ${COLLECTION_MAX[kind]}`;
     const active = $('.is-active', list);
+    // 「仅自己可见」筛选为空时，避免误在右侧编辑一篇公开稿。
+    const editor = $('#' + kind + '-editor');
+    const current = items[selected[kind]];
+    editor.hidden = !!(filter && current && visibilityOf(current) !== filter);
+    $('#' + kind + '-filter-hint').hidden = !editor.hidden;
     if (active && !active.hidden) {
       const top = active.offsetTop;
       const bottom = top + active.offsetHeight;
@@ -664,19 +708,40 @@
     }
   }
 
+  const visibilityOf = item => item.draft ? 'draft' : 'public';
+
+  function resetFilters(kind) {
+    $('#' + kind + 's-search').value = '';
+    $('#' + kind + 's-filter').value = '';
+  }
+
+  function syncVisibility(kind) {
+    const entry = collectionItems(kind)[selected[kind]];
+    if (!entry) return;
+    const hidden = state.design.hidden.includes(kind === 'work' ? 'stories' : 'journal');
+    const control = $('#' + kind + '-visibility');
+    control.value = visibilityOf(entry);
+    control.closest('.visibility').classList.toggle('draft', !!entry.draft);
+    $('#' + kind + '-visibility-hint').textContent = entry.draft
+      ? '草稿只在编辑器中显示。写好后选「随网站公开」，再导出或发布。已上线的内容需重新发布才会撤下。'
+      : hidden ? '这个栏目已隐藏。请在「外观与布局 → 栏目」里开启，再导出或发布。'
+        : '访客预览和导出的网站会显示这项内容。要更新线上网站，请重新发布。';
+  }
+
   function renderList(kind, selected) {
     const items = state[kind + 's'];
     const label = COLLECTION_LABEL[kind];
     const list = $('#' + kind + 's-list-admin');
     const search = $('#' + kind + 's-search');
-    if (!items.length) search.value = '';
-    search.disabled = !items.length;
+    if (!items.length) resetFilters(kind);
+    search.disabled = $('#' + kind + 's-filter').disabled = !items.length;
     list.innerHTML = items.map((item, i) => {
       const title = escapeHtml(item.title || '未命名' + label);
       return `<button type="button" class="list-item${i === selected ? ' is-active' : ''}" data-action="select-${kind}" data-index="${i}" aria-current="${i === selected}" title="${title}">
         <span class="list-item-no">${pad(i + 1)}</span><span class="list-item-title">${title}</span>
+        <span class="entry-status ${visibilityOf(item)}">${item.draft ? '草稿' : '公开'}</span>
       </button>`;
-    }).join('') + '<p class="hint no-matches" hidden>没有找到，试试其他关键词。</p>';
+    }).join('') + '<p class="hint no-matches" hidden>没有匹配项，请切换筛选条件或清空搜索。</p>';
     filterList(kind);
     $('#btn-add-' + kind).disabled = items.length >= COLLECTION_MAX[kind];
   }
@@ -756,16 +821,26 @@
         </div>
         ${collectionActions(kind, i, items.length)}
       </div>
+      <div class="visibility">
+        <label>谁能看到
+          <select id="${kind}-visibility" data-visibility="${kind}" aria-describedby="${kind}-visibility-hint">
+            <option value="draft">仅自己可见（草稿）</option>
+            <option value="public">随网站公开</option>
+          </select>
+        </label>
+        <p id="${kind}-visibility-hint" class="hint" role="status"></p>
+      </div>
       ${work ? `<h3 class="section-title">封面</h3><div class="slots">${image}</div><div id="work-gallery"></div>` : `
         <div class="section-title note-image-head">
           <h3>配图</h3>
           <label id="note-image-option"><input type="checkbox" id="note-hide-image">这篇手记只显示文字</label>
         </div>
         <p class="hint" id="note-image-global" hidden>已为所有手记隐藏配图。关闭「外观与布局」中的全局设置后，可以逐篇选择。</p>
-        <p class="hint" id="note-image-hint" hidden>配图会保留在本地项目中，取消勾选即可恢复显示。</p>
+        <p class="hint" id="note-image-hint" hidden></p>
         <div class="slots" id="note-image-slot">${image}</div>`}
       <h3 class="section-title">文字</h3>
       <div class="form-grid">${collectionFields(kind, i)}</div>`;
+    syncVisibility(kind);
     wireSlots(editor);
     if (work) renderGallery();
     else syncNoteImageVisibility();
@@ -816,6 +891,9 @@
     $('#note-image-option').hidden = allText;
     $('#note-hide-image').checked = !!note.hideImage;
     $('#note-image-slot').hidden = allText || !!note.hideImage;
+    $('#note-image-hint').textContent = note.image === PLACEHOLDER_GALLERY
+      ? '想给这篇文章加图？取消勾选，再点「更换图片…」选择照片。'
+      : '配图已保留在本机，取消勾选即可恢复显示。';
     $('#note-image-hint').hidden = allText || !note.hideImage;
   }
 
@@ -825,8 +903,8 @@
     state.design = window.BlogDesign.create(state.design);
     syncFieldErrors();
     framePage = 0;
-    $('#works-search').value = '';
-    $('#notes-search').value = '';
+    resetFilters('work');
+    resetFilters('note');
     clearTimeout(saveTimer);
     revision = 0;
     savedRevision = 0;
@@ -882,6 +960,7 @@
     if (!settings.config) setConfigStatus('读取服务器设置失败：' + (settings.error || '未知错误'), 'error');
     if (!content.content || content.ok === false) return showFatal(content);
     openContent(content.content);
+    if (content.welcome && isSample()) chooseStyle();
   }
 
   function openContent(content, tab = currentTab) {
@@ -919,10 +998,10 @@
     if (kind === 'gallery') return PLACEHOLDER_GALLERY;
     const blank = Object.fromEntries(fields[kind].map(([key]) => [key, '']));
     if (kind === 'frame') return { ...blank, image: PLACEHOLDER_GALLERY };
-    const entry = { ...blank, id: uniqueId(kind[0]), title: '未命名' + COLLECTION_LABEL[kind] };
+    const entry = { ...blank, id: uniqueId(kind[0]), title: '未命名' + COLLECTION_LABEL[kind], draft: true };
     return kind === 'work'
       ? { ...entry, cover: PLACEHOLDER_COVER, gallery: [], year: String(new Date().getFullYear()) }
-      : { ...entry, image: PLACEHOLDER_GALLERY };
+      : { ...entry, image: PLACEHOLDER_GALLERY, hideImage: true };
   }
 
   function addItem(kind) {
@@ -930,7 +1009,10 @@
     if (items.length >= COLLECTION_MAX[kind]) return;
     const index = items.length;
     items.push(newItem(kind));
-    if (Object.hasOwn(selected, kind)) $('#' + kind + 's-search').value = '';
+    if (Object.hasOwn(selected, kind)) {
+      resetFilters(kind);
+      showToast('新建内容默认是草稿。准备好后，在「谁能看到」里选「随网站公开」。', 'info', 4800);
+    }
     showCollectionItem(kind, index);
     afterStructureChange();
     if (kind === 'gallery') {
@@ -1199,7 +1281,10 @@
       renderProfileBlock(entryIndex);
     }
     if (tab === 'design') designer.open();
-    if (tab === 'works' || tab === 'notes') filterList(tab === 'works' ? 'work' : 'note');
+    if (!custom && (tab === 'works' || tab === 'notes')) {
+      filterList(tab.slice(0,-1));
+      syncVisibility(tab.slice(0,-1));
+    }
     if (tab === 'hero') syncCoverMode();
     if (tab === 'hero' && state.design.profile) {
       $('#profile-extra [data-path="design.profile.panelTitle"]').value = state.design.profile.panelTitle;
@@ -1775,16 +1860,21 @@
       }
       // 3. 发布前内容体检：示例内容、占位图、未命名作品等提醒并二次确认
       const risks = collectDemoRisks();
+      if (api.checkSite) {
+        const report = await checkPublication();
+        risks.push(...report.problems.map(item => item.message));
+        if (report.skipped) risks.push(report.skipped + ' 项草稿或隐藏内容不会发布。上次已发布的这些内容也会从新网站移除。');
+      }
       if (risks.length) {
         const proceed = await askConfirm({
           title: '发布前请确认',
-          message: `检测到以下内容可能还没有替换：\n\n• ${risks.join('\n• ')}\n\n这些内容会直接显示在访客看到的网站上。确认现在仍然发布吗？`,
+          message: `请核对本次更新\n\n• ${risks.join('\n• ')}\n\n发布将替换这个目录中的线上网站。确定继续吗？`,
           okLabel: '仍然发布',
           cancelLabel: '返回修改',
           danger: true,
         });
         if (!proceed) {
-          $('#deploy-log').textContent = '已取消发布：内容仍含示例或占位内容，没有向服务器上传任何文件。';
+          $('#deploy-log').textContent = '已取消发布，没有向服务器上传任何文件。';
           setConfigStatus('已取消发布，尚未上传任何内容。', 'pending');
           showToast('已取消发布，尚未上传任何内容。', 'info');
           return;
@@ -1800,7 +1890,7 @@
       try { $('#deploy-progress-wrap').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
       setConfigStatus('正在准备发布……', 'pending');
       addDeployLog('开始发布……');
-      if (risks.length) addDeployLog('已在发布前确认示例内容提醒，继续发布。');
+      if (risks.length) addDeployLog('已确认发布前的提醒，继续发布。');
       const res = await request('deploy', readConfigForm());
       if (!res.ok) return deployFailed(res);
       setConfigStatus('发布成功 ' + timeText(new Date()), 'ok');
@@ -1830,6 +1920,114 @@
     if (res.ok === false) showToast('无法打开数据文件夹：' + res.error, 'error');
   }
 
+  function inspectWidth({url, data}, width) {
+    return new Promise(resolve => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `position:fixed;left:-3000px;top:0;width:${width}px;height:844px;border:none;pointer-events:none;opacity:0`;
+      frame.inert = true;
+      frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+      const origin = new URL(url).origin;
+      function finish(issues) {
+        clearTimeout(timer);
+        window.removeEventListener('message', receive);
+        frame.remove();
+        resolve(issues);
+      }
+      function receive(e) {
+        if (e.origin !== origin || e.source !== frame.contentWindow) return;
+        if (e.data?.type === 'ready') frame.contentWindow.postMessage({content:data, inspect:true}, origin);
+        if (e.data?.type === 'layoutReport') finish(e.data.issues);
+      }
+      const timer = setTimeout(() => finish([{text:'未能完成排版检查，请手动预览。'}]), 5000);
+      window.addEventListener('message',receive);
+      frame.src = url;
+      document.body.append(frame);
+    });
+  }
+
+  async function checkPublication() {
+    const info = await request('checkSite');
+    if (!info.missing) throw new Error(info.error || '未能读取网站。');
+    const problems = [];
+    const add = (message, act) => problems.push({message, act});
+    const {design:d, notes, works} = state;
+    const visible = id => !d.hidden.includes(id);
+    const count = list => list.filter(x => !x.draft).length;
+    const published = visible('journal') ? count(notes) : 0;
+    const publicWorks = !d.profile && visible('stories') ? count(works) : 0;
+    const skipped = works.length + notes.length - published - publicWorks;
+    const design = (...args) => { selectTab('design'); designer.inspect(...args); };
+    if (visible('journal') && !published) add('文章栏目暂时没有公开文章。写完后可在「谁能看到」里设为公开。', () => selectTab('notes'));
+    if (!visible('journal') && notes.length) add('文章栏目被隐藏，里面的文章不会公开。', () => design('layout'));
+    if (visible('journal')) notes.forEach((note,i) => {
+      if (!note.draft && !note.body.trim()) add('《' + note.title + '》还没有正文。', () => editEntry('notes',i));
+    });
+    if (visible('contact')) d.links.forEach(([name,url],i) => {
+      if ((name || url) && !window.BlogDesign.validLink(url)) add('第 ' + (i+1) + ' 条友情链接的网址不完整，将不会显示。', () => design('text','links.' + i));
+    });
+    for (const rel of info.missing) add('缺少图片「' + fileNameOf(rel) + '」，请换图或从备份恢复。', () => selectTab('history'));
+    const reports = await Promise.all((info.widths || []).map(w => inspectWidth(info,w)));
+    reports.forEach((issues,i) => {
+      const phone = info.widths[i] === 390;
+      for (const {key,text} of issues) add((phone ? '手机' : '电脑') + ' · ' + text, key && (() => design('position',key,phone)));
+    });
+    return {problems, skipped, summary:[state.site.name, published + ' 篇公开文章', !d.profile && publicWorks + ' 个公开作品',
+      skipped && skipped + ' 项草稿或隐藏内容不导出'].filter(Boolean).join(' · ')};
+  }
+
+  async function checkBeforeExport() {
+    const dialog = $('#site-check');
+    if (dialog.open || !state) return;
+    const items = $('#check-items'), next = $('#check-next');
+    items.replaceChildren();
+    $('#check-stats').textContent = '正在检查将要公开的内容…';
+    next.disabled = true;
+    dialog.showModal();
+    const run = dialog.run = Symbol();
+    const valid = () => dialog.open && dialog.run === run;
+    $('#check-back').onclick = () => dialog.close();
+    next.onclick = () => { dialog.close(); useSavedContent('exportZip', '导出'); };
+    if (!await flushSave()) {
+      if (valid()) $('#check-stats').textContent = lastSaveError || '请先修正未能保存的内容。';
+      return;
+    }
+    let report;
+    try { report = await checkPublication(); }
+    catch (e) { if (valid()) $('#check-stats').textContent = e.message; return; }
+    if (!valid()) return;
+    $('#check-stats').textContent = report.summary;
+    const add = (message, act) => {
+      const row = append(items, act ? 'button' : 'p', '', message + (act ? '　去修改 →' : ''));
+      if (act) row.onclick = () => { dialog.close(); act(); };
+    };
+    for (const msg of collectDemoRisks()) add(msg);
+    for (const {message, act} of report.problems) add(message,act);
+    if (!items.childElementCount) add('未发现缺图、遗留示例或空白文章。建议再用手机预览核对换行和按钮。');
+    next.disabled = false;
+  }
+
+  async function transferProject(method) {
+    if (serverOperation) return showToast('请等服务器操作完成。');
+    const shell = $('.app');
+    if (shell.inert) return;
+    shell.inert = true;
+    try {
+      if (state && !await flushSave()) return showToast(lastSaveError || '请先保存当前内容。', 'error');
+      const result = await request(method);
+      if (result.canceled) return;
+      if (result.ok === false) return await showNotice('未完成，原项目已保留', result.error);
+      const summary = `${result.drafts} 份身份草稿 · ${result.images} 张图片 · ${result.backups} 个历史版本` +
+        (result.missing ? '\n有 ' + result.missing + ' 张引用图片未能找到。' : '');
+      if (method === 'exportProject') {
+        await showNotice('项目备份已保存', summary + '\n' + result.path +
+          (result.skipped ? '\n有 ' + result.skipped + ' 份损坏的历史记录未能备份。' : '') + '\n\n备份包含私人内容，请勿上传到公开网站。');
+      } else {
+        await showNotice('已导入项目', summary + '\n导入前的项目已保存在\n' + result.backupPath + '\n\n确认后将重新打开编辑器。');
+        location.reload();
+      }
+    } finally { shell.inert = false; }
+  }
+
   async function useSavedContent(method, label) {
     if (!state) return;
     if (!await flushSave()) {
@@ -1840,7 +2038,7 @@
     if (res.ok === false) return showToast(label + '失败：' + (res.error || '未知错误'), 'error', 6000);
     if (res.canceled) return;
     if (method === 'exportZip') {
-      return showNotice('导出成功', `网站已导出为 ZIP 文件：\n${res.path}\n\n共 ${res.files} 个文件。\n可交给服务器管理员。要保留草稿和历史备份，请另行复制完整的 workspace 文件夹。`);
+      return showNotice('网站 ZIP 已保存到电脑', `${res.path}\n\n共 ${res.files} 个文件。解压后打开 index.html 即可阅读。想生成网址，点「发布部署」查看上传步骤。\n\n换电脑请用「备份与回滚 → 备份整个项目」。`);
     }
     if (method === 'preview') return showToast('已在浏览器中打开电脑版预览（只有这台电脑能看到）', 'ok');
     showToast(res.reused
@@ -1991,7 +2189,7 @@
     if (!['works', 'notes', 'frames', 'hero', 'about', 'site'].includes(tab)) return;
     if (state.design.profile && profileTabs.includes(tab)) return selectTab(tab, index);
     if ((tab === 'works' || tab === 'notes') && state[tab][index]) {
-      $('#' + tab + '-search').value = '';
+      resetFilters(tab.slice(0, -1));
       renderEntry(tab.slice(0, -1), index);
     } else if (tab === 'frames' && state.frames[index]) {
       framePage = Math.floor(index / FRAMES_PER_PAGE);
@@ -2002,6 +2200,25 @@
   }
 
   function bindStaticEvents() {
+    $('#btn-choose-blog').onclick = chooseStyle;
+    $('#start-repick').onclick = () => { $('#start-dialog').close(); chooseStyle(); };
+    $('#start-kind').onchange = e => { $('#first-note').hidden = e.target.value !== 'journal'; };
+    $('#blog-write').onclick = async () => {
+      if (isSample()) {
+        setupStartDialog();
+        $('#start-kind').value = 'journal';
+        $('#first-note').hidden = false;
+        $('#first-note').open = true;
+        return;
+      }
+      if (state.design.hidden.includes('journal') && await askConfirm({title:'在首页显示文章栏目？',
+        message:'只有标为公开的文章才会随网站发布。', okLabel:'显示文章', cancelLabel:'先写草稿'})) {
+        state.design.hidden = state.design.hidden.filter(id => id !== 'journal');
+        markDirty();
+      }
+      selectTab('notes');
+      if (!state.notes.length) addItem('note');
+    };
     $('#start-blog').addEventListener('click', () => {
       if (isSample()) setupStartDialog();
       else $('#start-blog').hidden = true;
@@ -2038,7 +2255,10 @@
     $('#fatal-folder').addEventListener('click', openDataFolder);
     $('#btn-preview').addEventListener('click', () => useSavedContent('preview', '打开预览'));
     $('#btn-preview-mobile').addEventListener('click', () => useSavedContent('previewMobile', '打开手机预览'));
-    $('#btn-export').addEventListener('click', () => useSavedContent('exportZip', '导出'));
+    for (const btn of $$('[data-project]')) btn.onclick = () => transferProject(btn.dataset.project);
+    for (const btn of $$('#btn-export, #check-export, #blog-check')) btn.onclick = checkBeforeExport;
+    $('#hosting-open').onclick = () => request('openExternal', 'https://dash.cloudflare.com/');
+    $('#hosting-help').onclick = () => request('openExternal', 'https://developers.cloudflare.com/pages/get-started/direct-upload/#drag-and-drop');
     $('#btn-snapshot').addEventListener('click', createSnapshotFlow);
     $('#btn-retry-save').addEventListener('click', async () => {
       const ok = await flushSave();
@@ -2075,6 +2295,17 @@
       }
     });
     $('#panels').addEventListener('change', (event) => {
+      const kind = event.target.dataset.visibility;
+      if (state && Object.hasOwn(selected, kind)) {
+        const entry = collectionItems(kind)[selected[kind]];
+        if (event.target.value === 'draft') entry.draft = true;
+        else delete entry.draft;
+        $('#' + kind + 's-filter').value = '';
+        renderList(kind, selected[kind]);
+        syncVisibility(kind);
+        afterStructureChange();
+        return;
+      }
       if (state && event.target.id === 'note-hide-image') {
         state.notes[selected.note].hideImage = event.target.checked;
         syncNoteImageVisibility();
@@ -2087,7 +2318,14 @@
     });
     for (const kind of ['work', 'note', 'frame']) {
       $('#btn-add-' + kind).addEventListener('click', () => addItem(kind));
-      if (kind !== 'frame') $('#' + kind + 's-search').addEventListener('input', () => filterList(kind));
+      if (kind === 'frame') continue;
+      $('#' + kind + 's-search').addEventListener('input', () => filterList(kind));
+      $('#' + kind + 's-filter').addEventListener('change', () => {
+        filterList(kind);
+        const list = $('#' + kind + 's-list-admin');
+        const first = $('.list-item:not([hidden])', list);
+        if (first && $('.is-active', list)?.hidden) renderEntry(kind, Number(first.dataset.index));
+      });
     }
     $('#frames-prev').addEventListener('click', () => showCollectionItem('frame', (framePage - 1) * FRAMES_PER_PAGE));
     $('#frames-next').addEventListener('click', () => showCollectionItem('frame', (framePage + 1) * FRAMES_PER_PAGE));

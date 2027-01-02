@@ -14,14 +14,8 @@
       & .story-row { grid-column:auto; flex-direction:column; align-items:stretch; gap:0 }
       & .story-media { flex:none; width:100%; min-width:0 }
       & .story-info { padding-top:7px; align-items:stretch }
-      & .story-info :is(.eyebrow,h3) {
-        display:block;
-        overflow:visible;
-        -webkit-line-clamp:unset;
-        text-overflow:clip;
-        white-space:normal;
-        text-wrap:pretty;
-      }
+      & .story-info :is(.eyebrow,h3) { display:block; overflow:visible;
+        -webkit-line-clamp:unset; text-overflow:clip; white-space:normal; text-wrap:pretty; }
       & .story-info .eyebrow { font-size:clamp(.63rem,2.55vw,.74rem); line-height:1.4; letter-spacing:.025em }
       & .story-info .eyebrow:empty { display:none }
       & .story-info h3 { margin:0; font-size:clamp(1rem,4.3vw,1.32rem); line-height:1.42; letter-spacing:.02em }
@@ -62,9 +56,8 @@
       & .credentials-grid { grid-template-columns:minmax(0,1fr); gap:18px }
       & :is(.credential-list,.client-list) li { display:block; padding-block:7px }
       & :is(.credential-list p,.client-list li) { font-size:clamp(.84rem,3.5vw,.98rem); line-height:1.55; letter-spacing:.015em }
-      & :is(.credential-list span,.credential-list small,.client-list span,.client-note) {
-        display:block; font-size:clamp(.7rem,2.9vw,.8rem); letter-spacing:.02em; line-height:1.55;
-      }
+      & :is(.credential-list span,.credential-list small,.client-list span,.client-note) { display:block;
+        font-size:clamp(.7rem,2.9vw,.8rem); letter-spacing:.02em; line-height:1.55; }
     }
 
     &[data-theme="dark"] :is(.story-info h3 em,.roll-top,.commission-grid h4 em,.credential-list small,.client-list span,.client-note) {

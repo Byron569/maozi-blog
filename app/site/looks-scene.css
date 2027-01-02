@@ -1,7 +1,6 @@
 /* 月下剧场 · 夜色、金箔与水面 */
 html[data-theme="lunar"] {
-  --black:#171815; --black-deep:#111411; --cream:#f5ead6; --cream-soft:#d3c9b7;
-  --muted:#c7b994; --ink:var(--cream); --ink-soft:var(--cream-soft); --cream-muted:#b4a993;
+  --black:#171815; --black-deep:#111411; --cream:#f5ead6; --cream-soft:#d3c9b7; --muted:#c7b994; --ink:var(--cream); --ink-soft:var(--cream-soft); --cream-muted:#b4a993;
   --gold:#e0bb79; --gold-deep:#bc985a; --gold-bright:#ffdc98;
   --line:#debc712a; --line-strong:#e7c58d70; --container:1340px; --gutter:clamp(23px,7.8vw,156px);
   color-scheme:dark;
@@ -190,7 +189,7 @@ html[data-theme="cutout"] {
     & .profile-hero .container, & .profile-hero:has(.profile-photo) .container { flex-direction:column; padding:35px 0 0 }
     & .profile-hero:not(:has(.edition-art)) .container { padding-bottom:44px }
     & .profile-intro { max-width:100%; width:100% }
-    & .profile-kicker { font-size:.78rem }
+    & .profile-kicker, & .profile-panel li, & .profile-panel h2 { font-size:.78rem }
     & .profile-intro h1 { font-size:clamp(2.3rem,12vw,4rem); margin:20px 0 26px }
     & .profile-role { font-size:1rem }
     & .profile-lede { width:100%; margin-top:8px }
@@ -199,7 +198,6 @@ html[data-theme="cutout"] {
     & .profile-panel { max-width:100%; gap:6px 14px }
     & .profile-panel:has(:is(h2,ol):not([hidden])) { margin-top:22px }
     & .profile-panel ol { gap:5px 11px }
-    & .profile-panel li, & .profile-panel h2 { font-size:.78rem }
     & .edition-art { display:flex; position:relative; z-index:auto; order:3; flex:0 0 100vw; height:clamp(215px,65vw,375px); background:none; margin-top:10px }
     & .edition-art::before, & .edition-art::after { content:''; flex:1; background:url('art/cutout.svg') left bottom / auto 100% no-repeat }
     & .edition-art::after { background-position:right bottom }

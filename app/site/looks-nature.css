@@ -1,7 +1,6 @@
 /* 三幅画均为本站本地矢量图。信息卡、首屏照片和标题可独立隐藏。 */
 html:is([data-theme="ink"],[data-theme="coast"],[data-theme="citrus"]) {
-  --gold-bright: var(--gold);
-  --gold-deep: var(--gold);
+  --gold-bright: var(--gold); --gold-deep: var(--gold);
   --cream-muted:var(--muted);
   --line:color-mix(in srgb,var(--cream) 16%,transparent);
   --line-strong:color-mix(in srgb,var(--cream) 34%,transparent);
@@ -67,10 +66,8 @@ html:is([data-theme="ink"],[data-theme="coast"],[data-theme="citrus"]) {
 
 /* 墨色远山 · 印章、山水横卷和分栏题记 */
 html[data-theme="ink"] {
-  --black:#f7f5ed;
-  --black-deep:#eeeee3;
-  --cream:#182e29;
-  --cream-soft:#45534c;
+  --black:#f7f5ed; --black-deep:#eeeee3;
+  --cream:#182e29; --cream-soft:#45534c;
   --gold:#a43d2d;
   --muted:#616c60;
   --container:1240px;
@@ -93,7 +90,8 @@ html[data-theme="ink"] {
   }
   & .profile-kicker { display:flex; align-items:center; gap:14px; font:550 .83rem var(--font-cn); letter-spacing:.18em }
   & .profile-kicker::before { content:""; width:36px; height:1px; background:currentColor }
-  & :is(.profile-role,.profile-lede,.profile-summary,.profile-list p) { font-family:var(--font-cn) }
+  & :is(.profile-role,.profile-lede,.profile-summary,.profile-list p), & .profile-panel li,
+  & .profile-links a { font-family:var(--font-cn) }
   & .profile-lede { max-width:min(25em,100%) }
   & .profile-panel { display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:12px 24px }
   & .profile-panel .edition-art {
@@ -103,7 +101,6 @@ html[data-theme="ink"] {
   }
   & .profile-panel h2 { color:var(--gold); font-weight:600 }
   & .profile-panel ol { justify-content:center }
-  & .profile-panel li { font-family:var(--font-cn) }
   & .profile-panel li+li::before { content:""; display:inline-block; width:1px; height:.7em; background:var(--line-strong); margin-right:16px }
   & .profile-block > .container { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,2.12fr); gap:6% }
   & .profile-list { display:block; margin-top:0 }
@@ -112,7 +109,6 @@ html[data-theme="ink"] {
   & .profile-list article:last-child { padding-bottom:0 }
   & .profile-list h3 { margin:5px 0 10px; font:600 1.5rem/1.4 var(--font-display) }
   & .profile-tags span { border:0; padding:0 12px 0 0; color:var(--muted) }
-  & .profile-links a { font-family:var(--font-cn) }
   & .journal, & #contact-sheet { background:var(--black-deep) }
   & .journal-grid .note-card .note-open { border-color:var(--line-strong) }
   & .journal-grid .note-card .note-body h3 { font-family:var(--font-cn) }
@@ -135,11 +131,8 @@ html[data-theme="ink"] {
 
 /* 海岸假日 · 左页是拱窗海景，右页是旅行札记 */
 html[data-theme="coast"] {
-  --black:#fffaef;
-  --black-deep:#f9edd7;
-  --cream:#124f6b;
-  --cream-soft:#355666;
-  --muted:#536d73;
+  --black:#fffaef; --black-deep:#f9edd7;
+  --cream:#124f6b; --cream-soft:#355666; --muted:#536d73;
   --gold:#b5482c;
   & .site-header { border-top:4px solid var(--cream); border-bottom:none }
   & .brand-cn { font-size:1.4rem; font-weight:750 }
@@ -161,7 +154,7 @@ html[data-theme="coast"] {
   & .profile-block header { text-align:center }
   & .profile-block .eyebrow { display:inline-flex; align-items:center; gap:14px }
   & .profile-block .eyebrow::before, & .profile-block .eyebrow::after { content:""; width:23px; height:1px; background:currentColor }
-  & .profile-block header h2 { font-weight:650 }
+  & .profile-block header h2, & .journal-grid .note-card .note-body h3 { font-weight:650 }
   & .profile-list { counter-reset:item; margin-top:42px }
   & .profile-list article { counter-increment:item; position:relative; padding-top:25px; border-top:2px solid var(--cream) }
   & .profile-list article::before { content:counter(item,decimal-leading-zero); float:right; font:italic 500 1.45rem/1 var(--font-display); color:var(--gold) }
@@ -171,7 +164,6 @@ html[data-theme="coast"] {
   & #stories, & #about { background:#eaf5f2 }
   & .journal-grid .note-card .note-open { border:0; background:white; box-shadow:0 5px 26px #17445e0b; padding:12px }
   & .journal-grid .note-card .note-body { padding:12px }
-  & .journal-grid .note-card .note-body h3 { font-weight:650 }
   & .site-footer { background:#134d63; --cream:#fff9ea; --cream-soft:#e0efea; --muted:#ebd7b8; --line:#ffffff40; color:var(--cream) }
   @media(max-width:760px) {
     & .profile-hero > .container { display:block }
@@ -188,11 +180,8 @@ html[data-theme="coast"] {
 
 /* 柑橘果园 · 淡黄纸面、手绘枝叶和剪贴簿 */
 html[data-theme="citrus"] {
-  --black:#fffdf3;
-  --black-deep:#fff5cc;
-  --cream:#23442b;
-  --cream-soft:#415840;
-  --muted:#667042;
+  --black:#fffdf3; --black-deep:#fff5cc;
+  --cream:#23442b; --cream-soft:#415840; --muted:#667042;
   --gold:#38633d;
   & .site-header { background:#fff7d7; border:0 }
   & .brand-seal { display:block; width:25px; height:31px; transform:rotate(33deg); font-size:0; border:0; background:#f8c621; border-radius:12px 18px 14px }

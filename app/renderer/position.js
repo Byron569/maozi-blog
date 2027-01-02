@@ -106,5 +106,9 @@ window.createPositionEditor = ({ read, send, markDirty, mobile }) => {
     e.preventDefault();
     step(e.shiftKey || e.key.toLowerCase() === 'y');
   });
-  return {open, message};
+  return {open, message, locate(key) {
+    target = key;
+    send({place:target, xy:value(), locate:true});
+    display();
+  }};
 };

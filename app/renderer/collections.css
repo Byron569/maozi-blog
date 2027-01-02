@@ -1,22 +1,33 @@
 /* 编辑期间将长列表的滚动限制在左栏，保留搜索与新增入口。 */
 .list-col { min-width: 0; }
-.collection-search, .move-to {
+.collection-search, .move-to, .visibility select {
   min-width: 0; height: 30px; padding: 0 8px;
   border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink-soft); font-size: 12.5px;
 }
 .collection-search { width: 100%; margin-bottom: 7px; }
-.collection-search:focus-visible, .move-to:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.collection-search:focus-visible, .move-to:focus-visible, .visibility select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .move-to { width: 68px; cursor: pointer; }
 .item-list {
   position: relative;
-  max-height: max(180px, 100vh - 328px);
+  max-height: max(150px, 100vh - 365px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 
-  & .list-item { flex-shrink: 0; }
+  & .list-item { flex-shrink: 0; align-items: center; }
+  & .list-item-title { flex: 1; min-width: 0; }
+  & .entry-status { padding: 1px 4px; border-radius: 4px; color: #286249; background: #eaf3ec; font-size: 11px; white-space: nowrap; }
   & .no-matches { margin: 8px 4px; }
 }
+.visibility {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px;
+  margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f1f6f2;
+
+  & label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+  & select { cursor: pointer; }
+  & .hint { flex: 1 1 235px; margin: 0; color: inherit; }
+}
+.item-list .entry-status.draft, .visibility.draft { color: #74491f; background: #fbf1de; }
 .editor-head, .frame-head { flex-wrap: wrap; }
 .editor-head > :first-child { flex: 1 1 135px; }
 .editor-col { scroll-margin-top: 6px; }

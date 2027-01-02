@@ -135,11 +135,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       .filter(([id]) => d.profile || id === 'auto' || Object.hasOwn(editions,id))
       .map(([id,[title]]) => [id, !d.profile && id === 'auto' ? classic[d.theme][0] : title]));
     return `<div class="style-shelf">
-      <h2>更换外观</h2>
-      <button type="button" class="open-book" data-lookbook aria-haspopup="dialog">
-        <span>十款风格<small>预览全部版式　↗</small></span>
-        <span class="book-stack" aria-hidden="true">${['bloom','orbit','coast'].map(k=>`<img src="themes/${k}.jpg" alt="">`).join('')}</span>
-      </button>
+      <div class="line-head"><h2>更换外观</h2><button type="button" class="subtle" data-lookbook aria-haspopup="dialog">十款风格对照 ↗</button></div>
       <label class="font-choice" for="design-look">页面版式${select('look',labels)}</label>
       <p class="design-help">更换版式会保留文字、图片和栏目顺序。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
       ${d.look !== 'folio' ? `<button type="button" class="subtle" data-editor="hero">${supportsArt(d) ? '设置首屏插画或图片' : '更换首屏图片'}　→</button>` : ''}
@@ -220,6 +216,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     const state = read();
     for (const el of $('design-mode').children) el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
     options.hidden = mode === 'position';
+    $('quick-blog').hidden = mode !== 'theme';
     $('place-panel').hidden = !options.hidden;
     updatePick();
     if (options.hidden) return position.open();
@@ -392,6 +389,16 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     }
   });
   return {
+    inspect(next, field, phone) {
+      if (field && next === 'text') return pickField(field);
+      mode = next;
+      if (mode === 'position') { mobile = phone; resize(); }
+      draw();
+      if (mode === 'position') {
+        refresh();
+        setTimeout(() => position.locate(field), 0);
+      }
+    },
     reset() { mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
     async open() {
       setVocabulary(read().design);

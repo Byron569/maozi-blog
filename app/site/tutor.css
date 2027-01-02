@@ -1,9 +1,7 @@
 /* 自然课堂 · 深松绿与象牙白，课程表旁是一枝植物线描。 */
 html[data-theme="tutor"] {
-  --black:#fcfaf4;
-  --black-deep:#f5f2e8;
-  --cream:#173d32;
-  --cream-soft:#495c51;
+  --black:#fcfaf4; --black-deep:#f5f2e8;
+  --cream:#173d32; --cream-soft:#495c51;
   --gold:#9b421f;
   --container:1170px;
   & .site-header { border:0 }

@@ -1,0 +1,136 @@
+// 运行 node tests/chooser.cjs。在隔离的 Electron 新用户目录中试选，不写真实草稿。
+'use strict';
+const { _electron } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(),'maozi-chooser-'));
+const root = path.resolve(__dirname,'../app');
+const exe = process.env.MAOZI_TEST_EXECUTABLE;
+
+async function run() {
+  const env = {...process.env, MAOZI_USER_DATA:dir};
+  delete env.ELECTRON_RUN_AS_NODE;
+  const app = await _electron.launch({
+    executablePath:exe || require(path.join(root,'node_modules/electron')),
+    cwd:exe ? path.dirname(exe) : root, env, args:exe ? ['--disable-gpu'] : ['--disable-gpu',root],
+  });
+  try {
+    const p = await app.firstWindow(), errors = [];
+    p.setDefaultTimeout(8000);
+    p.on('pageerror',e => { errors.push(e.message); console.error(e.message); });
+    const shoot = async name => {
+      if (process.env.MAOZI_CHOOSER_SHOTS) await p.screenshot({path:path.join(process.env.MAOZI_CHOOSER_SHOTS,name+'.png')});
+    };
+    const click = s => p.locator(s).click();
+    const choose = '#blog-chooser';
+    const preview = async () => (await p.waitForSelector(choose+' iframe')).contentFrame();
+    const read = () => p.evaluate(() => window.maozi.loadContent());
+    const count = () => p.locator('[data-choice]:visible').count();
+    const expectKey = (frame,key) => frame.waitForSelector(`html[data-theme="${key}"]`);
+    const fit = async () => {
+      await p.waitForFunction(() => {
+        const rect = el => el.getBoundingClientRect();
+        const dlg = document.getElementById('blog-chooser');
+        const d = rect(dlg), stage = rect(dlg.querySelector('.choose-stage')), device = rect(dlg.querySelector('.choose-device'));
+        return ['#choose-cancel','#choose-confirm','.choose-page','.choose-devices'].every(id => {
+          const b = rect(dlg.querySelector(id));
+          return b.width && b.left >= d.left && b.right <= d.right && b.top >= d.top && b.bottom <= d.bottom;
+        }) && device.width > 180 && device.width <= stage.width && device.height <= stage.height;
+      });
+    };
+    await p.bringToFront();
+    await p.waitForSelector('html[data-app-state=ready] #btn-choose-blog');
+    assert.equal(await p.evaluate(async () => (await window.maozi.getAppInfo()).dataDir),dir);
+    const before = await read();
+    await p.waitForSelector('#blog-chooser[open]');
+    const frame = await preview();
+    await fit();
+    assert.equal(await count(),14);
+    await expectKey(frame,'paper');
+    await shoot('desktop');
+    await click('[data-save=coast]');
+    await click('[data-choice=coast]');
+    await expectKey(frame,'coast');
+    if (process.env.MAOZI_CHOOSER_SHOTS) {
+      await frame.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.allSettled([...document.images].filter(img => img.loading !== 'lazy').map(img => img.decode()));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await p.screenshot({path:path.join(process.env.MAOZI_CHOOSER_SHOTS,'chooser.jpg'),quality:95});
+    }
+    const keys = await p.locator('[data-choice]').evaluateAll(buttons => buttons.map(b => b.querySelector('img').naturalWidth ? b.dataset.choice : null));
+    assert.equal(new Set(keys).size,14);
+    for (const k of keys) {
+      await click(`[data-choice="${k}"]`);
+      await expectKey(frame,k);
+    }
+    await click('.choose-filters [data-filter=write]');
+    assert(await count() > 1 && await count() < 14);
+    await click('[data-filter=saved]');
+    assert.equal(await count(),1);
+    await expectKey(frame,'coast');
+    await click('#choose-cancel');
+    await p.waitForSelector(choose,{state:'detached'});
+    assert.deepEqual(await read(),before);
+    await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].setSize(1040,700));
+    await click('#btn-choose-blog');
+    const small = await preview();
+    await click('[data-filter=saved]');
+    await expectKey(small,'coast');
+    await fit();
+    await shoot('small');
+    await click('#blog-chooser [data-device=mobile]');
+    await small.waitForFunction(() => innerWidth === 390);
+    await fit();
+    await shoot('phone');
+    await click('#choose-zoom');
+    await p.waitForSelector(choose+'.expanded');
+    await click('#choose-zoom');
+    await click('#blog-chooser [data-device=desktop]');
+    await small.waitForFunction(() => innerWidth === 1280);
+    await click('[data-save=coast]');
+    await p.waitForSelector('.choose-empty:visible');
+    await click('.choose-empty button');
+    await click('[data-choice=ink]');
+    await click('#choose-confirm');
+    await p.waitForSelector('#start-dialog[open]');
+    assert.match(await p.textContent('#start-style'),/墨色远山/);
+    await click('#start-cancel');
+    assert.deepEqual(await read(),before);
+
+    // 角色草稿的原版式和 12 种外观，确认返回值与预览一致，保留临时输入。
+    await p.evaluate(async () => {
+      const content = window.BlogProfiles.create('engineer');
+      content.hero.titleCn = '临时姓名';
+      window.chosen = window.chooseBlog({current:content.design,content,previewUrl:(await window.maozi.designer()).url});
+    });
+    const job = await preview();
+    assert.equal(await count(),13);
+    for (const key of ['engineer','folio','landscape','stamp']) {
+      await click(`[data-choice="${key}"]`);
+      await expectKey(job,key);
+      await job.waitForFunction(() => document.getElementById('top').textContent.includes('临时姓名'));
+    }
+    await click('#choose-confirm');
+    assert.deepEqual(await p.evaluate(() => window.chosen),{theme:'engineer',look:'stamp'});
+    assert.deepEqual(await read(),before);
+    await click('button[data-theme=engineer]');
+    await p.frameLocator('#live-site').locator('html[data-theme=engineer]').waitFor();
+    await click('#btn-choose-blog');
+    const firstJob = await preview();
+    assert.equal(await count(),13);
+    await expectKey(firstJob,'engineer');
+    await click('[data-choice=landscape]');
+    await expectKey(firstJob,'landscape');
+    await click('#choose-confirm');
+    await p.waitForSelector('#start-dialog[open]');
+    assert.match(await p.textContent('#start-style'),/山间来信/);
+    assert.match(await p.textContent('#start-title'),/软件工程师/);
+    await click('#start-cancel');
+    assert.deepEqual(errors,[]);
+    console.log('选款通过：14 款图文、职业 13 款、筛选与本机收藏、电脑/手机、最小窗口、取消不写草稿。');
+  } finally { await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().forEach(win => win.destroy())).catch(() => {}); await app.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; })
+  .finally(() => fs.rmSync(dir,{recursive:true,force:true}));

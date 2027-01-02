@@ -1,7 +1,6 @@
 /* 唱片、画廊和报刊都支持自选图片，以及完全清空插画与题注。 */
 html:is([data-theme="orbit"],[data-theme="plinth"],[data-theme="gridpress"]) {
-  --gutter:clamp(20px,5.6vw,90px);
-  --container:1260px;
+  --gutter:clamp(20px,5.6vw,90px); --container:1260px;
   --gold-bright:var(--gold);
   & .primary-nav a { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   & .header-actions { flex:none }
@@ -25,15 +24,11 @@ html:is([data-theme="orbit"],[data-theme="plinth"],[data-theme="gridpress"]) {
 
 /* 黑胶唱片 */
 html[data-theme="orbit"] {
-  --black:#f7efdf;
-  --black-deep:#eee2ce;
-  --cream:#301f19;
-  --cream-soft:#513d34;
-  --muted:#766359;
+  --black:#f7efdf; --black-deep:#eee2ce;
+  --cream:#301f19; --cream-soft:#513d34; --muted:#766359;
   --gold:#852837;
-  --line:#672d222d;
-  --line-strong:#70251c69;
-  & .site-header { border:0; padding:0 }
+  --line:#672d222d; --line-strong:#70251c69;
+  & .site-header, & :is(.profile-block,.journal,.contact) { border:0; padding:0 }
   & .header-inner { min-height:80px; border-bottom:3px double var(--gold) }
   & .brand::before {
     content:""; flex:none; width:41px; aspect-ratio:1; border-radius:50%;
@@ -58,19 +53,14 @@ html[data-theme="orbit"] {
   & .profile-panel { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:12px 20px }
   & .edition-art { flex:0 0 100%; width:100%; aspect-ratio:800/660; background:url("art/orbit.svg") center / contain no-repeat }
   & .profile-panel ol { justify-content:center }
-  & :is(.profile-block,.journal,.contact) { border:0; padding:0 }
   & :is(.profile-block,.journal,.contact) > .container { border-top:3px double var(--gold); padding-block:clamp(36px,4vw,62px) clamp(52px,6vw,96px) }
   & :is(.eyebrow,.profile-list small) { font:italic 600 1rem/1.4 var(--font-display); letter-spacing:.04em; text-transform:none; color:var(--gold) }
   & :is(.profile-block h2,.display-heading,.contact-title) { color:var(--gold); font-weight:600; letter-spacing:-.04em }
   & .profile-list { counter-reset:track; display:block }
-  & .profile-list article {
-    counter-increment:track; position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);
-    gap:7px 6%; padding:24px 0 24px clamp(60px,7vw,105px);
-  }
-  & .profile-list article::before {
-    content:counter(track, decimal-leading-zero); position:absolute; top:23px; left:0;
-    font:italic 500 clamp(1.6rem,3.2vw,3rem)/1 var(--font-display); color:var(--gold);
-  }
+  & .profile-list article { counter-increment:track; position:relative;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr); gap:7px 6%; padding:24px 0 24px clamp(60px,7vw,105px); }
+  & .profile-list article::before { content:counter(track, decimal-leading-zero); position:absolute; top:23px; left:0;
+    font:italic 500 clamp(1.6rem,3.2vw,3rem)/1 var(--font-display); color:var(--gold); }
   & .profile-list article > * { grid-column:2; margin:0 }
   & .profile-list article small { grid-area:1/1 }
   & .profile-list article h3 { grid-area:2/1/4/2; font-size:clamp(1.23rem,2.2vw,2rem) }
@@ -102,13 +92,10 @@ html[data-theme="orbit"] {
 
 /* 静物展厅 */
 html[data-theme="plinth"] {
-  --black:#fbf9f5;
-  --black-deep:#efeae3;
-  --cream:#362d25;
-  --cream-soft:#5e5144;
+  --black:#fbf9f5; --black-deep:#efeae3;
+  --cream:#362d25; --cream-soft:#5e5144;
   --gold:#816444;
-  --line:#66543526;
-  --line-strong:#66543560;
+  --line:#66543526; --line-strong:#66543560;
   --container:1380px;
   & .site-header { border:0; padding-block:23px }
   & .brand-type { flex-direction:row; align-items:baseline; gap:16px }
@@ -127,10 +114,8 @@ html[data-theme="plinth"] {
   & .profile-intro > * { max-width:100% }
   & .profile-kicker { letter-spacing:.22em; font-size:.74rem }
   & .profile-kicker::before { content:""; display:inline-block; width:38px; height:1px; vertical-align:middle; margin-right:16px; background:currentColor }
-  & .profile-intro h1 {
-    font:400 clamp(1.85rem,min(4.8vw,86vw / var(--title-units)),4.85rem)/1.38 var(--font-display);
-    margin-block:clamp(28px,3.1vw,50px); letter-spacing:.03em;
-  }
+  & .profile-intro h1 { font:400 clamp(1.85rem,min(4.8vw,86vw / var(--title-units)),4.85rem)/1.38 var(--font-display);
+    margin-block:clamp(28px,3.1vw,50px); letter-spacing:.03em; }
   & .profile-intro h1 em { font-style:normal; font-weight:400 }
   & .profile-role { order:1; font:500 1.08rem/1.7 var(--font-cn) }
   & .profile-lede { order:2; margin-top:13px; font:400 .95rem/2.1 var(--font-cn) }
@@ -169,16 +154,13 @@ html[data-theme="plinth"] {
 
 /* 独立报刊 */
 html[data-theme="gridpress"] {
-  --black:#f6f4ed;
-  --black-deep:#edebe4;
-  --cream:#1d1c19;
-  --cream-soft:#3b3a34;
+  --black:#f6f4ed; --black-deep:#edebe4;
+  --cream:#1d1c19; --cream-soft:#3b3a34;
   --gold:#242321;
-  --line:#2b29234a;
-  --line-strong:#242321;
+  --line:#2b29234a; --line-strong:#242321;
   --container:1230px;
   & body { font-family:var(--font-cn) }
-  & .site-header { border:0; padding:0 }
+  & .site-header, & :is(.profile-block,.journal,.contact,.site-footer) { border:0; padding:0 }
   & .header-inner { position:relative; min-height:76px; border-bottom:4px double var(--ink) }
   & .brand { max-width:38% }
   & .brand-type { flex-direction:row; align-items:baseline; gap:12px }
@@ -192,17 +174,14 @@ html[data-theme="gridpress"] {
     display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
     gap:0 clamp(24px,3vw,44px); align-items:start;
   }
-  & .profile-intro { display:contents }
+  & .profile-intro, & .profile-panel { display:contents }
   & .profile-kicker { grid-area:1/1; border-bottom:1px solid; padding-bottom:11px }
   & .profile-role { grid-area:1/2; text-align:right; font-size:.8rem; color:var(--ink); border-bottom:1px solid; padding-bottom:11px }
   & :is(.profile-kicker,.profile-role) { align-self:stretch; line-height:1.75 }
   & .profile-intro h1 { grid-area:2/1/3/-1; text-align:center; font:700 clamp(2.4rem,min(7.6vw,131vw / var(--title-units)),6.8rem)/1.18 var(--font-display); letter-spacing:-.055em; margin:25px 0 34px }
   & .profile-intro h1 > * { display:inline }
-  & .profile-panel { display:contents }
-  & .profile-panel :is(.edition-art,.profile-photo) {
-    grid-area:3/1/8/2; width:100%; aspect-ratio:700/450; align-self:center;
-    border-block:1px solid var(--ink); padding:6px 0;
-  }
+  & .profile-panel :is(.edition-art,.profile-photo) { grid-area:3/1/8/2; width:100%; aspect-ratio:700/450;
+    align-self:center; border-block:1px solid var(--ink); padding:6px 0; }
   & .edition-art { background:url("art/gridpress.svg") center / 100% 100% no-repeat content-box }
   & .profile-lede { grid-area:3/2; font:500 clamp(1rem,1.45vw,1.34rem)/1.95 var(--font-cn); text-align:justify; color:var(--ink) }
   & .profile-lede::first-letter { float:left; font:700 3.75em/1 var(--font-display); margin:.03em .14em 0 0 }
@@ -213,7 +192,6 @@ html[data-theme="gridpress"] {
   & .profile-hero .container:not(:has(.edition-art,.profile-photo)) { display:block }
   & .profile-hero .container:not(:has(.edition-art,.profile-photo)) :is(.profile-lede,.hero-actions) { max-width:48em; margin-inline:auto; justify-content:center; margin-bottom:24px }
   & .profile-hero .container:not(:has(.edition-art,.profile-photo)) .profile-panel h2 { margin:0; border:0; padding:0 }
-  & :is(.profile-block,.journal,.contact,.site-footer) { border:0; padding:0 }
   & :is(.profile-block,.journal,.contact,.site-footer) > .container { border-top:4px double var(--ink); padding:25px 0 44px }
   & :is(.profile-block header,.journal-head) { display:flex; gap:12px 24px; align-items:center; margin-bottom:25px; flex-wrap:wrap }
   & .eyebrow { font:italic 500 1rem/1.5 var(--font-display); text-transform:none; letter-spacing:0 }
@@ -221,7 +199,7 @@ html[data-theme="gridpress"] {
   & .profile-summary { margin-left:auto; font-size:.88rem }
   & :is(.profile-list,.journal-grid) { margin:0; counter-reset:column; gap:28px 0; border-top:1px solid var(--ink); padding-top:24px }
   & :is(.profile-list article,.journal-grid .no-image .note-open) { counter-increment:column; border:0; padding:0 clamp(20px,2.2vw,32px); border-left:1px solid var(--line) }
-  & :is(.profile-list article,.journal-grid .note-card):nth-child(3n+1) { border:0; padding-left:0 }
+  & :is(.profile-list article,.journal-grid .note-card):nth-child(3n+1),
   & .journal-grid .note-card:nth-child(3n+1) .note-open { border:0; padding-left:0 }
   & .profile-list article::before { content:counter(column,decimal-leading-zero); font:italic 650 1.4rem/1 var(--font-display); margin-right:14px }
   & :is(.profile-list h3,.journal-grid .no-image .note-body h3) { font:650 clamp(1.2rem,1.9vw,1.8rem)/1.32 var(--font-display); letter-spacing:-.02em }

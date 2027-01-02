@@ -224,3 +224,43 @@ test('职业草稿不公开旧图文模板残留字段和照片', async () => {
     assert.ok(!images(dir).includes('about.webp'));
   });
 });
+
+test('单篇草稿文字、编号、独占图片与位置不公开，共用照片和其他条目的顺序保留', async () => {
+  const data = content(source);
+  const work = data.works[1], note = data.notes[1];
+  Object.assign(work, {draft:true, id:'private-work', story:'不公开的作品故事'});
+  Object.assign(note, {draft:true, id:'private-note', body:'不公开的文章正文'});
+  data.notes[0].draft = false;
+  data.notes[0].image = work.gallery[0];
+  data.design = create({offsets:{
+    'dark-desktop':{'work.private-work.image':[100,70], 'note.private-note.title':[23,10], 'work.w1.title':[3,1]},
+    'dark-mobile':{'note.private-note.image':[6,-9], 'note.n1.title':[-8,5]},
+  }});
+  const original = structuredClone(data);
+  await withPublicSite(source, data, serialize, dir => {
+    const out = content(dir);
+    assert.doesNotMatch(read(dir, 'content.js'), /private-|不公开的|"draft"/);
+    assert.deepEqual(out.works.map(w => w.id), ['w1','w3','w4']);
+    assert.deepEqual(out.notes.map(n => n.id), ['n1','n3']);
+    assert.deepEqual(out.design.offsets, {
+      'dark-desktop':{'work.w1.title':[3,1]}, 'dark-mobile':{'note.n1.title':[-8,5]},
+    });
+    for (const file of [work.cover, work.gallery[1], note.image]) assert.ok(!fs.existsSync(path.join(dir, file)));
+    assert.ok(fs.existsSync(path.join(dir, work.gallery[0])));
+  });
+  assert.deepEqual(data, original, '公开副本不能改变编辑器中的草稿和照片');
+});
+
+test('职业文章也可单独设为草稿，全部设为草稿时保留空栏目', async () => {
+  const data = content(source);
+  data.design = create({theme:'engineer', profile:{
+    panelTitle:'', panel:'', blocks:Array.from({length:3}, () => ({title:'',intro:'',items:[]})),
+  }});
+  for (const note of data.notes) note.draft = true;
+  await withPublicSite(source, data, serialize, dir => {
+    const out = content(dir);
+    assert.deepEqual(out.notes, []);
+    assert.ok(!out.design.hidden.includes('journal'));
+    for (const note of data.notes) assert.ok(!fs.existsSync(path.join(dir, note.image)));
+  });
+});

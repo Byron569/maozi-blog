@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="collections.css">
   <link rel="stylesheet" href="designer.css">
   <link rel="stylesheet" href="lookbook.css">
+  <link rel="stylesheet" href="chooser.css">
 </head>
 <body>
   <div class="app">
@@ -69,16 +70,16 @@
       <header class="topbar">
         <div class="topbar-title">
           <div><h1 id="tab-title">外观与布局</h1><span id="draft-name" aria-live="polite"></span></div>
-          <button type="button" id="start-blog" hidden>示例项目 · 快速开始 →</button>
+          <button type="button" id="start-blog" hidden>用当前样式创建 →</button>
         </div>
         <div class="topbar-actions">
           <div class="save-state" id="save-state" data-kind="idle" role="status" aria-live="polite">
             <span class="dot" aria-hidden="true"></span><span id="save-text">正在读取内容…</span>
           </div>
           <button class="btn btn-small" type="button" id="btn-retry-save" hidden>重试保存</button>
-          <button class="btn" type="button" id="btn-preview" disabled title="在默认浏览器中打开电脑版网站预览">浏览器预览</button>
-          <button class="btn" type="button" id="btn-preview-mobile" disabled title="在独立窗口以 390 像素宽度预览网站">手机预览</button>
-          <button class="btn" type="button" id="btn-export" title="导出当前网站的公开内容。换电脑请复制完整工作区。" disabled>导出网站 ZIP</button>
+          <button class="btn" type="button" id="btn-preview" disabled title="从访客角度预览，不显示未公开的草稿">浏览器预览</button>
+          <button class="btn" type="button" id="btn-preview-mobile" disabled title="按 390 像素宽度查看公开内容">手机预览</button>
+          <button class="btn" type="button" id="btn-export" title="仅含公开内容。换电脑请用「备份与回滚」中的项目备份。" disabled>导出网站 ZIP</button>
         </div>
       </header>
 
@@ -92,6 +93,7 @@
           <div class="fatal-actions">
             <button class="btn btn-primary" type="button" id="fatal-recover">恢复上一次保存的内容</button>
             <button class="btn" type="button" id="fatal-history" aria-controls="fatal-backup-list" aria-expanded="false">从备份恢复</button>
+            <button class="btn" type="button" data-project="importProject">导入项目备份</button>
             <button class="btn" type="button" id="fatal-reset">恢复为初始示例内容（会覆盖当前内容）</button>
             <button class="btn" type="button" id="fatal-retry">重新读取</button>
             <button class="btn" type="button" id="fatal-folder">打开数据文件夹</button>
@@ -110,6 +112,13 @@
                 <button type="button" data-mode="text" aria-pressed="false">文字</button>
                 <button type="button" data-mode="position" aria-pressed="false">位置</button>
               </nav>
+              <div id="quick-blog">
+                <button type="button" id="btn-choose-blog" class="open-book" aria-haspopup="dialog">
+                  <span><b>挑选喜欢的博客 →</b><small>看实景 · 试手机效果 · 收藏</small></span>
+                  <span class="book-stack" aria-hidden="true"><img src="themes/ink.jpg" alt=""><img src="themes/coast.jpg" alt=""><img src="themes/bloom.jpg" alt=""></span>
+                </button>
+                <div id="blog-steps"><button type="button" id="blog-write">写第一篇文章</button><button type="button" id="blog-check">发布前检查</button></div>
+              </div>
               <div id="design-options"></div>
               <div id="place-panel" hidden>
                 <div class="line-head"><h2>位置微调</h2><span id="place-area"></span></div>
@@ -229,10 +238,16 @@
                   <span id="works-count" class="count"></span>
                 </div>
                 <input type="search" class="collection-search" id="works-search" placeholder="搜索作品" aria-label="搜索作品标题、分类或内容" autocomplete="off">
+                <select class="collection-search" id="works-filter" aria-label="按可见范围筛选作品">
+                  <option value="">全部作品</option>
+                  <option value="draft">仅自己可见（草稿）</option>
+                  <option value="public">随网站公开</option>
+                </select>
                 <div id="works-list-admin" class="item-list"></div>
                 <button class="btn btn-add" type="button" id="btn-add-work">＋ 新增作品</button>
               </aside>
               <section id="work-editor" class="editor-col" aria-label="编辑当前作品"></section>
+              <p id="work-filter-hint" class="editor-col hint" hidden>请从列表选择作品，或点「新增作品」开始写草稿。</p>
             </div>
           </section>
 
@@ -309,10 +324,16 @@
                   <span id="notes-count" class="count"></span>
                 </div>
                 <input type="search" class="collection-search" id="notes-search" placeholder="搜索手记" aria-label="搜索手记标题、分类或内容" autocomplete="off">
+                <select class="collection-search" id="notes-filter" aria-label="按可见范围筛选文章">
+                  <option value="">全部文章</option>
+                  <option value="draft">仅自己可见（草稿）</option>
+                  <option value="public">随网站公开</option>
+                </select>
                 <div id="notes-list-admin" class="item-list"></div>
                 <button class="btn btn-add" type="button" id="btn-add-note">＋ 新增手记</button>
               </aside>
               <section id="note-editor" class="editor-col" aria-label="编辑当前手记"></section>
+              <p id="note-filter-hint" class="editor-col hint" hidden>请从列表选择文章，或点「新增手记」开始写草稿。</p>
             </div>
           </section>
 
@@ -393,11 +414,22 @@
           <section class="panel" id="panel-deploy" data-panel="deploy" role="tabpanel" aria-labelledby="tab-deploy" hidden>
             <div class="panel-intro">
               <h2>发布部署</h2>
-              <p>发布会更新访客看到的网站。只想把网页交给他人时，直接用右上角的「导出网站 ZIP」，无需设置服务器。</p>
+              <p>先用「浏览器预览」核对访客看到的内容。保存到电脑后，只有你主动上传，其他人才能通过网址访问。</p>
+            </div>
+
+            <div class="card" id="simple-publish">
+              <h3 class="section-title">没有服务器也可以上线</h3>
+              <p class="card-note">先检查并导出网站 ZIP，再登录静态网站托管平台上传。以 Cloudflare Pages 为例，在 Workers &amp; Pages 新建应用，选择 Pages 的拖放上传，填网站名、拖入 ZIP 并部署。把生成的网址发给朋友即可。</p>
+              <div class="history-actions">
+                <button type="button" id="check-export" class="btn btn-primary">检查并导出 ZIP</button>
+                <button type="button" id="hosting-help" class="btn">查看上传指南 ↗</button>
+                <button type="button" id="hosting-open" class="btn">打开托管平台 ↗</button>
+              </div>
+              <p class="hint">外部平台需要自己的账号。更新时在原项目创建新部署。切勿上传 .maozi 私人备份。已有 SSH 服务器可使用下面的方式。</p>
             </div>
 
             <div class="card">
-              <h3 class="section-title">第一步 · 服务器连接信息</h3>
+              <h3 class="section-title">自有服务器 · 填写连接信息</h3>
               <p class="card-note">请向管理员获取连接信息和 SSH 主机指纹。首次连接时，核对弹窗中的指纹再选择信任。</p>
               <div class="form-grid cfg-grid">
                 <div class="field">
@@ -494,7 +526,7 @@
               <ul class="help-list">
                 <li>服务器需要先做一次性准备：由服务器管理员安装网站服务（Nginx），把网站目录指向 <code>/var/www/maozi-blog/current</code>，并给 SSH 账号写入该目录的权限。可以直接把随附的《服务器准备说明》交给管理员。</li>
                 <li>日常使用只需要：修改内容 → 用「浏览器预览」「手机预览」确认 → 回到「发布部署」→ 点击「一键发布到服务器」。</li>
-                <li>换电脑前点「打开数据文件夹」，退出软件后复制整个 workspace 文件夹。网站 ZIP 只含公开内容，不能恢复全部草稿。</li>
+                <li>换电脑请用「备份与回滚」里的项目备份。网站 ZIP 只含公开内容，不能恢复全部草稿。</li>
                 <li>手机照片中的 HEIC/HEIF 可以直接拖入或选择，软件会先自动转换再进入裁剪。</li>
               </ul>
             </div>
@@ -507,6 +539,14 @@
               <p>这里的操作只影响这台电脑上的内容或服务器上的线上版本，恢复/回滚之前都会请你再次确认。</p>
             </div>
 
+            <div class="card">
+              <h3 class="section-title">换电脑 · 完整项目备份</h3>
+              <p class="card-note">把所有身份的草稿、照片、位置和历史备份存成一个 .maozi 文件。在新电脑导入即可接着写。包含私人草稿和归档照片，请妥善保管。服务器密码和私钥不会打包。</p>
+              <div class="history-actions">
+                <button class="btn btn-primary" id="project-export" type="button" data-project="exportProject">备份整个项目</button>
+                <button class="btn" id="project-import" type="button" data-project="importProject">导入项目备份</button>
+              </div>
+            </div>
             <div class="card">
               <h3 class="section-title">本地内容备份</h3>
               <p class="card-note">软件每次保存前都会自动保留「上一次内容」和「每日备份」；换图或删除作品时，被替换掉的图片也会先放进本机归档，恢复旧版本时自动找回。可以随时手动备份当前内容。</p>
@@ -547,7 +587,7 @@
   <dialog id="start-dialog" class="modal" aria-labelledby="start-title">
     <form class="modal-body" id="start-form">
       <h2 id="start-title">创建自己的博客</h2>
-      <p class="card-note">先搭好首页，选一个栏目开始写。之后还可以随时调整。</p>
+      <p class="card-note" id="start-style"></p>
       <div class="form-grid">
         <div class="field">
           <label for="start-name">你的名字或昵称</label>
@@ -566,15 +606,29 @@
           <textarea id="start-bio" rows="2" maxlength="260" placeholder="介绍一下自己，或说说你打算在这里分享什么。"></textarea>
         </div>
       </div>
-      <p class="starter-note">先自动备份，再清空示例资料、列表和文章，保留当前模板、样式和封面。其他栏目可在「外观与布局 → 栏目」中开启。</p>
+      <details id="first-note">
+        <summary>顺便写下第一篇文章（可选）</summary>
+        <div class="field"><label for="first-title">文章标题</label><input type="text" id="first-title" maxlength="40" placeholder="我的第一篇博客"></div>
+        <div class="field"><label for="first-body">正文</label><textarea id="first-body" rows="4" maxlength="5000" placeholder="从今天想记住的一件事开始…"></textarea></div>
+        <label><input type="checkbox" id="first-public"> 允许这篇文章随网站公开，未勾选时仅存为草稿</label>
+      </details>
+      <p class="starter-note">先自动备份，再替换示例资料和文章。现在只保存在这台电脑上，之后可以继续换风格、改文字。</p>
       <p id="start-error" role="alert"></p>
       <div class="modal-actions">
+        <button type="button" class="btn-link" id="start-repick">换个风格</button>
         <button type="button" class="btn" id="start-cancel">取消</button>
         <button type="submit" class="btn btn-primary" id="start-submit">备份并创建</button>
       </div>
     </form>
   </dialog>
 
+  <dialog id="site-check" class="modal" aria-labelledby="check-title">
+    <div class="modal-body">
+      <h2 id="check-title">发布前检查</h2>
+      <p id="check-stats"></p><div id="check-items"></div>
+      <div class="modal-actions"><button type="button" class="btn" id="check-back">继续编辑</button><button type="button" class="btn btn-primary" id="check-next">导出网站 ZIP</button></div>
+    </div>
+  </dialog>
   <!-- 裁剪弹窗 -->
   <dialog id="crop-dialog" class="modal crop-modal" aria-labelledby="crop-title">
     <div class="modal-body">
@@ -628,6 +682,7 @@
   <script src="../site/tutor.js" defer></script>
   <script src="../site/roles.js" defer></script>
   <script src="lookbook.js" defer></script>
+  <script src="chooser.js" defer></script>
   <script src="position.js" defer></script>
   <script src="designer.js" defer></script>
   <script src="renderer.js" defer></script>

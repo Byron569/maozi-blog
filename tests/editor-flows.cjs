@@ -32,6 +32,7 @@ function mockMain() {
       calls.preview++;
       return {ok:true};
     },
+    checkSite: () => ({missing:[]}),
     testConnection() {
       calls.test++;
       return {ok:true, checks:[{ok:true, label:'模拟连接'}]};
@@ -74,11 +75,31 @@ async function run(page) {
 
   for (const kind of ['work','note']) {
     await page.click('#tab-' + kind + 's');
+    const control = '#' + kind + '-visibility';
+    const filter = '#' + kind + 's-filter';
+    const visible = '#' + kind + 's-list-admin .list-item:visible';
+    const count = await page.locator(visible).count();
+    assert.equal(await page.inputValue(control), 'public', '旧稿默认沿用公开状态');
+    await page.selectOption(filter, 'draft');
+    assert.ok(await page.isHidden(control), '空草稿列表不能误编辑公开稿');
+    await page.selectOption(filter, 'public');
     await page.click('#btn-add-' + kind);
+    assert.equal(await page.inputValue(control), 'draft');
+    assert.equal(await page.inputValue(filter), '');
+    assert.equal(await page.locator(visible + '.is-active .entry-status').innerText(), '草稿');
+    await page.selectOption(filter, 'draft');
+    assert.equal(await page.locator(visible).count(), 1);
+    await page.selectOption(control, 'public');
+    await page.selectOption(filter, 'public');
+    assert.equal(await page.locator(visible).count(), count + 1);
+    await page.selectOption(control, 'draft');
+    await page.selectOption(filter, 'public');
+    assert.equal(await page.locator(visible).count(), count);
+    await page.selectOption(filter, 'draft');
+    assert.equal(await page.inputValue(control), 'draft');
     const title = '#' + kind + '-editor [data-path$=".title"]';
     await page.fill(title, '查找TEST');
     await page.fill('#' + kind + 's-search', '查找test');
-    const visible = '#' + kind + 's-list-admin .list-item:visible';
     assert.equal(await page.locator(visible).count(), 1);
     await page.fill(title, '替换后');
     assert.equal(await page.locator(visible).count(), 0);
@@ -101,7 +122,7 @@ async function run(page) {
   await page.fill('#frames-admin [data-path$=".caption"]:focus', '新增印相');
   await saved();
   assert.equal(await page.evaluate(() => calls.saves.at(-1).frames.at(-1).caption), '新增印相');
-  console.log('✓ 作品、手记和照片的新增、排序、搜索缓存失效及删除');
+  console.log('✓ 新增、可见范围切换、状态与关键词联合筛选、排序及删除');
 
   await page.click('#tab-hero');
   await page.evaluate(async () => {

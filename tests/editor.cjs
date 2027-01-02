@@ -57,6 +57,7 @@ async function run(check) {
 
 async function main() {
   await run(async ({p,f,tab,select,saved,app}) => {
+    await p.click('#choose-cancel');
     const choose = async key => {
       await p.click('[data-lookbook]');
       await p.locator('.book-grid img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));

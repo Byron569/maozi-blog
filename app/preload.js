@@ -40,9 +40,12 @@ const api = {
 
   /* 应用工具 */
   designer: () => ipcRenderer.invoke('app:designer'),
+  checkSite: () => ipcRenderer.invoke('app:check-site'),
   preview: () => ipcRenderer.invoke('app:preview'),
   previewMobile: () => ipcRenderer.invoke('app:preview-mobile'),
   exportZip: () => ipcRenderer.invoke('app:export-zip'),
+  exportProject: () => ipcRenderer.invoke('project:export'),
+  importProject: () => ipcRenderer.invoke('project:import'),
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
   getAppInfo: () => ipcRenderer.invoke('app:info'),

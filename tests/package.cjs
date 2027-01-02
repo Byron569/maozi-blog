@@ -36,7 +36,7 @@ function filesIn(dir) {
 }
 
 const site = filesIn('site');
-const sources = new Set(['main.js', 'deploy.js', 'public-site.js', 'preload.js',
+const sources = new Set(['main.js', 'deploy.js', 'public-site.js', 'preload.js', 'workspace.js',
   ...filesIn('renderer'), ...filesIn('assets'), ...site.filter(rel => rel.endsWith('.js'))]);
 const { editions } = local('./site/design.js');
 for (const key of Object.keys(editions)) {

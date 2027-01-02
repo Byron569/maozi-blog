@@ -1,21 +1,13 @@
 /* 纸上来信 · 松墨、信笺与贴在纸上的照片
    复用站点内容和交互，只在本主题内更换版式。 */
 html[data-theme="paper"] {
-  --black: #f9f7ef;
-  --black-deep: #eeeee3;
-  --cream: #213c32;
-  --cream-soft: #3c5145;
-  --cream-muted: #5e6a60;
-  --gold: #345749;
-  --gold-bright: #1e4637;
-  --gold-deep: #345749;
-  --ink: #213c32;
-  --ink-soft: #3c5145;
-  --paper: #eef0e6;
-  --paper-bright: #fffef9;
+  --black: #f9f7ef; --black-deep: #eeeee3;
+  --cream: #213c32; --cream-soft: #3c5145; --cream-muted: #5e6a60;
+  --gold: #345749; --gold-bright: #1e4637; --gold-deep: #345749;
+  --ink: #213c32; --ink-soft: #3c5145;
+  --paper: #eef0e6; --paper-bright: #fffef9;
   --muted: #5e6a60;
-  --line: #243e312a;
-  --line-strong: #243e3154;
+  --line: #243e312a; --line-strong: #243e3154;
   --container: 1220px;
   --font-display: "Bodoni Moda", var(--font-cn);
   --gutter: clamp(22px, 6.3vw, 104px);
@@ -24,10 +16,8 @@ html[data-theme="paper"] {
 
   & body::after { mix-blend-mode: multiply; opacity: .067; }
   & ::selection { background: var(--gold); color: var(--accent-text, #fff); }
-  & :is(.site-header, .site-header.is-scrolled) {
-    padding-block: 18px;
-    background: var(--black); background: color-mix(in srgb, var(--black) 95%, transparent); border-bottom-color: var(--line);
-  }
+  & :is(.site-header, .site-header.is-scrolled) { padding-block: 18px;
+    background: var(--black); background: color-mix(in srgb, var(--black) 95%, transparent); border-bottom-color: var(--line); }
   & :is(.brand,.brand-type,.header-actions) { min-width: 0; }
   & .brand { flex-shrink: 1; max-width: 28%; }
   & :is(.brand-cn,.brand-en) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -38,10 +28,8 @@ html[data-theme="paper"] {
   & .brand-cn { font-size: 1.2rem; }
   & .brand-en { letter-spacing: .18em; font-size: .53rem; }
   & .primary-nav { min-width: 0; gap: clamp(14px, 2.2vw, 32px); }
-  & .primary-nav a {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0;
-    color: var(--ink-soft); font-size: .68rem; letter-spacing: .1em; text-align: center; line-height: 2;
-  }
+  & .primary-nav a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    padding: 0; color: var(--ink-soft); font-size: .68rem; letter-spacing: .1em; text-align: center; line-height: 2; }
   & .primary-nav a::after { bottom: 0; }
   & .header-actions { flex-shrink: 0; max-width: 21%; }
   & .header-cta { border-color: var(--line-strong); border-radius: 2px; font-size: .8rem; white-space: normal; }
@@ -79,17 +67,13 @@ html[data-theme="paper"] {
   }
   & .hero-title-small { margin: 0; padding: 0; color: var(--gold); font-size: .78rem; letter-spacing: .22em; }
   & .hero-title-main { font-size: clamp(2rem, 3.4vw, 3.1rem); letter-spacing: -.015em; white-space: normal; line-height: 1.2; }
-  & .hero-word { color: var(--gold); }
+  & .hero-word, & .eyebrow, & .footer-issue span { color: var(--gold); }
   & .word-mask { padding-right: .12em; margin-right: -.12em; overflow: visible; }
   & .hero-amp { font-size: .72em; margin: 0; }
-  & .hero-bottom {
-    align-items: flex-start; flex-direction: column; gap: clamp(24px, 2.5vw, 36px);
-    margin-top: clamp(16px, 2vw, 30px); animation-delay: .6s;
-  }
-  & .hero-lede {
-    padding: 0; border: 0; font-size: clamp(.94rem, 1.18vw, 1.09rem);
-    max-width: 27em; line-height: 2.12; color: var(--ink-soft); text-wrap: pretty;
-  }
+  & .hero-bottom { align-items: flex-start; flex-direction: column; gap: clamp(24px, 2.5vw, 36px);
+    margin-top: clamp(16px, 2vw, 30px); animation-delay: .6s; }
+  & .hero-lede { padding: 0; border: 0; font-size: clamp(.94rem, 1.18vw, 1.09rem);
+    max-width: 27em; line-height: 2.12; color: var(--ink-soft); text-wrap: pretty; }
   & .hero-actions { gap: 14px; }
   & .hero-foot {
     grid-area: foot; margin: 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
@@ -132,20 +116,16 @@ html[data-theme="paper"] {
   .footer-bottom,.footer-disclaimer,.footer-issue,.reading-credit,.roll-top,.form-note,#lightbox-meta) {
     color: var(--muted);
   }
-  & .eyebrow { color: var(--gold); }
   & :is(.story-link,.note-read,.back-top,.contact-email>a) { border-color: var(--line-strong); }
   & :is(.story-media,.note-media) { background: var(--black-deep); }
   & :is(.story-media,.note-media,.roll-img,.reading-hero,.reading-gallery) img { filter: none; }
   & :is(.story-media,.reading-hero)::after { content: none; }
-  & :is(.story-filmmark,.story-open) {
-    max-width: calc(100% - 36px); color: var(--cream); background: var(--paper-bright); border: 0; border-radius: 0;
-  }
+  & :is(.story-filmmark,.story-open) { max-width: calc(100% - 36px);
+    color: var(--cream); background: var(--paper-bright); border: 0; border-radius: 0; }
   & .story-filmmark { padding: 6px 11px; inset: 0 auto auto 0; }
   & .story-media:is(:hover,:focus-visible) .story-open { background: var(--gold); color: var(--accent-text, #fff); }
-  & :is(.story-no,.note-index) {
-    background: var(--paper-bright); color: var(--gold); text-shadow: none; line-height: 1;
-    padding: .28em .44em; font-size: .94rem; left: 0; top: 0; border: 0;
-  }
+  & :is(.story-no,.note-index) { background: var(--paper-bright); color: var(--gold);
+    text-shadow: none; line-height: 1; padding: .28em .44em; font-size: .94rem; left: 0; top: 0; border: 0; }
   & .stories-end { margin-top: clamp(26px, 4vw, 60px); }
 
   /* 印相簿、个人简介、联系笺 */
@@ -160,7 +140,6 @@ html[data-theme="paper"] {
   & .field select { appearance: auto; background: transparent; padding-right: 0; }
   & .field select option { background: var(--paper-bright); }
   & .footer-wordmark { color: #213c3216; padding-bottom: .18em; }
-  & .footer-issue span { color: var(--gold); }
   & .toast { background: var(--cream); color: var(--black); border: 0; }
 
   /* 阅读窗口和图片查看器 */
@@ -189,9 +168,8 @@ html[data-theme="paper"] {
     & .story-link { margin-top: auto; }
     & .journal-grid { grid-template-columns: minmax(0,1fr); border-block: 1px solid var(--line); gap: 0; }
     & .note-card + .note-card { border-top: 1px solid var(--line); }
-    & .note-open {
-      flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 5%; padding-block: clamp(24px, 3vw, 36px);
-    }
+    & .note-open { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 5%;
+      padding-block: clamp(24px, 3vw, 36px); }
     & .note-media { flex: 0 0 26%; aspect-ratio: 1.45; }
     & .note-body { flex: 1; padding: 0; }
     & .note-meta { font-size: .65rem; }

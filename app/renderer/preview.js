@@ -199,6 +199,35 @@ window.initBlogEditor = (render) => {
     send({ type: 'pick', field, entry });
   }, true);
 
+  // 只提示移动后新增的越界和遮挡。与原始布局比较，避免把模板自带的叠放报成问题。
+  async function inspectLayout() {
+    await document.fonts.ready;
+    const rect = el => el.getBoundingClientRect();
+    const elements = Array.from(document.querySelectorAll('[data-place]')).filter(el => rect(el).width && rect(el).height);
+    const moved = elements.filter(el => BlogPlacement.get(el).some(Boolean)).map(el => [el,BlogPlacement.get(el)]);
+    const bounds = () => new Map(elements.map(el => [el,rect(el)]));
+    const after = bounds();
+    for (const [el] of moved) BlogPlacement.set(el,[0,0]);
+    const before = bounds();
+    const issues = [];
+    const outside = r => Math.max(-r.left, r.right - innerWidth, -r.top, 0);
+    const overlap = (a,b) => Math.min(Math.min(a.right,b.right)-Math.max(a.left,b.left),
+      Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+    for (const [el] of moved) {
+      const key = el.dataset.place;
+      const old = before.get(el), now = after.get(el);
+      let problem;
+      if (outside(now) > outside(old) + 2 || now.top > document.documentElement.scrollHeight) problem = '可能超出页面';
+      else if (key !== 'cover') {
+        const hit = elements.find(other => other.dataset.place !== 'cover' && !other.contains(el) && !el.contains(other) &&
+          overlap(now,after.get(other)) > 5 && overlap(old,before.get(other)) <= 1);
+        if (hit) problem = '可能挡住「' + label(hit) + '」';
+      }
+      if (problem) issues.push({key, text:'「' + label(el) + '」' + problem});
+    }
+    send({type:'layoutReport', issues});
+  }
+
   window.addEventListener('message', e => {
     if (e.source !== parent || (e.origin !== 'file://' && e.origin !== 'null')) return;
     const { content, section, pick, arrange, place, xy:position, locate } = e.data || {};
@@ -219,6 +248,7 @@ window.initBlogEditor = (render) => {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       const y = window.scrollY;
       render(content);
+      if (e.data.inspect) return inspectLayout();
       window.scrollTo(0, y);
       if (previous) select(find(previous), false);
     }

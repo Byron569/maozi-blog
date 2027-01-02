@@ -36,9 +36,12 @@ function publicContent(content) {
     if (hidden.has('contact')) data.site.city = '';
   }
   if (!usesPhoto(d)) data.hero.image = '';
-  if (d.profile || hidden.has('stories')) data.works = [];
+  // 先移除草稿，再依据公开条目收集图片与位移。旧稿没有 draft，沿用公开状态。
+  const publishable = entries => entries.filter(item => !item.draft);
+  data.works = d.profile || hidden.has('stories') ? [] : publishable(data.works);
   if (d.profile || hidden.has('contact-sheet')) data.frames = [];
-  if (hidden.has('journal')) data.notes = [];
+  data.notes = hidden.has('journal') ? [] : publishable(data.notes);
+  for (const entry of [...data.works, ...data.notes]) delete entry.draft;
   for (const note of data.notes) {
     if (d.textNotes || note.hideImage) note.image = '';
   }
@@ -137,4 +140,4 @@ async function withPublicSite(source, content, serialize, use) {
   }
 }
 
-module.exports = { withPublicSite, imagePaths };
+module.exports = { withPublicSite, imagePaths, publicContent };

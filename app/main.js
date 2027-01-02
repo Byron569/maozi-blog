@@ -18,15 +18,12 @@ const crypto = require('crypto');
 const AdmZip = require('adm-zip');
 const deploy = require('./deploy');
 const blogDesign = require('./site/design');
-const { withPublicSite, imagePaths } = require('./public-site');
+const { withPublicSite, imagePaths, publicContent } = require('./public-site');
 
 const APP_TITLE = '毛子个人博客';
 const IMAGE_PATH_RE = /^assets\/images\/[a-z0-9][a-z0-9-]*\.(webp|png|jpg|jpeg)$/;
 
-/* ------------------------------------------------------------------ */
-/* 路径与基础工具                                                      */
-/* ------------------------------------------------------------------ */
-
+// 路径与基础工具
 app.setName(APP_TITLE);
 if (process.env.MAOZI_USER_DATA) {
   app.setPath('userData', path.resolve(process.env.MAOZI_USER_DATA));
@@ -35,7 +32,7 @@ if (process.env.MAOZI_USER_DATA) {
 }
 
 let mainWindow = null;
-let previewServer, previewUrl;
+let previewServer, previewUrl, firstLaunch;
 let mobilePreviewWindow = null;
 let allowClose = false;
 let closeRequested = false;
@@ -75,10 +72,7 @@ function dateStamp(d = new Date()) {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 }
 
-/* ------------------------------------------------------------------ */
-/* 内容校验与读写                                                      */
-/* ------------------------------------------------------------------ */
-
+// 内容校验与读写
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 function contentError(message) {
@@ -123,6 +117,7 @@ function validateContent(content) {
       const label = `${name}第 ${index + 1} 项`;
       checkFields(item, type, label, 'title', picture);
       if (type === 'frame') continue;
+      if (item.draft !== undefined && typeof item.draft !== 'boolean') throw contentError(label + '的公开状态无效。');
       if (typeof item.id !== 'string' || !ID_RE.test(item.id)) throw contentError(label + '的编号格式无效。');
       if (seen.has(item.id)) throw contentError(name + '编号出现重复，请重新加载软件后再试。');
       seen.add(item.id);
@@ -210,23 +205,16 @@ function referencedNames(content) {
 }
 
 function cleanupUnusedImages(content) {
-  // 不再直接删除不再被内容引用的图片，而是移到工作区 image-archive：
-  //  - 站点目录保持干净（也不会被发布/预览）；
-  //  - 客户恢复历史版本时，旧图片还能自动找回来。
+  // 旧图移到归档，恢复历史时仍能找回。
   const siteImages = imagesDir();
   if (!fs.existsSync(siteImages)) return [];
   const refs = referencedNames(content);
   const moved = [];
   for (const name of fs.readdirSync(siteImages)) {
-    if (name.startsWith('placeholder-')) continue;
-    if (name.startsWith('.')) continue;
-    if (!/\.(webp|png|jpe?g|avif|gif)$/i.test(name)) continue;
-    if (refs.has(name)) continue;
+    if (refs.has(name) || /^(placeholder-|\.)/.test(name) || !/\.(webp|png|jpe?g|avif|gif)$/i.test(name)) continue;
     try {
-      fs.mkdirSync(imageArchiveDir(), { recursive: true });
-      const src = path.join(siteImages, name);
-      const dest = path.join(imageArchiveDir(), name);
-      fs.renameSync(src, dest);
+      if (!moved.length) fs.mkdirSync(imageArchiveDir(), { recursive:true });
+      fs.renameSync(path.join(siteImages,name), path.join(imageArchiveDir(),name));
       moved.push(name);
     } catch (err) {
       logError('cleanup-file', err);
@@ -237,34 +225,25 @@ function cleanupUnusedImages(content) {
 
 /* 恢复内容时，把被归档的旧图片拷回站点 assets/images（不覆盖已存在的文件） */
 function restoreArchivedImages(content) {
-  const refs = referencedNames(content);
   const siteImages = imagesDir();
   fs.mkdirSync(siteImages, { recursive: true });
-  const restored = [];
-  const missing = [];
-  for (const name of refs) {
+  const restored = [], missing = [];
+  for (const name of referencedNames(content)) {
     const dest = path.join(siteImages, name);
     if (fs.existsSync(dest)) continue;
     const src = path.join(imageArchiveDir(), name);
-    if (fs.existsSync(src)) {
-      try {
-        fs.copyFileSync(src, dest);
-        restored.push(name);
-      } catch (err) {
-        logError('restore-image', err);
-        missing.push(name);
-      }
-    } else {
+    try {
+      fs.copyFileSync(src, dest);
+      restored.push(name);
+    } catch (err) {
+      if (err.code !== 'ENOENT') logError('restore-image', err);
       missing.push(name);
     }
   }
   return { restored, missing };
 }
 
-/* ------------------------------------------------------------------ */
-/* 本地备份、历史版本恢复                                              */
-/* ------------------------------------------------------------------ */
-
+// 本地备份、历史版本恢复
 const BACKUP_NAME_RE = /^(content\.previous\.js|content-\d{8}\.js|manual-\d{8}-\d{6}-\d{3}\.js|content-before-(?:recover|reset|restore)-\d+\.js)$/;
 
 function formatLocalDateTime(ms) {
@@ -418,14 +397,14 @@ function restoreBackup(name, action = 'restore') {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* 工作区初始化                                                        */
-/* ------------------------------------------------------------------ */
-
-// 仅首次创建草稿。升级覆盖内置模板、插画与占位图，保留已编辑的图片和草稿。
-function initWorkspace() {
-  const src = templateSiteDir(), dest = workspaceSiteDir();
-  const fresh = !fs.existsSync(workspaceDir()) || !fs.readdirSync(workspaceDir()).length;
+// 工作区初始化
+const workspace = require('./workspace');
+// 导入时只在暂存区重建内置文件。正常启动则先处理上次中断的迁移。
+function initWorkspace(root = workspaceDir()) {
+  if (root === workspaceDir()) workspace.recover(root);
+  if (fs.lstatSync(root, {throwIfNoEntry:false})?.isSymbolicLink()) throw new Error('工作区不能使用符号链接。');
+  const src = templateSiteDir(), dest = path.join(root, 'site');
+  const fresh = !fs.existsSync(root) || !fs.readdirSync(root).length;
   const initial = path.join(src, 'content.js');
   if (!fs.existsSync(initial)) throw new Error(`找不到软件自带的网站模板：${src}`);
   fs.cpSync(src, dest, {
@@ -435,14 +414,15 @@ function initWorkspace() {
       if (fs.lstatSync(target, {throwIfNoEntry:false})?.isSymbolicLink()) {
         throw new Error('工作区不能使用符号链接：' + target);
       }
-      return path.dirname(target) !== imagesDir() || path.basename(file).startsWith('placeholder-') || !fs.existsSync(target);
+      return path.dirname(target) !== path.join(dest,'assets','images') || path.basename(file).startsWith('placeholder-') || !fs.existsSync(target);
     },
   });
   const fonts = path.join(dest, 'fonts');
   for (const name of fs.readdirSync(fonts)) {
     if (name.endsWith('.woff2') && !fs.existsSync(path.join(src, 'fonts', name))) fs.unlinkSync(path.join(fonts, name));
   }
-  if (fresh) atomicWrite(contentPath(), fs.readFileSync(initial));
+  if (fresh) atomicWrite(path.join(dest,'content.js'), fs.readFileSync(initial));
+  return fresh;
 }
 
 /* 服务器配置与凭据 */
@@ -654,12 +634,25 @@ async function readImage(relPath) {
   return { dataUrl: `data:${type};base64,${data.toString('base64')}`, bytes: data.length };
 }
 
-/* ------------------------------------------------------------------ */
-/* 本地预览服务器                                                      */
-/* ------------------------------------------------------------------ */
-
-// 预览共享一次随机地址。脚本和样式从内置模板读取，工作区只提供解析过的内容与图片。
-const previewPath = '/' + crypto.randomBytes(24).toString('hex') + '/';
+// 本地预览服务器
+// 编辑画布需要读草稿，浏览器和手机只允许访问当前公开快照。
+const randomPath = () => '/' + crypto.randomBytes(24).toString('hex') + '/';
+let previewPath = randomPath(), editorPath = randomPath(), visitor;
+function resetPreview() {
+  previewPath = randomPath();
+  editorPath = randomPath();
+  visitor = null;
+  if (mobilePreviewWindow && !mobilePreviewWindow.isDestroyed()) mobilePreviewWindow.destroy();
+}
+function visitorSite() {
+  const {ino, mtimeNs, size} = fs.statSync(contentPath(), {bigint:true});
+  const stamp = [ino,mtimeNs,size].join('-');
+  if (visitor?.stamp !== stamp) {
+    const data = publicContent(readContent());
+    visitor = {stamp, data, images:new Set(imagePaths(data))};
+  }
+  return visitor;
+}
 const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.woff2':'font/woff2',
@@ -668,21 +661,23 @@ const mime = {
 function previewRequest(req, res) {
   const end = code => { res.writeHead(code); res.end(); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
-  if (req.headers.host !== '127.0.0.1:' + req.socket.localPort || !req.url.startsWith(previewPath)) return end(404);
+  const editing = req.url.startsWith(editorPath);
+  if (req.headers.host !== '127.0.0.1:' + req.socket.localPort || !(editing || req.url.startsWith(previewPath))) return end(404);
   const rel = req.url.slice(previewPath.length).split('?')[0] || 'index.html';
   const ext = path.extname(rel);
   if (!mime[ext] || !/^(?:(?:assets\/images|art|fonts)\/)?[\w-]+\.[a-z0-9]+$/.test(rel)) return end(404);
   try {
     const site = templateSiteDir();
     let body;
-    if (rel === '__designer.html') {
+    if (editing && rel === '__designer.html') {
       body = fs.readFileSync(path.join(site, 'index.html'), 'utf8')
         .replace('<script src="content.js">', '<script src="__designer.js"></script><script src="content.js">');
-    } else if (rel === '__designer.js') {
+    } else if (editing && rel === '__designer.js') {
       body = fs.readFileSync(path.join(__dirname, 'renderer', 'preview.js'));
     } else if (rel === 'content.js') {
-      body = serializeContent(readContent());
+      body = serializeContent(editing ? readContent() : visitorSite().data);
     } else if (validImage(rel)) {
+      if (!editing && !visitorSite().images.has(rel) && !/^assets\/images\/placeholder-(cover|gallery)\.webp$/.test(rel)) return end(404);
       body = fs.readFileSync(imageFile(rel));
     } else {
       body = fs.readFileSync(path.join(site, rel));
@@ -700,15 +695,16 @@ function previewRequest(req, res) {
   }
 }
 
-function startPreviewServer() {
-  return previewUrl ??= new Promise((resolve, reject) => {
+async function startPreviewServer(editing = false) {
+  previewUrl ??= new Promise((resolve, reject) => {
     previewServer = http.createServer(previewRequest);
     previewServer.on('error', err => {
       previewUrl = null;
       reject(new Error('无法启动本地预览服务：' + err.message));
     });
-    previewServer.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${previewServer.address().port}${previewPath}`));
+    previewServer.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${previewServer.address().port}`));
   });
+  return await previewUrl + (editing ? editorPath : previewPath);
 }
 
 async function openMobilePreview() {
@@ -748,10 +744,7 @@ async function openMobilePreview() {
   return { url, reused: false };
 }
 
-/* ------------------------------------------------------------------ */
-/* 导出 ZIP                                                           */
-/* ------------------------------------------------------------------ */
-
+// 导出 ZIP
 async function exportZip() {
   const stamp = dateStamp();
   const defaultPath = path.join(app.getPath('documents'), `毛子个人博客-网站-${stamp}.zip`);
@@ -781,10 +774,7 @@ async function exportZip() {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* 窗口与 IPC                                                          */
-/* ------------------------------------------------------------------ */
-
+// 窗口与 IPC
 async function finishClose(reason) {
   if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
   if (!mainWindow) return;
@@ -825,7 +815,9 @@ function createWindow() {
   mainWindow.once('ready-to-show', () => { if (mainWindow) mainWindow.show(); });
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  mainWindow.webContents.on('will-navigate', (event, target) => {
+    if (target !== editorUrl) event.preventDefault();
+  });
 
   // 关闭前等待最后一次输入保存完成。校验失败或响应超时时由用户决定是否放弃。
   mainWindow.on('close', (event) => {
@@ -911,9 +903,13 @@ function fromEditor(event) {
 }
 
 function registerIpc() {
+  let transferring = false;
   const handle = (channel, fn) => {
     ipcMain.handle(channel, async (event, ...args) => {
       if (!fromEditor(event)) return {ok:false, error:'请在编辑器主窗口中操作。'};
+      if (transferring && /^(project:|content:|image:save|ssh:deploy)/.test(channel)) {
+        return {ok:false, error:'正在迁移工程，请稍后再试。'};
+      }
       try {
         const result = await fn(...args);
         return isPlainObject(result) ? result : { ok: true, result };
@@ -944,11 +940,52 @@ function registerIpc() {
     return { url, opened: true };
   });
 
-  handle('app:designer', async () => ({ url: await startPreviewServer() + '__designer.html' }));
+  handle('app:designer', async () => ({ url: await startPreviewServer(true) + '__designer.html' }));
+
+  handle('app:check-site', async () => {
+    const {data, images} = visitorSite();
+    const missing = [...images].filter(rel => { try { imageFile(rel); return false; } catch { return true; } });
+    const widths = [390,1280].filter(w => Object.keys(data.design?.offsets[blogDesign.layoutKey(data.design, w === 390)] || {}).length);
+    if (!widths.length) return {missing};
+    return {missing, widths, data, url:await startPreviewServer(true) + '__designer.html'};
+  });
 
   handle('app:preview-mobile', () => openMobilePreview());
 
   handle('app:export-zip', () => exportZip());
+
+  const api = {backupName:BACKUP_NAME_RE, parseContentText, validateContent, serializeContent, projectKey, initWorkspace, atomicWrite};
+  const filters = [{name:'毛子个人博客工程', extensions:['maozi']}];
+  for (const action of ['export','import']) handle('project:' + action, async () => {
+    if (deploying) throw new Error('请等待网站发布完成后再迁移工程。');
+    transferring = true;
+    const cancel = {ok:false, canceled:true};
+    try {
+      if (action === 'export') {
+        const defaultPath = path.join(app.getPath('documents'), APP_TITLE + '-工程-' + dateStamp() + '.maozi');
+        const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {title:'导出完整工程', defaultPath, filters});
+        if (canceled || !filePath) return cancel;
+        const target = /\.maozi$/i.test(filePath) ? filePath : filePath + '.maozi';
+        const stats = await workspace.pack(workspaceDir(), target, api);
+        return {ok:true, canceled:false, path:target, ...stats};
+      }
+      const file = await dialog.showOpenDialog(mainWindow, {title:'导入完整工程', properties:['openFile'], filters});
+      if (file.canceled || !file.filePaths[0]) return cancel;
+      const result = await workspace.unpack(workspaceDir(), file.filePaths[0], api, async stats => {
+        const {siteName, drafts, images, backups, missing} = stats;
+        const {response} = await dialog.showMessageBox(mainWindow, {
+          type:'warning', title:'导入完整工程', message:'用导入的工程替换当前所有草稿？',
+          detail:[`站点「${siteName.replace(/[\r\n]/g, ' ')}」`, `${drafts} 份身份草稿 · ${images} 张图片（含归档） · ${backups} 份历史备份`,
+            missing && `有 ${missing} 张引用图片未随工程保存。\n`,
+            '当前工作区将完整保留在数据文件夹中。服务器设置和线上网站保持不变。'].filter(Boolean).join('\n'),
+          buttons:['取消', '保留旧工程并导入'], defaultId:0, cancelId:0, noLink:true,
+        });
+        return response === 1;
+      });
+      if (result.ok) resetPreview();
+      return result;
+    } finally { transferring = false; }
+  });
 
   handle('app:open-data-folder', async () => {
     const errMsg = await shell.openPath(workspaceDir());
@@ -977,7 +1014,9 @@ function registerIpc() {
   handle('content:load', () => {
     try {
       const content = readContent();
-      return { content, workspace: workspaceSiteDir() };
+      const welcome = firstLaunch;
+      firstLaunch = false;
+      return { content, welcome, workspace: workspaceSiteDir() };
     } catch (err) {
       if (err.isContentError || err.code === 'ENOENT') {
         const missing = err.code === 'ENOENT';
@@ -1103,10 +1142,7 @@ function registerIpc() {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* 生命周期                                                            */
-/* ------------------------------------------------------------------ */
-
+// 生命周期
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -1121,7 +1157,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     try {
-      initWorkspace();
+      firstLaunch = initWorkspace();
     } catch (err) {
       logError('init-workspace', err);
       dialog.showErrorBox('无法初始化数据文件夹', `${(err && err.message) || err}\n\n请确认磁盘有写入权限后重新打开软件。`);

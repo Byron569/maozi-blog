@@ -8,9 +8,8 @@
     & > .container { display: block; padding-block: 0; }
     & header { display: block; margin: 0; }
     & header h2 { margin: 5px 0; font-size: clamp(1.4rem, 5vw, 1.8rem); }
-    & header .profile-summary {
-      max-width: none; margin: 5px 0 0; padding: 0; font-size: clamp(.85rem, 2.6vw, .95rem); line-height: 1.65; text-align: inherit;
-    }
+    & header .profile-summary { max-width: none; margin: 5px 0 0; padding: 0;
+      font-size: clamp(.85rem, 2.6vw, .95rem); line-height: 1.65; text-align: inherit; }
     & .profile-list {
       display: grid;
       grid-template-columns: var(--mobile-columns, repeat(2, minmax(0, 1fr)));
@@ -19,24 +18,18 @@
       margin: clamp(18px, 4.8vw, 28px) 0 0;
 
       /* 窄卡片按内容自然流动，解除各主题在桌面端的分栏、跨行定位。 */
-      & > article {
-        display: flow-root; grid-area: auto;
-        margin: 0; padding: var(--inset, clamp(12px, 3vw, 18px) 0 0); min-width: 0; overflow-wrap: anywhere;
-      }
+      & > article { display: flow-root; grid-area: auto;
+        margin: 0; padding: var(--inset, clamp(12px, 3vw, 18px) 0 0); min-width: 0; overflow-wrap: anywhere; }
       & .profile-cover { width: 100%; max-width: 100%; height: auto; margin: 0 0 10px; }
-      & small {
-        display: block; margin: 0; padding: 0;
-        font-size: clamp(.72rem, 2vw, .82rem); line-height: 1.5; letter-spacing: .01em; text-wrap: balance;
-      }
+      & small { display: block; margin: 0; padding: 0;
+        font-size: clamp(.72rem, 2vw, .82rem); line-height: 1.5; letter-spacing: .01em; text-wrap: balance; }
       & h3 { margin: 4px 0 0; font-size: clamp(1rem, 4.25vw, 1.2rem); line-height: 1.42; text-wrap: balance; }
       & article p { margin: 6px 0 0; font-size: clamp(.83rem, 3.55vw, .93rem); line-height: 1.65; text-wrap: pretty; }
       & .profile-tags { margin: 9px 0 0; gap: 4px 6px; }
       & .profile-links { margin: 7px 0 0; padding: 0; gap: 3px 12px; }
       & :is(.profile-tags span, .profile-links a) { min-width: 0; max-width: 100%; white-space: normal; }
-      & .profile-tags span {
-        font-size: clamp(.71rem, 2vw, .8rem); line-height: 1.55;
-        padding: var(--tag-inset, 1px 6px); border-radius: var(--tag-radius, .85em);
-      }
+      & .profile-tags span { font-size: clamp(.71rem, 2vw, .8rem); line-height: 1.55;
+        padding: var(--tag-inset, 1px 6px); border-radius: var(--tag-radius, .85em); }
       & .profile-tags span + span::before { margin-right: 5px; padding-right: 0; }
       & .profile-links a { font-size: clamp(.78rem, 2.5vw, .88rem); line-height: 1.6; padding-block: 4px; text-underline-offset: 3px; }
 

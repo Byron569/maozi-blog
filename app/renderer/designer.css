@@ -150,6 +150,24 @@
 .book-stack img { position:absolute; top:0; right:1px; width:68%; aspect-ratio:1.6; border-radius:3px; box-shadow:0 2px 5px #3a332431; border:1px solid white; transform:rotate(7deg) }
 .book-stack img:first-child { right:30%; transform:rotate(-13deg) }
 .book-stack img:nth-child(2) { right:15%; top:-3px; transform:rotate(-4deg) }
+#quick-blog { padding:15px 18px 0; font-size:13px }
+#quick-blog .open-book { padding:12px; font-size:14px; border:1px solid #e9dfc9 }
+#quick-blog .book-stack { width:40%; height:42px }
+#quick-blog small { white-space:nowrap; font-size:11px }
+#blog-steps { display:flex; gap:7px; margin-top:8px }
+#blog-steps button { flex:1; background:#f3f5f3; color:#285549; border-radius:6px; padding:8px 3px; font-size:12.5px; font-weight:580 }
+#blog-steps button:hover { background:#e5eeea }
+#start-repick { margin-right:auto }
+#first-note { margin-top:16px; font-size:13px }
+#first-note summary { cursor:pointer; color:#735226; font-weight:600 }
+#first-note .field { margin:12px 0 }
+#site-check { width:510px }
+#check-stats { font-size:13px; color:#295a47; background:#eaf3ed; padding:13px; border-radius:6px }
+#check-items { max-height:47vh; overflow:auto; font-size:13px }
+#check-items p, #check-items button { display:block; text-align:left; width:100%; background:none; line-height:1.7; margin:0; padding:10px 4px; font-size:inherit; border:0; border-bottom:1px solid var(--line-soft); overflow-wrap:anywhere }
+#check-items button { cursor:pointer; color:#77521b }
+#check-items button:hover { background:#fcf6ea }
+#simple-publish .hint { margin:12px 0 0; line-height:1.7 }
 #panel-design #jump { max-width:98% }
 
 /* 画布位置微调 */
