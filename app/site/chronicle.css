@@ -1,24 +1,12 @@
 /* 年轮履历 · 墨绿档案页，封面照独立于项目时间线 */
-html[data-theme="chronicle"] {
-  --black:#f7faf6; --black-deep:#e3ece8; --cream:#173831; --cream-soft:#34534e; --muted:#506864;
-  --gold:#245f57; --gold-bright:#245f57; --line:#c5d6ce; --line-strong:#8ba99a; --container:1120px;
-  .brand::before { content:""; background:var(--gold); width:13px; height:19px; border-radius:6px 0 }
-  .profile-hero { background:linear-gradient(90deg,transparent 97%,var(--line) 97%) center / 24px 1px repeat-x; padding:clamp(128px,12vw,172px) 0 55px }
-  .profile-hero > .container { background:var(--black); gap:28px 7%; grid-template-columns:minmax(0,1fr) 30% }
-  .profile-intro h1 { font:500 clamp(2.1rem,4.3vw,4.6rem)/1.18 var(--font-display); letter-spacing:-.02em }
-  .profile-intro h1 em { font:500 .68em/1.42 var(--font-cn); margin-top:10px; letter-spacing:.08em }
-  .landscape-photo { display:block; width:100%; object-fit:cover; aspect-ratio:4/5; border-radius:48% 48% 3px 3px; padding:7px; border:1px solid var(--line-strong) }
-  .profile-panel { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:12px 25px; align-items:baseline; padding:18px 22px; background:var(--black-deep); border-left:4px solid var(--gold) }
-  .profile-panel h2 { font-size:1rem } .profile-panel ol { display:flex; flex-wrap:wrap; gap:8px 22px } .profile-panel li { padding:0; border:0 }
+html[data-theme="chronicle"] { --black:#f7faf6;--black-deep:#e3ece8;--cream:#173831;--cream-soft:#34534e;--muted:#506864;--gold:#245f57;--gold-bright:#245f57;--line:#c5d6ce;--line-strong:#8ba99a;--container:1120px;
+  .brand::before {content:"";background:var(--gold);width:13px;height:19px;border-radius:6px 0} .profile-hero {background:linear-gradient(90deg,transparent 97%,var(--line) 97%) center / 24px 1px repeat-x;padding:clamp(128px,12vw,172px) 0 55px}
+  .profile-hero>.container {background:var(--black);gap:28px 7%;grid-template-columns:minmax(0,1fr) 30%} .profile-intro h1 {font:500 clamp(2.1rem,4.3vw,4.6rem)/1.18 var(--font-display);letter-spacing:-.02em}
+  .profile-intro h1 em {font:500 .68em/1.42 var(--font-cn);margin-top:10px;letter-spacing:.08em} .landscape-photo {display:block;width:100%;object-fit:cover;aspect-ratio:4/5;border-radius:48% 48% 3px 3px;padding:7px;border:1px solid var(--line-strong)}
+  .profile-panel {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 25px;align-items:baseline;padding:18px 22px;background:var(--black-deep);border-left:4px solid var(--gold)} .profile-panel h2 {font-size:1rem} .profile-panel ol {display:flex;flex-wrap:wrap;gap:8px 22px}
+  .profile-panel li {padding:0;border:0}
   @media (min-width:761px) {
-    .profile-block .container { display:grid; grid-template-columns:minmax(0,30%) minmax(0,1fr); gap:7% }
-    .profile-block header, .profile-list { min-width:0 } .profile-list { grid-template-columns:minmax(0,1fr); gap:0; margin:0 }
-    .profile-list article { position:relative; padding:0 0 34px 30px; border:0; border-left:1px solid var(--line-strong) }
-    .profile-list article:last-child { padding-bottom:0 } .profile-list article::before { content:""; position:absolute; left:-5px; top:7px; width:9px; height:9px; border-radius:50%; background:var(--gold) }
-    .profile-hero > .container:has(.profile-panel[hidden]) { grid-template-columns:minmax(0,1fr) 30% }
-  }
-  @media (max-width:760px) {
-    .profile-hero { background:none; padding:105px 0 38px } .profile-hero > .container { grid-template-columns:minmax(0,1fr); gap:18px }
-    .landscape-photo { aspect-ratio:2.1; border-radius:0 34px 0 0 } .profile-panel { padding:16px } .profile-panel li { font-size:.84rem }
-  }
-}
+    .profile-block .container {display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:7%} .profile-block header,.profile-list {min-width:0} .profile-list {grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+    .profile-list article {position:relative;padding:0 0 34px 30px;border:0;border-left:1px solid var(--line-strong)} .profile-list article:last-child {padding-bottom:0}
+    .profile-list article::before {content:"";position:absolute;left:-5px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--gold)} .profile-hero>.container:has(.profile-panel[hidden]) {grid-template-columns:minmax(0,1fr) 30%} }
+  @media (max-width:760px) {.profile-hero {background:none;padding:105px 0 38px} .profile-hero>.container {grid-template-columns:minmax(0,1fr);gap:18px} .landscape-photo {aspect-ratio:2.1;border-radius:0 34px 0 0} .profile-panel {padding:16px} .profile-panel li {font-size:.84rem}} }

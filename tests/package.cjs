@@ -82,6 +82,14 @@ function checkAsar(buf) {
     for (const dep of Object.keys(pkg.dependencies)) {
       assert.ok(entries.has('node_modules/' + dep + '/package.json'), '缺少生产依赖 ' + dep);
     }
+    const heif = 'node_modules/libheif-js/';
+    for (const file of ['wasm-bundle.js','libheif-wasm/libheif-bundle.js','LICENSE','libheif/LICENSE','libheif-wasm/LICENSE']) {
+      assert.ok(entries.has(heif + file), '缺少 HEIC 解码器或许可 ' + file);
+    }
+    for (const file of ['libheif/libheif.js','libheif-wasm/libheif-bundle.mjs','libheif-wasm/libheif.wasm']) {
+      assert.ok(!entries.has(heif + file), '重复打包解码器 ' + file);
+    }
+    assert.ok(!entries.has('node_modules/pngjs/browser.js'));
     for (const file of entries) {
       checkPath(file);
       const info = asar.statFile(archive, file, false);

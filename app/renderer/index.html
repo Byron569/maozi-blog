@@ -5,50 +5,33 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>页屿 · 博客工作室</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="collections.css">
-  <link rel="stylesheet" href="designer.css">
-  <link rel="stylesheet" href="lookbook.css">
-  <link rel="stylesheet" href="chooser.css">
-  <link rel="stylesheet" href="ai-picker.css">
+  <link rel="stylesheet" href="style.css"> <link rel="stylesheet" href="collections.css">
+  <link rel="stylesheet" href="designer.css"> <link rel="stylesheet" href="lookbook.css">
+  <link rel="stylesheet" href="chooser.css"> <link rel="stylesheet" href="ai-picker.css">
 </head>
 <body>
   <div class="app">
     <aside class="sidebar">
       <div class="brand"><img src="mark.svg" width="35" height="35" alt=""> <strong>页屿</strong><span>Yeyu</span></div>
       <nav class="tabs" role="tablist" aria-label="编辑栏目" aria-orientation="vertical"></nav>
-
-      <div class="sidebar-foot">
-        <div class="sidebar-sea" aria-hidden="true"></div>
+      <div class="sidebar-foot"> <div class="sidebar-sea" aria-hidden="true"></div>
         <button type="button" id="btn-data-folder-side" title="打开数据文件夹" aria-label="打开数据文件夹" data-icon="folder"><span>本机文件夹</span></button>
-        <span id="app-version"></span>
-      </div>
-    </aside>
-
+        <span id="app-version"></span> </div> </aside>
     <div class="main">
-      <header class="topbar">
-        <div class="topbar-title">
+      <header class="topbar"> <div class="topbar-title">
           <button type="button" id="rail-toggle" class="icon-btn" data-icon="rail" aria-label="收起导航" title="收起导航" aria-expanded="true"></button>
-          <h1 id="tab-title">外观与布局</h1>
-          <span id="draft-name" aria-live="polite"></span>
-          <button type="button" id="start-blog" hidden>用当前样式创建 →</button>
-        </div>
+          <h1 id="tab-title">外观与布局</h1> <span id="draft-name" aria-live="polite"></span>
+          <button type="button" id="start-blog" hidden>用当前样式创建 →</button> </div>
         <div class="topbar-actions">
           <div class="save-state" id="save-state" data-kind="idle" role="status" aria-live="polite">
-            <span class="dot" aria-hidden="true"></span><span id="save-text">正在读取内容…</span>
-          </div>
+            <span class="dot" aria-hidden="true"></span><span id="save-text">正在读取内容…</span> </div>
           <button class="btn btn-small" type="button" id="btn-retry-save" hidden>重试保存</button>
           <button class="btn" type="button" data-icon="eye" id="btn-preview" disabled title="从访客角度预览，不显示未公开的草稿"><span>浏览器预览</span></button>
           <button class="btn" type="button" data-icon="mobile" id="btn-preview-mobile" disabled title="手机预览 · 390 像素" aria-label="手机预览"><span>手机预览</span></button>
           <button class="btn" type="button" data-icon="download" id="btn-export" title="仅含公开内容。换电脑请用「备份与回滚」中的项目备份。" disabled>导出网站 ZIP</button>
-        </div>
-      </header>
-
-      <main class="content" id="content">
-        <div id="loading" class="loading">正在读取内容……</div>
-
-        <section id="fatal" class="fatal" hidden>
-          <h2>内容文件暂时无法读取</h2>
+        </div> </header>
+      <main class="content" id="content"> <div id="loading" class="loading">正在读取内容……</div>
+        <section id="fatal" class="fatal" hidden> <h2>内容文件暂时无法读取</h2>
           <p id="fatal-message" class="fatal-message"></p>
           <p class="muted">可以优先尝试上一次保存的内容，或按时间与站点名称选择其他备份和草稿。</p>
           <div class="fatal-actions">
@@ -57,12 +40,9 @@
             <button class="btn" type="button" data-project="importProject">导入项目备份</button>
             <button class="btn" type="button" id="fatal-reset">恢复为初始示例内容（会覆盖当前内容）</button>
             <button class="btn" type="button" id="fatal-retry">重新读取</button>
-            <button class="btn" type="button" id="fatal-folder">打开数据文件夹</button>
-          </div>
+            <button class="btn" type="button" id="fatal-folder">打开数据文件夹</button> </div>
           <p class="fatal-hint">原文件和备份仅保存在本机。恢复前会自动保留现有内容。</p>
-          <div class="history-list" id="fatal-backup-list" hidden></div>
-        </section>
-
+          <div class="history-list" id="fatal-backup-list" hidden></div> </section>
         <div id="panels" hidden>
           <div id="demo-banner" class="demo-banner" role="status" hidden></div>
           <section class="panel" id="panel-design" data-panel="design" role="tabpanel" aria-labelledby="tab-design" hidden>
@@ -83,77 +63,51 @@
               <div id="design-options"></div>
               <div id="place-panel" hidden>
                 <div class="line-head"><h2>自由编辑</h2><span id="place-area"></span></div>
-                <div class="place-row place-insert">
-                  <button type="button" id="place-add-text">＋ 文字</button>
-                  <button type="button" id="place-add-image">＋ 图片</button>
-                </div>
+                <div class="place-row place-insert"> <button type="button" id="place-add-text">＋ 文字</button>
+                  <button type="button" id="place-add-image">＋ 图片</button> </div>
                 <p class="design-help" id="place-instruction"></p>
                 <label class="place-heading" for="place-element">选中元素</label>
                 <select id="place-element"><option value="">在画布点选，或从列表选择</option></select>
                 <div class="place-row place-actions">
-                  <button type="button" id="place-undo">↶ 撤销</button>
-                  <button type="button" id="place-redo">↷ 重做</button>
-                  <button type="button" id="place-reset">恢复原位</button>
-                </div>
+                  <button type="button" id="place-undo">↶ 撤销</button> <button type="button" id="place-redo">↷ 重做</button>
+                  <button type="button" id="place-reset">恢复原位</button> </div>
                 <div id="place-extra" hidden>
-                  <div class="line-head">
-                    <label class="place-heading" id="place-caption" for="place-content">文字内容</label>
+                  <div class="line-head"> <label class="place-heading" id="place-caption" for="place-content">文字内容</label>
                     <button type="button" class="subtle" id="place-replace">更换图片</button>
-                    <button type="button" id="place-delete">移除</button>
-                  </div>
+                    <button type="button" id="place-delete">移除</button> </div>
                   <textarea id="place-content" rows="2" maxlength="300"></textarea>
                   <label class="place-inline">所属栏目<select id="place-section"></select></label>
-                  <p class="design-help">图文随栏目公开，电脑和手机共用。位置与样式可分别调整。</p>
-                </div>
-                <fieldset id="place-coordinates" disabled>
-                  <legend>位置与大小</legend>
+                  <p class="design-help">图文随栏目公开，电脑和手机共用。位置与样式可分别调整。</p> </div>
+                <fieldset id="place-coordinates" disabled> <legend>位置与大小</legend>
                   <div class="place-row">
                     <label>X<input id="place-x" aria-label="水平位移" type="number" min="-2000" max="2000"><small>px</small></label>
-                    <label>Y<input id="place-y" aria-label="垂直位移" type="number" min="-2000" max="2000"><small>px</small></label>
-                  </div>
+                    <label>Y<input id="place-y" aria-label="垂直位移" type="number" min="-2000" max="2000"><small>px</small></label> </div>
                   <div class="place-row" aria-label="微调位置">
                     <button type="button" data-nudge="-1,0" title="左移" aria-label="左移">←</button>
                     <button type="button" data-nudge="0,-1" title="上移" aria-label="上移">↑</button>
                     <button type="button" data-nudge="0,1" title="下移" aria-label="下移">↓</button>
-                    <button type="button" data-nudge="1,0" title="右移" aria-label="右移">→</button>
-                  </div>
-                  <div class="place-row">
-                    <label>缩放<input id="place-scale" type="number" min="25" max="300"><small>%</small></label>
-                    <label>旋转<input id="place-turn" type="number" min="-180" max="180"><small>°</small></label>
-                  </div>
-                  <div class="place-row">
-                    <label>不透明度<input id="place-opacity" type="number" min="10" max="100"><small>%</small></label>
-                    <label title="0 跟随模板，同一容器内数值越大越靠前">层级<input id="place-layer" type="number" min="0" max="20"></label>
-                  </div>
+                    <button type="button" data-nudge="1,0" title="右移" aria-label="右移">→</button> </div>
+                  <div class="place-row"> <label>缩放<input id="place-scale" type="number" min="25" max="300"><small>%</small></label>
+                    <label>旋转<input id="place-turn" type="number" min="-180" max="180"><small>°</small></label> </div>
+                  <div class="place-row"> <label>不透明度<input id="place-opacity" type="number" min="10" max="100"><small>%</small></label>
+                    <label title="0 跟随模板，同一容器内数值越大越靠前">层级<input id="place-layer" type="number" min="0" max="20"></label> </div>
                   <div id="place-type" hidden>
                     <div class="line-head"><span class="place-heading">文字样式</span><button type="button" class="subtle" id="place-ink-reset">恢复字色</button></div>
                     <div class="place-row">
                       <select id="place-font" aria-label="选中文字的字体"><option value="auto">模板字体</option><option value="serif">宋体</option><option value="sans">黑体</option><option value="hand">手写体</option></select>
                       <button type="button" id="place-bold" aria-pressed="false" title="加粗">加粗</button>
-                      <input type="color" id="place-color" aria-label="文字颜色" title="文字颜色">
-                    </div>
-                  </div>
+                      <input type="color" id="place-color" aria-label="文字颜色" title="文字颜色"> </div> </div>
                   <div class="place-row place-clipboard">
-                    <button type="button" id="place-copy">复制样式</button>
-                    <button type="button" id="place-paste">粘贴样式</button>
-                    <button type="button" id="place-style-reset">还原样式</button>
-                  </div>
-                </fieldset>
+                    <button type="button" id="place-copy">复制样式</button> <button type="button" id="place-paste">粘贴样式</button>
+                    <button type="button" id="place-style-reset">还原样式</button> </div> </fieldset>
                 <div id="place-status" role="status"></div>
-                <details class="place-keys">
-                  <summary>操作提示与快捷键</summary>
-                  <p>微移 1 像素 <kbd>方向键</kbd></p>
-                  <p>微移 10 像素 <kbd>Shift + 方向键</kbd></p>
-                  <p>忽略吸附 <kbd>Alt / ⌥ + 拖动</kbd></p>
-                  <p>每次旋转 15° <kbd>Shift + 旋转</kbd></p>
+                <details class="place-keys"> <summary>操作提示与快捷键</summary>
+                  <p>微移 1 像素 <kbd>方向键</kbd></p> <p>微移 10 像素 <kbd>Shift + 方向键</kbd></p>
+                  <p>忽略吸附 <kbd>Alt / ⌥ + 拖动</kbd></p> <p>每次旋转 15° <kbd>Shift + 旋转</kbd></p>
                   <p>取消拖动 <kbd>Esc</kbd></p>
-                  <div class="design-help">层级为 0 时跟随模板，在同一容器里数字越大越靠前。移动、缩放与旋转会保留原来的排版空间，发布前请检查遮挡和边缘裁切。</div>
-                </details>
-              </div>
-            </div>
+                  <div class="design-help">层级为 0 时跟随模板，在同一容器里数字越大越靠前。移动、缩放与旋转会保留原来的排版空间，发布前请检查遮挡和边缘裁切。</div> </details> </div> </div>
             <div id="canvas">
-              <div class="canvas-bar">
-                <select id="jump" aria-label="预览栏目"></select>
+              <div class="canvas-bar"> <select id="jump" aria-label="预览栏目"></select>
                 <div class="devices" role="group" aria-label="画布宽度">
                   <button type="button" data-device="desktop" title="电脑画布 · 1280 像素" aria-label="电脑视图" aria-pressed="true"></button>
                   <button type="button" data-device="mobile" title="手机画布 · 390 像素" aria-label="手机视图" aria-pressed="false"></button>
@@ -161,36 +115,22 @@
                 <div class="canvas-actions">
                   <button type="button" id="pick" aria-pressed="true">点选编辑</button>
                   <button type="button" id="expand-canvas" data-icon="expand" aria-pressed="false" class="icon-btn" title="放大画布" aria-label="放大画布"></button>
-                </div>
-              </div>
+                </div> </div>
               <div id="stage"><div id="preview-box"><iframe title="博客实时预览" id="live-site"></iframe></div> <p id="preview-status" role="status">正在准备预览…</p></div>
-              <div class="canvas-footer"><span id="canvas-tip"></span><span id="canvas-size"></span></div>
-            </div>
+              <div class="canvas-footer"><span id="canvas-tip"></span><span id="canvas-size"></span></div> </div>
           </section>
           <section id="panel-role" class="panel" role="tabpanel" data-panel="role" hidden></section>
-          <!-- ============ 首页首屏 ============ -->
-          <section class="panel" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero" hidden>
+          <!-- 首页首屏 --> <section class="panel" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero" hidden>
             <div class="panel-intro"><h2>封面和开场白</h2> <p>这里可以更换封面和标题。按钮、装饰小字和跳转位置可以在「外观与布局」中修改。</p></div>
-            <div class="card">
-              <h3 class="section-title">首屏图片</h3>
-              <div id="cover-mode-field" class="field" hidden>
-                <label for="cover-mode">首屏配图方式</label>
-                <select id="cover-mode">
-                  <option value="art">模板插画</option><option value="photo">自选图片</option><option value="none">不显示配图</option>
-                </select>
-                <p class="hint">自选图片和「山间来信」共用首屏图。选择不显示时，会保留下方的信息卡文字。</p>
-              </div>
-              <div id="hero-image-slot" class="slots slots--single"></div>
-            </div>
+            <div class="card"> <h3 class="section-title">首屏图片</h3>
+              <div id="cover-mode-field" class="field" hidden> <label for="cover-mode">首屏配图方式</label>
+                <select id="cover-mode"> <option value="art">模板插画</option><option value="photo">自选图片</option><option value="none">不显示配图</option> </select>
+                <p class="hint">自选图片和「山间来信」共用首屏图。选择不显示时，会保留下方的信息卡文字。</p> </div>
+              <div id="hero-image-slot" class="slots slots--single"></div> </div>
             <div class="card"><h3 class="section-title">首屏文字</h3> <div class="form-grid" data-form="hero"></div></div>
-            <div class="card" id="profile-extra" hidden></div>
-          </section>
-
-          <!-- ============ 作品集 ============ -->
-          <section class="panel" id="panel-works" data-panel="works" role="tabpanel" aria-labelledby="tab-works" hidden></section>
-
-          <!-- ============ 印相墙 ============ -->
-          <section class="panel" id="panel-frames" data-panel="frames" role="tabpanel" aria-labelledby="tab-frames" hidden>
+            <div class="card" id="profile-extra" hidden></div> </section>
+          <!-- 作品集 --> <section class="panel" id="panel-works" data-panel="works" role="tabpanel" aria-labelledby="tab-works" hidden></section>
+          <!-- 印相墙 --> <section class="panel" id="panel-frames" data-panel="frames" role="tabpanel" aria-labelledby="tab-frames" hidden>
             <div class="panel-intro"><h2>整理照片</h2> <p>按顺序展示照片或插画，最多 60 格。访客点开图片后，可以放大查看并左右翻页。</p></div>
             <div class="frames-toolbar">
               <button class="btn btn-primary btn-small" type="button" id="btn-add-frame" data-action="add-frame">＋ 新增印相</button>
@@ -198,253 +138,159 @@
               <div class="frames-pager" id="frames-pager" hidden>
                 <button class="btn btn-small" type="button" id="frames-prev">上一页</button>
                 <span id="frames-page" aria-live="polite"></span>
-                <button class="btn btn-small" type="button" id="frames-next">下一页</button>
-              </div>
-            </div>
-            <div id="frames-admin" class="frames-grid"></div>
-          </section>
-
-          <!-- ============ 关于我 ============ -->
-          <section class="panel" id="panel-about" data-panel="about" role="tabpanel" aria-labelledby="tab-about" hidden>
+                <button class="btn btn-small" type="button" id="frames-next">下一页</button> </div> </div>
+            <div id="frames-admin" class="frames-grid"></div> </section>
+          <!-- 关于我 --> <section class="panel" id="panel-about" data-panel="about" role="tabpanel" aria-labelledby="tab-about" hidden>
             <div class="panel-intro"><h2>介绍自己</h2> <p>配上肖像，写几句自我介绍。多行标题的最后一行会按模板样式突出显示。</p></div>
             <div class="card"><h3 class="section-title">肖像</h3> <div id="about-image-slot" class="slots slots--single"></div></div>
-            <div class="card"><h3 class="section-title">文字</h3> <div class="form-grid" data-form="about"></div></div>
-          </section>
-
-          <!-- ============ 博客手记 ============ -->
-          <section class="panel" id="panel-notes" data-panel="notes" role="tabpanel" aria-labelledby="tab-notes" hidden></section>
-
-          <!-- ============ 站点与联系 ============ -->
-          <section class="panel" id="panel-site" data-panel="site" role="tabpanel" aria-labelledby="tab-site" hidden>
+            <div class="card"><h3 class="section-title">文字</h3> <div class="form-grid" data-form="about"></div></div> </section>
+          <!-- 博客手记 --> <section class="panel" id="panel-notes" data-panel="notes" role="tabpanel" aria-labelledby="tab-notes" hidden></section>
+          <!-- 站点与联系 --> <section class="panel" id="panel-site" data-panel="site" role="tabpanel" aria-labelledby="tab-site" hidden>
             <div class="panel-intro"><h2>博客名片</h2> <p>网站名称、搜索标题、联系邮箱、微信、档期文案等。邮箱与微信会直接显示在首页的联系区域。</p></div>
             <div class="card"><h3 class="section-title">站点信息</h3> <div class="form-grid" data-form="site"></div></div>
-            <div class="card"><h3 class="section-title">联系方式</h3> <div class="form-grid" data-form="contact"></div></div>
-          </section>
-
-          <!-- ============ 发布部署 ============ -->
-          <section class="panel" id="panel-deploy" data-panel="deploy" role="tabpanel" aria-labelledby="tab-deploy" hidden>
+            <div class="card"><h3 class="section-title">联系方式</h3> <div class="form-grid" data-form="contact"></div></div> </section>
+          <!-- 发布部署 --> <section class="panel" id="panel-deploy" data-panel="deploy" role="tabpanel" aria-labelledby="tab-deploy" hidden>
             <div class="panel-intro"><h2>让朋友通过网址访问博客</h2> <p>保存在本机的改动只有你能看到。发布前，请先用「浏览器预览」核对公开内容。</p></div>
-            <div class="card publish-guide" id="simple-publish">
-              <h3>没有服务器也可以上线</h3>
+            <div class="card publish-guide" id="simple-publish"> <h3>没有服务器也可以上线</h3>
               <p class="card-note">用自己的账号登录静态托管平台。以 Cloudflare Pages 为例，按下面三步操作。</p>
-              <ol class="publish-steps">
-                <li><strong>导出网站</strong><span>检查公开内容，在电脑上保存网站 ZIP。</span></li>
+              <ol class="publish-steps"> <li><strong>导出网站</strong><span>检查公开内容，在电脑上保存网站 ZIP。</span></li>
                 <li><strong>上传 ZIP</strong><span>在 Workers &amp; Pages 新建应用，选择 Pages 拖放上传。</span></li>
-                <li><strong>分享网址</strong><span>填站名、拖入 ZIP 并部署。打开生成的网址，确认后再分享。</span></li>
-              </ol>
+                <li><strong>分享网址</strong><span>填站名、拖入 ZIP 并部署。打开生成的网址，确认后再分享。</span></li> </ol>
               <div class="history-actions">
                 <button type="button" id="check-export" class="btn btn-primary" data-icon="download">检查并导出 ZIP</button>
                 <button type="button" id="hosting-help" class="btn">查看上传指南 ↗</button>
-                <button type="button" id="hosting-open" class="btn">打开托管平台 ↗</button>
-              </div>
-              <p class="hint">更新博客时请在原项目创建新部署。请勿上传含私人草稿的项目备份。</p>
-            </div>
+                <button type="button" id="hosting-open" class="btn">打开托管平台 ↗</button> </div>
+              <p class="hint">更新博客时请在原项目创建新部署。请勿上传含私人草稿的项目备份。</p> </div>
             <details id="server-settings">
               <summary><span data-icon="deploy">使用自己的服务器</span><small>SSH / SFTP</small></summary>
-              <div class="card">
-              <h3 class="section-title">第一步 · 填写连接信息</h3>
+              <div class="card"> <h3 class="section-title">第一步 · 填写连接信息</h3>
               <p class="card-note">请向管理员获取连接信息和 SSH 主机指纹。首次连接时，核对弹窗中的指纹再选择信任。</p>
               <div class="form-grid cfg-grid">
-                <div class="field">
-                  <label for="cfg-auth">登录方式</label>
+                <div class="field"> <label for="cfg-auth">登录方式</label>
                   <select id="cfg-auth" data-cfg="authMethod">
-                    <option value="password">密码登录（多数用户选这个）</option>
-                    <option value="key">私钥文件登录</option>
-                  </select>
-                  <p class="hint">如果服务商给您的是「密码」，选密码登录；如果给的是密钥文件，选私钥文件登录。</p>
-                </div>
-
-                <div class="field field--wide" id="auth-password-block">
-                  <label for="cfg-password">SSH 密码</label>
+                    <option value="password">密码登录（多数用户选这个）</option> <option value="key">私钥文件登录</option> </select>
+                  <p class="hint">如果服务商给您的是「密码」，选密码登录；如果给的是密钥文件，选私钥文件登录。</p> </div>
+                <div class="field field--wide" id="auth-password-block"> <label for="cfg-password">SSH 密码</label>
                   <input id="cfg-password" type="password" data-cfg="password" maxlength="200" autocomplete="new-password">
-                  <p class="hint" id="cfg-password-hint">请输入服务器登录密码。保存方式见本页下方的安全提示。</p>
-                </div>
-
-                <div class="field field--wide" id="auth-key-block" hidden>
-                  <label for="cfg-key-path">私钥文件</label>
+                  <p class="hint" id="cfg-password-hint">请输入服务器登录密码。保存方式见本页下方的安全提示。</p> </div>
+                <div class="field field--wide" id="auth-key-block" hidden> <label for="cfg-key-path">私钥文件</label>
                   <div class="input-row">
                     <input id="cfg-key-path" type="text" data-cfg="privateKeyPath" maxlength="500" autocomplete="off" spellcheck="false" placeholder="例如 /Users/你的名字/.ssh/id_ed25519">
-                    <button class="btn" type="button" id="btn-choose-key">选择文件…</button>
-                  </div>
+                    <button class="btn" type="button" id="btn-choose-key">选择文件…</button> </div>
                   <p class="hint">请选择 SSH 私钥文件（通常叫 id_ed25519 或 id_rsa），不是以 .pub 结尾的公钥文件。</p>
                   <label for="cfg-passphrase" class="label-gap">私钥口令（没有就留空）</label>
                   <input id="cfg-passphrase" type="password" data-cfg="passphrase" maxlength="200" autocomplete="new-password">
-                  <p class="hint" id="cfg-passphrase-hint">如果生成密钥时设置了口令，请填写在这里；没有设置就留空。</p>
-                </div>
-
-              </div>
+                  <p class="hint" id="cfg-passphrase-hint">如果生成密钥时设置了口令，请填写在这里；没有设置就留空。</p> </div> </div>
               <div class="cfg-actions">
                 <button class="btn btn-primary" type="button" id="btn-save-config">保存服务器设置</button>
                 <span id="config-status" class="inline-status" role="status"></span>
-                <button class="btn-link" type="button" id="btn-clear-secrets" hidden>清除已保存的密码 / 口令</button>
-              </div>
-              <p class="security-note" id="security-note">正在读取安全存储状态……</p>
-            </div>
-
-            <div class="card">
-              <h3 class="section-title">第二步 · 测试连接</h3>
+                <button class="btn-link" type="button" id="btn-clear-secrets" hidden>清除已保存的密码 / 口令</button> </div>
+              <p class="security-note" id="security-note">正在读取安全存储状态……</p> </div>
+            <div class="card"> <h3 class="section-title">第二步 · 测试连接</h3>
               <p class="card-note">软件会检查 SSH 登录、命令执行、目录写入与版本链接，并在服务器上创建网站目录和 releases 子目录。全部通过后即可发布。修改连接信息后需重新测试。</p>
               <div class="test-row"><button class="btn" type="button" id="btn-test">测试连接</button> <span id="test-result" class="inline-status" role="status"></span></div>
-              <ul id="test-checks" class="check-list" aria-label="测试连接检查项" hidden></ul>
-            </div>
-
-            <section class="card deploy-card">
-              <h3 class="section-title">第三步 · 发布到服务器</h3>
+              <ul id="test-checks" class="check-list" aria-label="测试连接检查项" hidden></ul> </div>
+            <section class="card deploy-card"> <h3 class="section-title">第三步 · 发布到服务器</h3>
               <p class="card-note">只上传当前草稿的公开内容。文件传完后切换网站版本，默认保留最近 5 版。若切换时断网，请在「备份与回滚」核对线上版本。</p>
               <div class="deploy-actions">
                 <button class="btn btn-primary btn-deploy" type="button" id="btn-deploy" disabled>一键发布到服务器</button>
-                <span id="deploy-gate" class="hint">请先保存服务器设置并测试连接。</span>
-              </div>
+                <span id="deploy-gate" class="hint">请先保存服务器设置并测试连接。</span> </div>
               <div id="deploy-progress-wrap" class="progress-wrap" hidden>
                 <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="deploy-progress"><span id="deploy-bar"></span></div>
-                <p id="deploy-stage" class="deploy-stage" aria-live="polite"></p>
-              </div>
+                <p id="deploy-stage" class="deploy-stage" aria-live="polite"></p> </div>
               <div id="deploy-result" class="deploy-result" hidden></div>
               <details class="log-details"><summary>发布记录</summary> <pre id="deploy-log" class="deploy-log">还没有发布记录。</pre></details>
             </section>
-
-            <div class="card help-card">
-              <h3 class="section-title">第一次使用这个软件？</h3>
-              <ul class="help-list">
+            <div class="card help-card"> <h3 class="section-title">第一次使用这个软件？</h3> <ul class="help-list">
                 <li>第一次请服务器管理员安装网站服务（Nginx），把网站目录指向 <code>/var/www/yeyu-blog/current</code>，并给 SSH 账号写入该目录的权限。可以直接把随附的《服务器准备说明》交给管理员。</li>
                 <li>日常更新时，先用电脑和手机预览确认效果，再回到这里点击「一键发布到服务器」。</li>
                 <li>换电脑请用「备份与回滚」里的项目备份。网站 ZIP 只含公开内容，不能恢复全部草稿。</li>
-                <li>手机照片中的 HEIC/HEIF 可以直接拖入或选择，软件会先自动转换再进入裁剪。</li>
-              </ul>
-            </div>
-            </details>
+                <li>手机照片中的 HEIC/HEIF 可以直接拖入或选择，软件会先自动转换再进入裁剪。</li> </ul> </div> </details>
           </section>
-
-          <!-- ============ 备份与回滚 ============ -->
-          <section class="panel" id="panel-history" data-panel="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+          <!-- 备份与回滚 --> <section class="panel" id="panel-history" data-panel="history" role="tabpanel" aria-labelledby="tab-history" hidden>
             <div class="panel-intro"><h2>保存副本，找回旧稿</h2> <p>本地恢复和线上回滚相互独立，操作前都会请你确认。</p></div>
-
-            <div class="card publish-guide" id="project-guide">
-              <h3>把博客带到另一台电脑</h3>
+            <div class="card publish-guide" id="project-guide"> <h3>把博客带到另一台电脑</h3>
               <p class="card-note">把所有身份的草稿、照片、位置和历史备份存成一个 .yeyu 文件。兼容旧版 .maozi 文件。含私人草稿和归档照片，未加密，请妥善保管。服务器密码和私钥不会打包。</p>
               <div class="history-actions">
                 <button class="btn btn-primary" data-icon="download" id="project-export" type="button" data-project="exportProject">备份整个项目</button>
                 <button class="btn" data-icon="folder" id="project-import" type="button" data-project="importProject">导入项目备份</button>
-              </div>
-            </div>
-            <div class="card">
-              <h3 class="section-title">本地内容备份</h3>
+              </div> </div>
+            <div class="card"> <h3 class="section-title">本地内容备份</h3>
               <p class="card-note">自动保留上一次保存的内容和每日备份，恢复时会从本机归档找回图片。你也可以手动保存当前版本。</p>
               <div class="history-actions">
                 <button class="btn btn-primary" type="button" id="btn-snapshot">立即备份当前内容</button>
-                <span id="backup-status" class="inline-status" role="status"></span>
-              </div>
-              <div id="backup-list" class="history-list" aria-live="polite"></div>
-            </div>
-
-            <div class="card">
-              <h3 class="section-title">线上已发布版本（回滚）</h3>
+                <span id="backup-status" class="inline-status" role="status"></span> </div>
+              <div id="backup-list" class="history-list" aria-live="polite"></div> </div>
+            <div class="card"> <h3 class="section-title">线上已发布版本（回滚）</h3>
               <p class="card-note">服务器默认保留最近 5 个发布版本。可以切换回任意保留的完整版本，不会删除其他版本或改动本机草稿。</p>
               <div class="history-actions">
                 <button class="btn" type="button" id="btn-load-releases">读取服务器版本</button>
-                <span id="release-status" class="inline-status" role="status"></span>
-              </div>
-              <div id="release-list" class="history-list" aria-live="polite"></div>
-            </div>
-
-            <div class="card help-card">
-              <h3 class="section-title">提示</h3>
-              <ul class="help-list">
+                <span id="release-status" class="inline-status" role="status"></span> </div>
+              <div id="release-list" class="history-list" aria-live="polite"></div> </div>
+            <div class="card help-card"> <h3 class="section-title">提示</h3> <ul class="help-list">
                 <li>手动备份保留最近 20 份，每日备份保留最近 14 份。需要长期保存时，请另行复制整个工作区。</li>
                 <li>如果某个很早的备份引用的图片在旧版本里已被直接删除、没有进入本机归档，恢复时会提示缺失图片的位置，相关位置会显示占位图。</li>
-                <li>读取服务器版本前，请先在「发布部署」里保存好服务器 SSH 设置并至少完成过一次「测试连接」。</li>
-              </ul>
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
-  </div>
+                <li>读取服务器版本前，请先在「发布部署」里保存好服务器 SSH 设置并至少完成过一次「测试连接」。</li> </ul> </div> </section>
+        </div> </main> </div> </div>
 
   <!-- 隐藏的图片选择器 -->
   <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif" hidden>
 
   <dialog id="start-dialog" class="modal" aria-labelledby="start-title">
-    <form class="modal-body" id="start-form">
-      <div class="start-art" aria-hidden="true"></div>
-      <h2 id="start-title">创建自己的博客</h2>
-      <p class="card-note" id="start-style"></p>
+    <form class="modal-body" id="start-form"> <div class="start-art" aria-hidden="true"></div>
+      <h2 id="start-title">创建自己的博客</h2> <p class="card-note" id="start-style"></p>
       <div class="form-grid">
         <div class="field"><label for="start-name">你的名字或昵称</label> <input type="text" id="start-name" maxlength="30" placeholder="例如 小林" required autofocus></div>
         <div class="field"><label for="start-kind">先开启哪个栏目</label> <select id="start-kind"></select></div>
         <div class="field field--wide"><label for="start-title-text">首页标题</label> <input type="text" id="start-title-text" maxlength="40" placeholder="留空时使用你的名字或昵称"></div>
         <div class="field field--wide"><label for="start-bio">一句话介绍</label> <textarea id="start-bio" rows="2" maxlength="260" placeholder="介绍一下自己，或说说你打算在这里分享什么。"></textarea></div>
       </div>
-      <details id="first-note">
-        <summary>顺便写下第一篇文章（可选）</summary>
+      <details id="first-note"> <summary>顺便写下第一篇文章（可选）</summary>
         <div class="field"><label for="first-title">文章标题</label><input type="text" id="first-title" maxlength="40" placeholder="我的第一篇博客"></div>
         <div class="field"><label for="first-body">正文</label><textarea id="first-body" rows="4" maxlength="5000" placeholder="从今天想记住的一件事开始…"></textarea></div>
-        <label><input type="checkbox" id="first-public"> 允许这篇文章随网站公开，未勾选时仅存为草稿</label>
-      </details>
+        <label><input type="checkbox" id="first-public"> 允许这篇文章随网站公开，未勾选时仅存为草稿</label> </details>
       <p class="starter-note">先自动备份，再替换示例资料和文章。现在只保存在这台电脑上，之后可以继续换风格、改文字。</p>
       <p id="start-error" role="alert"></p>
-      <div class="modal-actions">
-        <button type="button" class="btn-link" id="start-repick">换个风格</button>
+      <div class="modal-actions"> <button type="button" class="btn-link" id="start-repick">换个风格</button>
         <button type="button" class="btn" id="start-cancel">取消</button>
-        <button type="submit" class="btn btn-primary" id="start-submit">备份并创建</button>
-      </div>
-    </form>
-  </dialog>
+        <button type="submit" class="btn btn-primary" id="start-submit">备份并创建</button> </div> </form> </dialog>
 
   <dialog id="site-check" class="modal" aria-labelledby="check-title">
-    <div class="modal-body">
-      <h2 id="check-title">发布前检查</h2>
-      <p id="check-stats"></p><div id="check-items"></div>
+    <div class="modal-body"> <h2 id="check-title">发布前检查</h2> <p id="check-stats"></p><div id="check-items"></div>
       <div class="modal-actions"><button type="button" class="btn" id="check-back">继续编辑</button><button type="button" class="btn btn-primary" id="check-next">导出网站 ZIP</button></div>
-    </div>
-  </dialog>
+    </div> </dialog>
   <!-- 裁剪弹窗 -->
   <dialog id="crop-dialog" class="modal crop-modal" aria-labelledby="crop-title">
-    <div class="modal-body">
-      <h2 id="crop-title">裁剪图片</h2>
-      <p id="crop-where" class="crop-where"></p>
-      <p id="crop-size" class="crop-size"></p>
+    <div class="modal-body"> <h2 id="crop-title">裁剪图片</h2>
+      <p id="crop-where" class="crop-where"></p> <p id="crop-size" class="crop-size"></p>
       <div class="crop-view"><canvas id="crop-canvas" tabindex="0" aria-label="裁剪预览：拖动图片调整位置；聚焦后可用方向键移动"></canvas></div>
       <label class="crop-guide-toggle" id="crop-guide-toggle" hidden><input type="checkbox" id="crop-show-guide" checked> 显示「电脑端标题文字区域」参考（仅首屏，不会导出到图片）</label>
       <p id="crop-warning" class="crop-warning" hidden></p>
-      <div class="crop-tools">
-        <label for="crop-zoom">缩放</label>
+      <div class="crop-tools"> <label for="crop-zoom">缩放</label>
         <input type="range" id="crop-zoom" min="100" max="300" step="1" value="100">
         <span id="crop-zoom-value" class="zoom-value">100%</span>
         <button class="btn btn-small" type="button" id="crop-reset">重置</button>
-        <button class="btn btn-small" type="button" id="crop-rotate" title="把照片顺时针旋转 90 度后再裁剪">↻ 旋转 90°</button>
-      </div>
+        <button class="btn btn-small" type="button" id="crop-rotate" title="把照片顺时针旋转 90 度后再裁剪">↻ 旋转 90°</button> </div>
       <p class="crop-help">按住图片拖动，把想保留的部分放进框里。缩放最小为「刚好填满」，不能缩小到露出空白。白色细框内就是最终导出的画面。</p>
-      <p id="crop-source" class="crop-source"></p>
-      <p id="crop-error" class="crop-error" role="alert" hidden></p>
+      <p id="crop-source" class="crop-source"></p> <p id="crop-error" class="crop-error" role="alert" hidden></p>
       <div class="crop-actions"><button class="btn" type="button" id="crop-cancel">取消</button> <button class="btn btn-primary" type="button" id="crop-confirm">裁剪并保存</button></div>
-    </div>
-  </dialog>
+    </div> </dialog>
 
   <!-- 确认 / 提示弹窗 -->
   <dialog id="confirm-dialog" class="modal confirm-modal" aria-labelledby="confirm-title">
-    <div class="modal-body">
-      <h2 id="confirm-title">请确认</h2>
-      <p id="confirm-message" class="confirm-message"></p>
+    <div class="modal-body"> <h2 id="confirm-title">请确认</h2> <p id="confirm-message" class="confirm-message"></p>
       <div class="modal-actions"><button class="btn" type="button" id="confirm-cancel">取消</button> <button class="btn btn-primary" type="button" id="confirm-ok">确定</button></div>
-    </div>
-  </dialog>
+    </div> </dialog>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
-  <script src="../site/content.js" defer></script>
-  <script src="../site/design.js" defer></script>
-  <script src="../site/campus.js" defer></script>
-  <script src="../site/engineer.js" defer></script>
-  <script src="../site/agency.js" defer></script>
-  <script src="../site/tutor.js" defer></script>
+  <script src="../site/content.js" defer></script> <script src="../site/design.js" defer></script>
+  <script src="../site/campus.js" defer></script> <script src="../site/engineer.js" defer></script>
+  <script src="../site/agency.js" defer></script> <script src="../site/tutor.js" defer></script>
   <script src="../site/roles.js" defer></script>
-  <script src="lookbook.js" defer></script>
-  <script src="template-catalog.js" defer></script>
-  <script src="ai-picker.js" defer></script>
-  <script src="chooser.js" defer></script>
-  <script src="position.js" defer></script>
-  <script src="designer.js" defer></script>
+  <script src="lookbook.js" defer></script> <script src="template-catalog.js" defer></script>
+  <script src="ai-picker.js" defer></script> <script src="chooser.js" defer></script>
+  <script src="position.js" defer></script> <script src="designer.js" defer></script>
   <script src="renderer.js" defer></script>
 </body>
 </html>

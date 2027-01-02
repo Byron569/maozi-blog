@@ -1,12 +1,10 @@
 /* 职业模板用现有站点、导航、手记、联系和页脚，另有首屏信息卡与三个可编排的专属栏目。 */
 (function () {
   'use strict';
-  const ids = ['stories', 'contact-sheet', 'about'];
-  const cover = 'assets/images/s4-b.webp';
+  const ids = ['stories', 'contact-sheet', 'about'], cover = 'assets/images/s4-b.webp';
   const picture = 'assets/images/placeholder-gallery.webp';
   function create(kind) {
-    const r = window.BlogRoles[kind];
-    const d = window.BlogDesign.create();
+    const r = window.BlogRoles[kind], d = window.BlogDesign.create();
     d.theme = kind;
     d.profile = {
       panelTitle:r.panelTitle, panel:r.panel.join('\n'),
@@ -48,8 +46,7 @@
     const text = (tag, cls, key, value) => `<${tag} class="${cls}" data-edit="${key}" ${value.trim() ? '' : 'hidden'}>${esc(value)}</${tag}>`;
     const action = (key,style,id) => !c[key] || d.hidden.includes(id) ? '' :
       `<a class="btn btn--${style}" href="#${id}" data-edit="${key}">${esc(c[key])} <span aria-hidden="true">↗</span></a>`;
-    const top = document.getElementById('top');
-    const withArt = window.BlogDesign.supportsArt(d);
+    const top = document.getElementById('top'), withArt = window.BlogDesign.supportsArt(d);
     const coverMode = withArt ? d.coverMode : 'none';
     const hasPanel = p.panel.trim() || p.panelTitle.trim() || coverMode !== 'none';
     top.className = 'profile-hero';

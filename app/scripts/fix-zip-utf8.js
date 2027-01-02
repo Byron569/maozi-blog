@@ -11,8 +11,7 @@ function fixZipUtf8Flags(zipPath) {
     return chunk;
   }
   try {
-    const size = fs.fstatSync(fd).size;
-    const tail = read(Math.max(0,size-65557), Math.min(size,65557)); // 22 字节目录结尾 + 最长注释
+    const size = fs.fstatSync(fd).size, tail = read(Math.max(0,size-65557), Math.min(size,65557)); // 22 字节目录结尾 + 最长注释
     let end = tail.length-22;
     while (end >= 0 && (tail.readUInt32LE(end) !== 0x06054b50 || end+22+tail.readUInt16LE(end+20) !== tail.length)) end--;
     if (end < 0) throw Error('不是有效的 ZIP 文件（找不到中央目录结尾）');

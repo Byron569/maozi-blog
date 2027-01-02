@@ -1,38 +1,26 @@
 /* 页屿 Yeyu · 桌面博客编辑器 — Electron 主进程 */
 'use strict';
-
 const { app, BrowserWindow, ipcMain, dialog, shell, screen, safeStorage, Menu } = require('electron');
-const fs = require('fs');
-const path = require('path');
-const http = require('http');
-const { pathToFileURL } = require('node:url');
-const crypto = require('crypto');
-const AdmZip = require('adm-zip');
-const deploy = require('./deploy');
-const workspace = require('./workspace');
+const fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto');
+const { pathToFileURL } = require('node:url'), AdmZip = require('adm-zip');
+const deploy = require('./deploy'), workspace = require('./workspace');
 const { createAIClient, encryptionReady } = require('./ai-client');
 const blogDesign = require('./site/design');
 const { withPublicSite, imagePaths, publicContent } = require('./public-site');
-
 const APP_TITLE = require('./package.json').productName;
-const IMAGE_PATH_RE = /^assets\/images\/[a-z0-9][a-z0-9-]*\.(webp|png|jpg|jpeg)$/;
+const { validImage, record:isPlainObject } = blogDesign;
 
 // macOS 和 Linux 在 ready 之前用应用名初始化系统加密存储，升级时沿用原来的存储标识。
 const profile = workspace.profile(app.getPath('appData'), app.isPackaged, process.env.MAOZI_USER_DATA);
 app.setName(process.platform === 'win32' ? APP_TITLE : profile.storageName);
 app.setPath('userData', profile.dir);
-
 let mainWindow, mobilePreviewWindow, previewServer, previewUrl, firstLaunch, closeTimer, aiRequest;
 let allowClose = false, closeRequested = false, deploying = false;
-
-const userDataDir = app.getPath('userData');
-const workspaceDir = path.join(userDataDir, 'workspace');
-const siteDir = path.join(workspaceDir, 'site');
-const contentPath = path.join(siteDir, 'content.js');
-const imagesDir = path.join(siteDir, 'assets', 'images');
-const backupsDir = path.join(workspaceDir, 'backups');
-const previousPath = path.join(backupsDir, 'content.previous.js');
-const imageArchiveDir = path.join(workspaceDir, 'image-archive');
+const userDataDir = app.getPath('userData'), workspaceDir = path.join(userDataDir, 'workspace');
+const siteDir = path.join(workspaceDir, 'site'), contentPath = path.join(siteDir, 'content.js');
+const imagesDir = path.join(siteDir, 'assets', 'images'), imageArchiveDir = path.join(workspaceDir, 'image-archive');
+const backupsDir = path.join(workspaceDir, 'backups'), backupPath = name => path.join(backupsDir, name);
+const previousName = 'content.previous.js', previousPath = backupPath(previousName);
 const configPath = path.join(userDataDir, 'config.json');
 const templateSiteDir = path.join(app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked') : __dirname, 'site');
 const logError = (label, err) => console.error(`[${label}]`, err?.stack || err);
@@ -45,49 +33,38 @@ function atomicWrite(filePath, data, mode = 0o600) {
   try {
     fs.writeFileSync(tmp, data, { flag:'wx', mode, flush:true });
     fs.renameSync(tmp, filePath);
-  } finally {
-    fs.rmSync(tmp, { force:true });
-  }
+  } finally { fs.rmSync(tmp, { force:true }); }
 }
-
 const dateStamp = () => deploy.stamp().slice(0,8);
 
 // 内容校验与读写
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
-
 const contentError = message => Object.assign(new Error(message), {isContentError:true});
-const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // 在加载时展开字段定义，读取历史版本和批量导入时复用。
 const checks = Object.fromEntries(Object.entries(blogDesign.limits).map(([type, fields]) => [type,Object.entries(fields)]));
 function checkFields(obj, type, label, required, picture) {
   if (!isPlainObject(obj)) throw contentError(`${label} 内容缺失或格式不正确。`);
   for (const [key, max] of checks[type]) {
-    const value = obj[key];
-    const field = `${label}「${key}」`;
+    const value = obj[key], field = `${label}「${key}」`;
     if (typeof value !== 'string') throw contentError(field + '必须是文本。');
     if (key === required && !value.trim()) throw contentError(field + '不能为空。');
     if (value.length > max) throw contentError(`${field}太长（最多 ${max} 个字符）。`);
   }
   if (picture && !validImage(obj[picture])) throw contentError(label + '的图片路径无效。');
 }
-
-const validImage = value => typeof value === 'string' && IMAGE_PATH_RE.test(value);
-
 function validateContent(content) {
   if (!isPlainObject(content)) throw contentError('内容文件的最外层格式不正确。');
   const { site, hero, works, frames, about, notes, contact } = content;
   checkFields(site, 'site', '站点信息', 'name');
-  if (site.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.email.trim())) {
-    throw contentError('联系邮箱格式不正确，请填写例如 name@example.com。');
-  }
+  const email = site.email.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw contentError('联系邮箱格式不正确，请填写例如 name@example.com。');
   const problem = blogDesign.problem(content.design);
   if (problem) throw contentError(problem);
   checkFields(hero, 'hero', '首页首屏', null, 'image');
   if (!hero.titleEn.trim() && !hero.titleCn.trim()) throw contentError('请至少保留一行首屏标题。');
   checkFields(about, 'about', '关于我', 'title', 'portrait');
   checkFields(contact, 'contact', '联系区');
-
   for (const [items, type, name, max, picture] of [
     [works, 'work', '作品', 48, 'cover'], [frames, 'frame', '印相墙', 60, 'image'], [notes, 'note', '手记', 100, 'image'],
   ]) {
@@ -111,7 +88,6 @@ function validateContent(content) {
   }
   return content;
 }
-
 const CONTENT_PREFIX = '/* 页屿内容文件 — 由桌面编辑器自动维护，也可以手动编辑本文件。 */\n';
 
 // 只接受 JSON 赋值，不执行用户导入的脚本。
@@ -124,21 +100,18 @@ function parseContentText(text) {
   catch { throw contentError('内容文件不是有效的 JSON，可能被手动改坏了。'); }
   return validateContent(parsed);
 }
-
-function serializeContent(content) {
-  return CONTENT_PREFIX + 'window.MAOZI_CONTENT = ' + JSON.stringify(content, null, 2) + ';\n';
-}
-
-const readContent = (file = contentPath) => parseContentText(fs.readFileSync(file, 'utf8'));
-
+const serializeContent = content => CONTENT_PREFIX + 'window.MAOZI_CONTENT = ' + JSON.stringify(content, null, 2) + ';\n';
+const readText = file => fs.readFileSync(file, 'utf8');
+const readDir = dir => fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+const readContent = (file = contentPath) => parseContentText(readText(file));
 function writeContent(content, { backup = true } = {}) {
   const text = serializeContent(validateContent(content));
   if (backup && fs.existsSync(contentPath)) {
-    const previous = fs.readFileSync(contentPath, 'utf8');
+    const previous = readText(contentPath);
     if (previous === text) return []; // 重复保存不能轮掉最后一份有变化的备份
     parseContentText(previous);
     atomicWrite(previousPath, previous);
-    const daily = path.join(backupsDir, `content-${dateStamp()}.js`);
+    const daily = backupPath(`content-${dateStamp()}.js`);
     if (!fs.existsSync(daily)) {
       atomicWrite(daily, previous);
       trimBackupPattern(/^content-\d{8}\.js$/, 14);
@@ -148,7 +121,6 @@ function writeContent(content, { backup = true } = {}) {
   try { return cleanupUnusedImages(content); }
   catch (err) { logError('cleanup-images', err); return []; }
 }
-
 function trimBackupPattern(regex, keep) {
   try {
     // 不同操作的自动备份按文件名末尾的时间戳排序。
@@ -157,14 +129,13 @@ function trimBackupPattern(regex, keep) {
     const ordered = files.map(name => ({name, stamp:Number(name.match(/-(\d{13})\.js$/)?.[1]) || 0}))
       .sort((a, b) => a.stamp - b.stamp || a.name.localeCompare(b.name));
     for (const {name} of ordered.slice(0, -keep)) {
-      try { fs.unlinkSync(path.join(backupsDir, name)); } catch { /* 保留无法删除的版本 */ }
+      try { fs.unlinkSync(backupPath(name)); } catch { /* 保留无法删除的版本 */ }
     }
   } catch (_) { /* noop */ }
 }
 
 // 限定为实际图片槽位，普通文字即使像文件名也不决定归档和发布。
 const referencedNames = content => new Set(imagePaths(content).map(rel => path.posix.basename(rel)));
-
 function cleanupUnusedImages(content) {
   // 旧图移到归档，恢复历史时仍能找回。
   if (!fs.existsSync(imagesDir)) return [];
@@ -200,7 +171,6 @@ function restoreImages(names, source = imageArchiveDir) {
 
 // 本地备份、历史版本恢复
 const BACKUP_NAME_RE = /^(content\.previous\.js|content-\d{8}\.js|manual-\d{8}-\d{6}-\d{3}\.js|content-before-(?:recover|reset|restore)-\d+\.js)$/;
-
 const projectKey = theme => blogDesign.jobs.includes(theme) ? theme : 'classic';
 const projectFile = key => path.join(workspaceDir, 'projects', key + '.js');
 // 只允许从内置身份清单获取草稿路径。
@@ -209,21 +179,17 @@ const beforeActions = {recover:'恢复上一次保存前自动保留', reset:'�
 function backupInfo(name, savedAt, {works, notes, hero, site}) {
   const info = {name, savedAt, works:works.length, notes:notes.length, title:hero.titleCn || site.name || ''};
   if (drafts.has(name)) return {...info, kind:'draft', label:'切换前保存的草稿'};
-  if (name === 'content.previous.js') return {...info, kind:'previous', label:'上一次保存前的内容'};
+  if (name === previousName) return {...info, kind:'previous', label:'上一次保存前的内容'};
   if (name.startsWith('content-') && !name.startsWith('content-before-')) {
     const date = name.slice(8,16).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
     return {...info, kind:'daily', label:'每日备份 ' + date};
   }
-  const action = beforeActions[name.split('-')[2]];
-  const time = deploy.releaseLabel(deploy.stamp(new Date(savedAt)));
+  const action = beforeActions[name.split('-')[2]], time = deploy.releaseLabel(deploy.stamp(new Date(savedAt)));
   return {...info, kind:action ? 'before' : 'manual', label:(action || '手动备份') + ' ' + time};
 }
-
 function listBackups(includeDrafts = false) {
-  const files = includeDrafts ? new Map(drafts) : new Map();
-  if (fs.existsSync(backupsDir)) {
-    for (const name of fs.readdirSync(backupsDir)) if (BACKUP_NAME_RE.test(name)) files.set(name, path.join(backupsDir, name));
-  }
+  const files = includeDrafts ? [...drafts] : [];
+  for (const name of readDir(backupsDir)) if (BACKUP_NAME_RE.test(name)) files.push([name,backupPath(name)]);
   // 先按时间排序。普通历史记录只需解析最近 30 个有效文件。
   const records = [], list = [];
   for (const [name, file] of files) {
@@ -235,21 +201,18 @@ function listBackups(includeDrafts = false) {
   for (const {name, file, stat} of records.sort((a,b) => b.stat.mtimeMs - a.stat.mtimeMs)) {
     try {
       const content = readContent(file), {design, site} = content;
-      list.push({
-        ...backupInfo(name, stat.mtimeMs, content), bytes:stat.size, siteName:site.name || '',
-        role:design?.profile ? design.theme : '',
-        entries:design?.profile?.blocks.reduce((n, block) => n + block.items.length, 0) || 0,
-      });
+      list.push({...backupInfo(name, stat.mtimeMs, content), bytes:stat.size,
+        siteName:site.name || '', role:design?.profile ? design.theme : '',
+        entries:design?.profile?.blocks.reduce((n, block) => n + block.items.length, 0) || 0});
       if (!includeDrafts && list.length === 30) break;
     } catch { /* 损坏的备份不能作为恢复选项 */ }
   }
   return list;
 }
-
 function createSnapshot() {
   const content = readContent(), now = new Date();
   const name = `manual-${deploy.stamp(now)}-${String(now.getMilliseconds()).padStart(3, '0')}.js`;
-  atomicWrite(path.join(backupsDir, name), serializeContent(content));
+  atomicWrite(backupPath(name), serializeContent(content));
   trimBackupPattern(/^manual-/, 20);
   return backupInfo(name, now.getTime(), content);
 }
@@ -257,20 +220,18 @@ function createSnapshot() {
 // 恢复时会改变活动草稿。必须先留存原文件以及下次切换可能覆盖的同身份草稿。
 // 备份无法写入时让操作失败，保持原稿不变。
 function preserveBeforeRestore(next, action, source) {
-  const nextKey = projectKey(next.design?.theme);
-  const saved = new Set();
+  const nextKey = projectKey(next.design?.theme), saved = new Set();
   function preserve(file) {
     if (file === source || !fs.existsSync(file)) return;
-    const text = fs.readFileSync(file, 'utf8');
+    const text = readText(file);
     if (saved.has(text)) return;
     saved.add(text);
     let stamp = Date.now();
-    const target = () => path.join(backupsDir, `content-before-${action}-${stamp}.js`);
+    const target = () => backupPath(`content-before-${action}-${stamp}.js`);
     while (fs.existsSync(target())) stamp++;
     atomicWrite(target(), text);
     return text;
   }
-
   const text = preserve(contentPath);
   let current;
   try { if (text) current = parseContentText(text); }
@@ -284,19 +245,16 @@ function preserveBeforeRestore(next, action, source) {
   }
   trimBackupPattern(/^content-before-/, 12);
 }
-
 function restoreBackup(name, action = 'restore') {
   const draft = drafts.get(name);
-  if (!draft && (typeof name !== 'string' || !BACKUP_NAME_RE.test(name))) {
-    throw new Error('备份文件名称无效，无法恢复。');
-  }
-  const file = draft || path.join(backupsDir, name);
+  if (!draft && (typeof name !== 'string' || !BACKUP_NAME_RE.test(name))) throw new Error('备份文件名称无效，无法恢复。');
+  const file = draft || backupPath(name);
   if (!fs.existsSync(file)) throw new Error('找不到这个备份文件，可能已被移动或删除。');
   const restored = readContent(file);
   preserveBeforeRestore(restored, action, file);
   const images = restoreImages(referencedNames(restored));
   writeContent(restored, {backup:false});
-  return {content:restored, ...images, name, message:'已恢复到所选的历史版本。'};
+  return {content:restored, ...images, name, message:action === 'recover' ? '已恢复上一次保存的内容。' : '已恢复到所选的历史版本。'};
 }
 
 // 工作区初始化
@@ -304,61 +262,49 @@ function restoreBackup(name, action = 'restore') {
 function initWorkspace(root = workspaceDir) {
   if (root === workspaceDir) workspace.recover(root);
   if (fs.lstatSync(root, {throwIfNoEntry:false})?.isSymbolicLink()) throw new Error('工作区不能使用符号链接。');
-  const src = templateSiteDir, dest = path.join(root, 'site');
-  const fresh = !fs.existsSync(root) || !fs.readdirSync(root).length;
-  const initial = path.join(src, 'content.js');
+  const src = templateSiteDir, dest = path.join(root, 'site'), initial = path.join(src, 'content.js');
+  const fresh = !readDir(root).length, photos = path.join(dest, 'assets', 'images');
   if (!fs.existsSync(initial)) throw new Error(`找不到软件自带的网站模板：${src}`);
   fs.cpSync(src, dest, {
     recursive: true,
     filter(file, target) {
-      if (file === initial || path.basename(file).startsWith('.')) return false;
-      if (fs.lstatSync(target, {throwIfNoEntry:false})?.isSymbolicLink()) {
-        throw new Error('工作区不能使用符号链接：' + target);
-      }
-      return path.dirname(target) !== path.join(dest,'assets','images') || path.basename(file).startsWith('placeholder-') || !fs.existsSync(target);
+      const name = path.basename(file);
+      if (file === initial || name.startsWith('.')) return false;
+      if (fs.lstatSync(target, {throwIfNoEntry:false})?.isSymbolicLink()) throw new Error('工作区不能使用符号链接：' + target);
+      return path.dirname(target) !== photos || name.startsWith('placeholder-') || !fs.existsSync(target);
     },
   });
-  const fonts = path.join(dest, 'fonts');
-  for (const name of fs.readdirSync(fonts)) {
-    if (name.endsWith('.woff2') && !fs.existsSync(path.join(src, 'fonts', name))) fs.unlinkSync(path.join(fonts, name));
-  }
+  const fonts = path.join(dest, 'fonts'), available = new Set(readDir(path.join(src, 'fonts')));
+  for (const name of fs.readdirSync(fonts)) if (name.endsWith('.woff2') && !available.has(name)) fs.unlinkSync(path.join(fonts, name));
   if (fresh) atomicWrite(path.join(dest,'content.js'), fs.readFileSync(initial));
   return fresh;
 }
 
 /* 服务器配置与凭据 */
 const secretNames = ['password', 'passphrase'];
-let sessionSecrets = {};
-
+let sessionSecrets = {}, encryptionAvailable = null;
+const writeSettings = (file, data) => atomicWrite(file, JSON.stringify(data, null, 2) + '\n');
 function readSettings(file) {
   try {
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const data = JSON.parse(readText(file));
     if (isPlainObject(data)) return data;
-  } catch (err) {
-    if (err.code === 'ENOENT') return {};
-  }
+  } catch (err) { if (err.code === 'ENOENT') return {}; }
   throw new Error('无法读取 ' + path.basename(file) + '，请先备份并检查该文件，原配置未被覆盖。');
 }
 
 // 打开编辑器不访问系统钥匙串，只有真正要保存、取用登录凭据时才异步查询。
-let encryptionAvailable = null;
 async function secretState() {
   encryptionAvailable = await encryptionReady(safeStorage);
   return encryptionAvailable;
 }
-
 function publicConfig(stored = readSettings(configPath)) {
   const str = key => typeof stored[key] === 'string' ? stored[key] : '';
-  return {
-    host:str('host'), port:stored.port ?? 22, username:str('username'),
+  return {host:str('host'), port:stored.port ?? 22, username:str('username'),
     authMethod:stored.authMethod === 'key' ? 'key' : 'password',
-    privateKeyPath:str('privateKeyPath'), remoteDir:str('remoteDir') || '/var/www/yeyu-blog', siteUrl:str('siteUrl'),
-  };
+    privateKeyPath:str('privateKeyPath'), remoteDir:str('remoteDir') || '/var/www/yeyu-blog', siteUrl:str('siteUrl')};
 }
-
 function configPublicSummary(stored = readSettings(configPath)) {
-  return {
-    ...publicConfig(stored),
+  return {...publicConfig(stored),
     hasPassword: Boolean(stored.passwordStored || sessionSecrets.password),
     hasPassphrase: Boolean(stored.passphraseStored || sessionSecrets.passphrase),
     security: {
@@ -375,16 +321,14 @@ function sameAccount(a, b, key) {
   return a.host === b.host && Number(a.port) === Number(b.port) && a.username === b.username &&
     (key !== 'passphrase' || a.privateKeyPath === b.privateKeyPath);
 }
-
 async function saveConfig(input = {}) {
   const stored = readSettings(configPath), previous = publicConfig(stored);
   const next = {...previous}, pending = {};
   for (const [key, max] of Object.entries({host:260, username:64, privateKeyPath:500, remoteDir:300, siteUrl:300})) {
     const value = input[key];
     if (value === undefined) continue;
-    if (typeof value !== 'string' || value.length > max || /[\u0000-\u001f\u007f]/.test(value)) {
+    if (typeof value !== 'string' || value.length > max || /[\u0000-\u001f\u007f]/.test(value))
       throw new Error('服务器设置格式或长度无效，请检查 ' + key);
-    }
     next[key] = value.trim();
   }
   if (input.authMethod !== undefined) next.authMethod = input.authMethod === 'key' ? 'key' : 'password';
@@ -392,7 +336,6 @@ async function saveConfig(input = {}) {
   if (!Number.isInteger(next.port) || next.port < 1 || next.port > 65535) throw new Error('端口号应为 1–65535 的整数。');
   if (/\s/.test(next.host + next.username)) throw new Error('服务器地址和用户名不能包含空格。');
   if (next.siteUrl && !blogDesign.validLink(next.siteUrl)) throw new Error('网站地址应以 http:// 或 https:// 开头。');
-
   for (const key of secretNames) {
     if (key === 'password' ? input.clearPassword : input.clearPassphrase) continue;
     const field = key + 'Stored';
@@ -409,14 +352,12 @@ async function saveConfig(input = {}) {
     if (await secretState()) next[field] = {scheme:'safeStorage', data:(await safeStorage.encryptStringAsync(secret)).toString('base64')};
     else pending[key] = secret;
   }
-  atomicWrite(configPath, JSON.stringify(next, null, 2) + '\n');
+  writeSettings(configPath, next);
   sessionSecrets = pending;
   return configPublicSummary(next);
 }
-
 async function verifyHost({host, port, fingerprint}) {
-  const file = path.join(userDataDir, 'ssh-hosts.json');
-  const id = `[${host.toLowerCase()}]:${port}`;
+  const file = path.join(userDataDir, 'ssh-hosts.json'), id = `[${host.toLowerCase()}]:${port}`;
   const known = readSettings(file)[id];
   if (known === fingerprint) return true;
   const approved = await confirm('核对 SSH 服务器身份', known ? '服务器指纹已改变，请先联系管理员。' : '首次连接，请先核对服务器指纹。',
@@ -427,15 +368,13 @@ async function verifyHost({host, port, fingerprint}) {
   const latest = readSettings(file);
   if (latest[id] !== known && latest[id] !== fingerprint) return false;
   latest[id] = fingerprint;
-  atomicWrite(file, JSON.stringify(latest, null, 2) + '\n');
+  writeSettings(file, latest);
   return true;
 }
-
 async function configWithSecretsForUse(input) {
   const stored = readSettings(configPath), previous = publicConfig(stored);
   const cfg = input ? publicConfig(input) : previous;
-  const key = cfg.authMethod === 'key' ? 'passphrase' : 'password';
-  const old = stored[key + 'Stored'];
+  const key = cfg.authMethod === 'key' ? 'passphrase' : 'password', old = stored[key + 'Stored'];
   let secret = typeof input?.[key] === 'string' ? input[key] : '';
   if (!secret && sameAccount(cfg, previous, key)) {
     secret = sessionSecrets[key];
@@ -453,24 +392,20 @@ async function configWithSecretsForUse(input) {
 
 // IPC 已复制二进制数据。主进程只建立 Buffer 视图，避免对整张照片再次复制。
 function imageBuffer(input, heic = false) {
-  const source = input instanceof ArrayBuffer ? new Uint8Array(input) : input;
-  const label = heic ? ' HEIC 照片' : '图片';
+  const source = input instanceof ArrayBuffer ? new Uint8Array(input) : input, label = heic ? ' HEIC 照片' : '图片';
   if (!ArrayBuffer.isView(source)) throw new Error('没有收到' + label + '数据。');
   if (source.byteLength < (heic ? 16 : 32)) throw new Error(label.trim() + '数据为空或损坏。');
   if (source.byteLength > (heic ? 80 : 30) * 1024 ** 2)
     throw new Error(heic ? '照片文件超过 80 MB，请先压缩或导出为 JPG 后再选择。' : '处理后的图片过大（超过 30 MB），请换一张照片。');
   return Buffer.from(source.buffer, source.byteOffset, source.byteLength);
 }
-
 function saveImage(payload) {
   const baseName = payload?.baseName;
   if (typeof baseName !== 'string' || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(baseName)) throw new Error('图片文件名标识无效。');
   const buf = imageBuffer(payload.buffer);
-  if (buf.slice(0, 4).toString('ascii') !== 'RIFF' || buf.slice(8, 12).toString('ascii') !== 'WEBP') {
+  if (buf.toString('ascii',0,4) !== 'RIFF' || buf.toString('ascii',8,12) !== 'WEBP')
     throw new Error('图片格式不是 WebP，无法保存。');
-  }
-  const rand = crypto.randomBytes(2).toString('hex');
-  const name = `${baseName}-${Date.now().toString(36)}${rand}.webp`;
+  const rand = crypto.randomBytes(2).toString('hex'), name = `${baseName}-${Date.now().toString(36)}${rand}.webp`;
   atomicWrite(path.join(imagesDir, name), buf);
   return { path: `assets/images/${name}`, name, bytes: buf.length };
 }
@@ -490,24 +425,17 @@ async function convertHeic(payload) {
   }
   if (!out || out.length < 1000 || out[0] !== 0xff || out[1] !== 0xd8)
     throw new Error('HEIC 照片转换失败，请尝试导出为 JPG 后再选择。');
-  return {
-    buffer: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength),
-    bytes: out.length,
-  };
+  return {buffer:out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength), bytes:out.length};
 }
-
 function imageFile(relPath) {
   if (!validImage(relPath)) throw new Error('图片路径无效。');
   const file = path.join(siteDir, relPath);
-  if (!fs.lstatSync(file).isFile() || fs.realpathSync(file) !== path.join(fs.realpathSync(imagesDir), path.basename(file))) {
+  if (!fs.lstatSync(file).isFile() || fs.realpathSync(file) !== path.join(fs.realpathSync(imagesDir), path.basename(file)))
     throw new Error('请选择工作区内的普通图片文件。');
-  }
   return file;
 }
-
 async function readImage(relPath) {
-  const data = await fs.promises.readFile(imageFile(relPath));
-  const type = mime[path.extname(relPath)];
+  const data = await fs.promises.readFile(imageFile(relPath)), type = mime[path.extname(relPath)];
   return { dataUrl: `data:${type};base64,${data.toString('base64')}`, bytes: data.length };
 }
 
@@ -515,11 +443,11 @@ async function readImage(relPath) {
 // 编辑画布需要读草稿，浏览器和手机只允许访问当前公开快照。
 const randomPath = () => '/' + crypto.randomBytes(24).toString('hex') + '/';
 let previewPath = randomPath(), editorPath = randomPath(), visitor;
+const mobileOpen = () => !!mobilePreviewWindow && !mobilePreviewWindow.isDestroyed();
+function closeMobile() { if (mobileOpen()) mobilePreviewWindow.destroy(); }
 function resetPreview() {
-  previewPath = randomPath();
-  editorPath = randomPath();
-  visitor = null;
-  if (mobilePreviewWindow && !mobilePreviewWindow.isDestroyed()) mobilePreviewWindow.destroy();
+  previewPath = randomPath(); editorPath = randomPath();
+  visitor = null; closeMobile();
 }
 function visitorSite() {
   const {ino, mtimeNs, size} = fs.statSync(contentPath, {bigint:true});
@@ -534,31 +462,24 @@ const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.woff2':'font/woff2',
 };
-
 function previewRequest(req, res) {
   const end = code => { res.writeHead(code); res.end(); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
   const editing = req.url.startsWith(editorPath);
   if (req.headers.host !== '127.0.0.1:' + req.socket.localPort || !(editing || req.url.startsWith(previewPath))) return end(404);
-  const rel = req.url.slice(previewPath.length).split('?')[0] || 'index.html';
-  const ext = path.extname(rel);
+  const rel = req.url.slice(previewPath.length).split('?')[0] || 'index.html', ext = path.extname(rel);
   if (!mime[ext] || !/^(?:(?:assets\/images|art|fonts)\/)?[\w-]+\.[a-z0-9]+$/.test(rel)) return end(404);
   try {
-    const site = templateSiteDir;
     let body;
     if (editing && rel === '__designer.html') {
-      body = fs.readFileSync(path.join(site, 'index.html'), 'utf8')
+      body = readText(path.join(templateSiteDir, 'index.html'))
         .replace('<script src="content.js">', '<script src="__designer.js"></script><script src="content.js">');
-    } else if (editing && rel === '__designer.js') {
-      body = fs.readFileSync(path.join(__dirname, 'renderer', 'preview.js'));
-    } else if (rel === 'content.js') {
-      body = editing ? serializeContent(readContent()) : visitorSite().script;
-    } else if (validImage(rel)) {
+    } else if (editing && rel === '__designer.js') body = fs.readFileSync(path.join(__dirname, 'renderer', 'preview.js'));
+    else if (rel === 'content.js') body = editing ? serializeContent(readContent()) : visitorSite().script;
+    else if (validImage(rel)) {
       if (!editing && !visitorSite().images.has(rel) && !/^assets\/images\/placeholder-(cover|gallery)\.webp$/.test(rel)) return end(404);
       body = fs.readFileSync(imageFile(rel));
-    } else {
-      body = fs.readFileSync(path.join(site, rel));
-    }
+    } else body = fs.readFileSync(path.join(templateSiteDir, rel));
     res.writeHead(200, {
       'Content-Type':mime[ext], 'Content-Length':Buffer.byteLength(body), 'Cache-Control':'no-store',
       'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', 'Cross-Origin-Resource-Policy':'same-origin',
@@ -567,11 +488,9 @@ function previewRequest(req, res) {
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch (err) {
     if (err.code === 'ENOENT' || err.code === 'ENOTDIR') return end(404);
-    logError('preview', err);
-    end(500);
+    logError('preview', err); end(500);
   }
 }
-
 async function startPreviewServer(editing = false) {
   previewUrl ??= new Promise((resolve, reject) => {
     previewServer = http.createServer(previewRequest);
@@ -583,12 +502,10 @@ async function startPreviewServer(editing = false) {
   });
   return await previewUrl + (editing ? editorPath : previewPath);
 }
-
 function focusWindow(win) {
   if (!win || win.isDestroyed()) return;
   if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
+  win.show(); win.focus();
 }
 
 // 两种窗口共用隔离策略，只有编辑器主窗口加载 IPC 桥。
@@ -602,10 +519,8 @@ function newWindow(options, allows, preload) {
   win.webContents.on('will-navigate', (event, target) => { if (!allows(target)) event.preventDefault(); });
   return win;
 }
-
 async function openMobilePreview() {
-  const base = await startPreviewServer(), url = `${base}?preview=mobile-${Date.now()}`;
-  const reused = !!mobilePreviewWindow && !mobilePreviewWindow.isDestroyed();
+  const base = await startPreviewServer(), url = `${base}?preview=mobile-${Date.now()}`, reused = mobileOpen();
   if (!reused) {
     mobilePreviewWindow = newWindow({
       width:390, height:844, useContentSize:true, minWidth:320, minHeight:480, parent:mainWindow,
@@ -618,7 +533,6 @@ async function openMobilePreview() {
   if (reused) focusWindow(mobilePreviewWindow);
   return {url, reused};
 }
-
 async function exportTarget(title, label, extension, filters) {
   const defaultPath = path.join(app.getPath('documents'), `${APP_TITLE}-${label}-${dateStamp()}.${extension}`);
   const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {title, defaultPath, buttonLabel:'导出', filters});
@@ -628,7 +542,6 @@ async function exportTarget(title, label, extension, filters) {
   if (extension === 'yeyu' && fs.existsSync(target)) throw new Error('同名工程已存在，请另选文件名或明确选择要替换的 .yeyu 文件。');
   return target;
 }
-
 const withSnapshot = use => withPublicSite(siteDir, readContent(), serializeContent, use);
 async function exportZip() {
   const filePath = await exportTarget('导出网站 ZIP', '网站', 'zip', [{name:'ZIP 压缩包', extensions:['zip']}]);
@@ -652,15 +565,12 @@ async function exportZip() {
 
 // 窗口与 IPC
 async function confirm(title, message, detail, buttons) {
-  const {response} = await dialog.showMessageBox(mainWindow, {
-    type:'warning', title, message, detail, buttons, defaultId:0, cancelId:0, noLink:true,
-  });
+  const {response} = await dialog.showMessageBox(mainWindow,
+    {type:'warning', title, message, detail, buttons, defaultId:0, cancelId:0, noLink:true});
   return response === 1;
 }
-
 async function finishClose(reason, duringDeploy = false) {
-  clearTimeout(closeTimer);
-  closeTimer = null;
+  clearTimeout(closeTimer); closeTimer = null;
   if (!mainWindow) return;
   if (reason) {
     const question = duringDeploy
@@ -671,7 +581,6 @@ async function finishClose(reason, duringDeploy = false) {
   allowClose = true;
   mainWindow?.close();
 }
-
 function createWindow() {
   const icon = path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
   const {width, height} = screen.getPrimaryDisplay().workAreaSize;
@@ -680,7 +589,7 @@ function createWindow() {
     minWidth:1040, minHeight:700, title:`${APP_TITLE} · 博客工作室`, backgroundColor:'#f4f2ee',
     show:false, icon:fs.existsSync(icon) ? icon : undefined,
   }, target => target === editorUrl, path.join(__dirname, 'preload.js'));
-  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  mainWindow.loadFile(editorFile);
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   // 等待最后一次输入保存完成，超时或保存失败时由用户决定是否放弃。
   mainWindow.on('close', event => {
@@ -693,19 +602,15 @@ function createWindow() {
     closeTimer = setTimeout(() => finishClose('保存时间较长，尚未确认最新内容是否写入。'), 10000);
   });
   mainWindow.on('closed', () => {
-    aiRequest?.abort();
-    if (mobilePreviewWindow && !mobilePreviewWindow.isDestroyed()) mobilePreviewWindow.destroy();
+    aiRequest?.abort(); closeMobile();
     mobilePreviewWindow = mainWindow = null;
   });
 }
-
 function buildMenu() {
   const isMac = process.platform === 'darwin';
-  const menu = (label, ...groups) => ({
-    label, submenu:groups.flatMap((group, i) => [
-      ...(i ? [{type:'separator'}] : []), ...Object.entries(group).map(([role,label]) => ({role,label})),
-    ]),
-  });
+  const menu = (label, ...groups) => ({label, submenu:groups.flatMap((group,i) => [
+    ...(i ? [{type:'separator'}] : []), ...Object.entries(group).map(([role,label]) => ({role,label})),
+  ])});
   const windows = [{minimize:'最小化', zoom:'缩放'}];
   if (isMac) windows.push({front:'前置全部窗口'});
   if (!app.isPackaged) windows.push({reload:'重新载入', toggleDevTools:'开发者工具'});
@@ -717,13 +622,9 @@ function buildMenu() {
     {hide:'隐藏', hideOthers:'隐藏其他', unhide:'全部显示'}, {quit:'退出 ' + APP_TITLE}));
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
-
-const editorUrl = pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href;
-function fromEditor(event) {
-  return event.sender === mainWindow?.webContents && event.senderFrame === event.sender.mainFrame &&
-    event.senderFrame?.url === editorUrl;
-}
-
+const editorFile = path.join(__dirname, 'renderer', 'index.html'), editorUrl = pathToFileURL(editorFile).href;
+const fromEditor = event => event.sender === mainWindow?.webContents &&
+  event.senderFrame === event.sender.mainFrame && event.senderFrame?.url === editorUrl;
 function registerIpc() {
   let transferring = false;
   const handle = (channel, fn) => ipcMain.handle(channel, async (event, ...args) => {
@@ -751,7 +652,6 @@ function registerIpc() {
     await shell.openExternal(url);
     return { url, opened: true };
   });
-
   const designer = async () => ({url:await startPreviewServer(true) + '__designer.html'});
   handle('app:designer', designer);
   handle('app:preview-mobile', openMobilePreview);
@@ -777,11 +677,8 @@ function registerIpc() {
     } catch (err) {
       if (controller.signal.aborted) return {ok:false,error:'已取消推荐。'};
       throw err;
-    } finally {
-      if (aiRequest === controller) aiRequest = null;
-    }
+    } finally { if (aiRequest === controller) aiRequest = null; }
   });
-
   handle('app:check-site', async () => {
     const {data, images} = visitorSite();
     const missing = [...images].filter(rel => { try { imageFile(rel); return false; } catch { return true; } });
@@ -789,7 +686,6 @@ function registerIpc() {
       Object.keys(data.design?.offsets[blogDesign.layoutKey(data.design, w === 390)] || {}).length);
     return widths.length ? {missing, widths, data, ...await designer()} : {missing};
   });
-
   const api = {backupName:BACKUP_NAME_RE, parseContentText, validateContent, serializeContent, projectKey, initWorkspace, atomicWrite};
   for (const action of ['export','import']) handle('project:' + action, async () => {
     if (deploying) throw new Error('请等待网站发布完成后再迁移工程。');
@@ -821,13 +717,11 @@ function registerIpc() {
     if (errMsg) throw new Error('无法打开数据文件夹：' + errMsg);
     return { path: workspaceDir };
   });
-
   handle('app:open-external', async (url) => {
     if (typeof url !== 'string' || !/^https?:\/\/[^\s]+$/i.test(url)) throw new Error('网址格式无效。');
     await shell.openExternal(url);
     return { url };
   });
-
   handle('dialog:choose-key', async () => {
     const home = app.getPath('home'), sshDir = path.join(home, '.ssh');
     const {canceled,filePaths} = await dialog.showOpenDialog(mainWindow, {
@@ -857,11 +751,9 @@ function registerIpc() {
   // 每个职业保留独立草稿，四款图文外观共用同一篇博客。草稿不会进入网站目录。
   handle('content:project', (theme, initial) => {
     if (!blogDesign.jobs.includes(theme) && !(typeof theme === 'string' && Object.hasOwn(blogDesign.themes,theme))) throw new Error('未识别的模板。');
-    const current = readContent();
-    const from = projectKey(current.design?.theme), to = projectKey(theme);
+    const current = readContent(), from = projectKey(current.design?.theme), to = projectKey(theme);
     if (from === to) throw new Error('已在当前项目中。');
-    const target = projectFile(to);
-    const next = fs.existsSync(target) ? readContent(target) : validateContent(initial);
+    const target = projectFile(to), next = fs.existsSync(target) ? readContent(target) : validateContent(initial);
     if (projectKey(next.design?.theme) !== to) throw new Error('草稿与所选模板不匹配。');
     next.design = blogDesign.create(next.design);
     if (next.design.theme !== theme) {
@@ -878,15 +770,14 @@ function registerIpc() {
   handle('content:save', content => ({cleaned:writeContent(content), savedAt:Date.now()}));
   handle('content:list-backups', includeDrafts => ({
     backups:listBackups(includeDrafts === true), archiveDir:imageArchiveDir,
-    archiveCount:fs.existsSync(imageArchiveDir) ? fs.readdirSync(imageArchiveDir).length : 0,
+    archiveCount:readDir(imageArchiveDir).length,
   }));
   handle('content:snapshot', () => ({backup:createSnapshot()}));
   handle('content:restore-backup', name => restoreBackup(name));
   handle('content:recover', (kind) => {
     if (kind !== 'previous') throw new Error('不支持的恢复方式。');
-    return { ...restoreBackup('content.previous.js', 'recover'), message: '已恢复上一次保存的内容。' };
+    return restoreBackup(previousName, 'recover');
   });
-
   handle('content:reset', () => {
     const template = readContent(path.join(templateSiteDir, 'content.js'));
     preserveBeforeRestore(template, 'reset');
@@ -899,6 +790,7 @@ function registerIpc() {
   handle('image:read', readImage);
   handle('image:save', saveImage);
   handle('image:convert-heic', convertHeic);
+
   handle('config:load', () => ({config:configPublicSummary()}));
   handle('config:save', async cfg => {
     const config = await saveConfig(cfg);
@@ -929,9 +821,7 @@ else {
   app.on('second-instance', () => focusWindow(mainWindow));
   app.whenReady().then(() => {
     app.setName(APP_TITLE);
-    try {
-      firstLaunch = initWorkspace();
-    } catch (err) {
+    try { firstLaunch = initWorkspace(); } catch (err) {
       logError('init-workspace', err);
       dialog.showErrorBox('无法初始化数据文件夹', `${(err && err.message) || err}\n\n请确认磁盘有写入权限后重新打开软件。`);
       return app.quit();
@@ -939,16 +829,9 @@ else {
     buildMenu();
     registerIpc();
     createWindow();
-
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
-    });
+    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
-
-  ipcMain.on('app:close-ready', (event, reason) => {
-    if (fromEditor(event) && closeTimer) finishClose(reason);
-  });
-
+  ipcMain.on('app:close-ready', (event, reason) => { if (fromEditor(event) && closeTimer) finishClose(reason); });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => previewServer?.close());
 }

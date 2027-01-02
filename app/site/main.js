@@ -6,6 +6,7 @@
   const reduceMotion = editing || matchMedia('(prefers-reduced-motion: reduce)').matches || window.MAOZI_CONTENT?.design?.motion === false;
   const root = document.documentElement;
   const $ = selector => document.querySelector(selector);
+  const setText = (selector, value) => { $(selector).textContent = value; };
   const $$ = selector => Array.from(document.querySelectorAll(selector));
   const classic = ['top', ...BlogProfiles.ids].map(id => $('#' + id));
   const fields = $$('[data-edit]'); // 仅首屏加载时已有的正文节点。动态列表由各自的渲染函数维护。
@@ -38,12 +39,10 @@
   function fillFields(data) {
     for (const el of fields) {
       if (!el.isConnected) continue;
-      const key = el.dataset.edit, [section, name] = key.split('.');
-      const value = name ? data[section][name] : copy[key];
+      const key = el.dataset.edit, [section, name] = key.split('.'), value = name ? data[section][name] : copy[key];
       let html;
       if (el.matches('h2')) {
-        const parts = lines(value).map(esc);
-        const split = key === 'about.title' ? parts.length - 1 : 1;
+        const parts = lines(value).map(esc), split = key === 'about.title' ? parts.length - 1 : 1;
         if (split > 0 && parts.length > 1) parts.splice(split, Infinity, `<em>${parts.slice(split).join('<br>')}</em>`);
         html = parts.join('<br>');
       } else if (el.matches('.eyebrow')) {
@@ -92,8 +91,7 @@
 
   function renderClassicCover(visible) {
     setImage($('#hero-image'), hero.image || cover);
-    const words = lines(hero.titleEn, /\s+/);
-    const markup = words.map((word, i) => {
+    const words = lines(hero.titleEn, /\s+/), markup = words.map((word, i) => {
       if (word === '&' || word === '＆') return '<span class="hero-amp">&amp;</span>';
       const gold = i === words.length - 1 ? ' hero-word--gold' : '';
       return `<span class="word-mask"><em class="hero-word${gold}">${esc(word)}</em></span>`;
@@ -123,7 +121,7 @@
     $('.sheet-hint').hidden ||= !frames.length;
     const years = [...new Set(works.map(w => String(w.year || '').trim()).filter(Boolean))].sort();
     const range = years.length ? ' · ' + years[0] + (years.length > 1 ? '—' + years.at(-1) : '') : '';
-    $('#works-range').textContent = works.length ? pad(works.length) + ' ' + copy.storiesUnit + range : '';
+    setText('#works-range', works.length ? pad(works.length) + ' ' + copy.storiesUnit + range : '');
     cards('#works-list', works, 'storiesEmpty', (w,i) => {
       const title = esc(w.title || '未命名作品'), number = pad(i+1);
       const meta = [w.location,w.year,w.frames].map(v => String(v || '').trim()).filter(Boolean).join(' / ');
@@ -195,8 +193,7 @@
     $('.about-lower').hidden = !history && !clients && !services;
   }
 
-  const form = $('#contact-form');
-  const requiredLabels = {name:'姓名', email:'邮箱', message:'留言'};
+  const form = $('#contact-form'), requiredLabels = {name:'姓名', email:'邮箱', message:'留言'};
   const formKey = id => 'form' + id[0].toUpperCase() + id.slice(1);
   const formLabel = id => copy[formKey(id)].trim() || requiredLabels[id] || '';
   function renderContact() {
@@ -245,38 +242,43 @@
     write('#footer-motto', 'site.tagline', motto.join(''), motto.map(esc).join('<br>'));
     write('#footer-brand-link', 'site.name', siteName, `${esc(siteName)} <em id="footer-brand-en" data-edit="site.brandEn">${esc(brandEn)}</em>`);
     write('#footer-wordmark', 'site.brandEn', brandEn.split(/\s+/)[0].toUpperCase());
-    $('#footer-year').textContent = new Date().getFullYear();
+    setText('#footer-year', new Date().getFullYear());
     write('.footer-clocks', 'clockLabel', copy.clockLabel, inline(copy.clockLabel) + ' <span id="site-time">--:--</span>');
     updateClocks();
   }
 
   // 自由添加的图文跟随所在栏目。位置使用栏目内的相对原点，换栏目顺序后仍能找到。
-  let extraNodes = [];
+  let extraNodes = new Map();
   function renderExtras() {
-    const items = design.extras[BlogDesign.layoutName(design)];
-    if (!items) return;
+    const items = design.extras[BlogDesign.layoutName(design)] || {};
+    const old = extraNodes;
+    extraNodes = new Map();
     for (const [key, {section,text,image}] of Object.entries(items)) {
       const host = $('#' + section);
       if (!host || host.hidden || (!editing && !image && !text.trim())) continue;
-      const el = document.createElement(image ? 'img' : 'div');
-      el.className = 'yeyu-extra';
-      el.dataset.place = key;
-      if (image) { el.src = image; el.alt = text; el.dataset.placeLabel = text || '自由图片'; }
+      // 输入其它正文时复用原有图片，避免载入同一张大图。图文类型改变时创建新节点。
+      const tag = image ? 'IMG' : 'DIV', previous = old.get(key);
+      const reuse = previous?.tagName === tag && (!image || previous.getAttribute('src') === image);
+      const el = reuse ? previous : document.createElement(tag);
+      if (!reuse) {
+        el.className = 'yeyu-extra';
+        el.dataset.place = key;
+        if (image) el.src = image;
+      } else delete el.dataset.picked;
+      if (image) { el.alt = text; el.dataset.placeLabel = text || '自由图片'; }
       else el.textContent = text.trim() ? text : '输入文字';
       host.appendChild(el);
-      extraNodes.push(el);
+      extraNodes.set(key, el);
     }
   }
   function render(data) {
-    for (const el of extraNodes) el.remove();
-    extraNodes.length = 0;
+    for (const el of extraNodes.values()) el.remove();
     ({site, hero, works, frames, notes, about} = data);
     design = create(problem(data.design) ? undefined : data.design);
     copy = design.copy;
     siteName = site.name.trim() || '个人博客';
     [brandEn, email, wechat, city] = [site.brandEn, site.email, site.wechat, site.city].map(s => s.trim());
-    const {theme, look, profile, accent, order, hidden} = design;
-    const edition = Object.hasOwn(editions, look);
+    const {theme, look, profile, accent, order, hidden} = design, edition = Object.hasOwn(editions, look);
     Object.assign(root.dataset, {theme:look === 'auto' ? theme : look, role:profile ? theme : '', font:design.font});
     root.classList.toggle('edition', edition);
     root.classList.toggle('gallery-theme', BlogDesign.gallery(look));
@@ -306,21 +308,14 @@
     else renderClassicCover(visible);
     const units = Array.from(hero.titleEn).reduce((sum,c) => sum + (/[\u2E80-\u9FFF\uFF00-\uFFEF]/u.test(c) ? 2 : 1), 0);
     $(profile || edition ? '#hero-title' : '#hero-title-main').style.setProperty('--title-units', Math.max(1,units));
-    if (!profile) {
-      renderPortfolio();
-      renderAbout();
-    }
-    renderNotes();
-    renderContact();
-    renderFooter();
-    renderExtras();
+    if (!profile) { renderPortfolio(); renderAbout(); }
+    renderNotes(); renderContact(); renderFooter(); renderExtras();
     BlogPlacement.bind(data, design, editing);
   }
   function initialPage() {
     const saved = window.MAOZI_CONTENT;
     if (location.protocol !== 'file:' || !window.BlogRoles) return saved;
-    const query = new URLSearchParams(location.search);
-    const sample = query.get('sample'), look = query.get('look');
+    const query = new URLSearchParams(location.search), sample = query.get('sample'), look = query.get('look');
     if (jobs.includes(sample)) {
       const data = BlogProfiles.create(sample);
       if (Object.hasOwn(looks, look)) data.design.look = look;
@@ -346,8 +341,7 @@
     if (parallax) parallax.style.transform = `translate3d(0, ${Math.min(innerHeight*.16,y*.26).toFixed(2)}px, 0)`;
   }
   window.addEventListener('scroll', () => {
-    if (!pending) requestAnimationFrame(onScroll);
-    pending = true;
+    if (!pending) { pending = true; requestAnimationFrame(onScroll); }
   }, {passive:true});
   window.addEventListener('resize', onScroll);
   onScroll();
@@ -358,17 +352,16 @@
     }, options);
     for (const el of elements) observer.observe(el);
   }
-  const reveal = $$('.reveal');
-  if ('IntersectionObserver' in window) {
+  const reveal = $$('.reveal'), canObserve = 'IntersectionObserver' in window;
+  if (canObserve) {
     const links = $$('.primary-nav a');
     observe(new Set([...links.map(a => $(a.hash)), $('#contact')]), {rootMargin:'-38% 0px -55% 0px'}, section => {
       for (const a of links) a.classList.toggle('is-current', a.hash === '#' + section.id);
     });
   }
-  if (!reduceMotion && 'IntersectionObserver' in window) {
+  if (!reduceMotion && canObserve) {
     observe(reveal, {threshold:.04, rootMargin:'0px 0px -3% 0px'}, (el,observer) => {
-      el.classList.add('is-in');
-      observer.unobserve(el);
+      el.classList.add('is-in'); observer.unobserve(el);
     });
   } else for (const el of reveal) el.classList.add('is-in');
 
@@ -392,10 +385,7 @@
     toggle.setAttribute('aria-expanded', String(menu.open));
     hideCursor();
   }
-  function openDialog(dialog) {
-    if (!dialog.open) dialog.showModal();
-    syncDialogs();
-  }
+  function openDialog(dialog) { if (!dialog.open) dialog.showModal(); syncDialogs(); }
   for (const dialog of $$('dialog')) dialog.addEventListener('close', syncDialogs);
   toggle.addEventListener('click', () => openDialog(menu));
 
@@ -453,10 +443,10 @@
     currentFrame = (index + frames.length) % frames.length;
     const item = frames[currentFrame], number = pad(currentFrame + 1);
     setImage($('#lightbox-img'), item.image || gallery, item.caption || '印相 ' + number);
-    $('#lightbox-caption').textContent = item.caption || '';
-    $('#lightbox-loc').textContent = item.location || '';
-    $('#lightbox-meta').textContent = item.meta || '';
-    $('#lightbox-count').textContent = number + ' / ' + pad(frames.length);
+    setText('#lightbox-caption', item.caption || '');
+    setText('#lightbox-loc', item.location || '');
+    setText('#lightbox-meta', item.meta || '');
+    setText('#lightbox-count', number + ' / ' + pad(frames.length));
     openDialog(lightbox);
   }
   lightbox.addEventListener('keydown', event => {

@@ -90,8 +90,19 @@ async function run() {
     assert.match(issues['extra.photo'],/挡住/);
     assert.match(issues['extra.below'],/边缘裁切/);
     assert.match(issues['extra.left'],/超出页面/);
-    assert.deepEqual(errors,[]);
     console.log('✓ 新增文字与图片没有位移也检查重叠，可区分栏目裁切和超出页面，不误报模板原有叠放');
+    const photo = page.locator('img.yeyu-extra'), original = await photo.elementHandle();
+    await inspect({'extra.photo':{section:'about',text:'改过的说明',image:'assets/images/hero.webp'}}, {});
+    assert.ok(await photo.evaluate((node,old) => node === old && node.closest('#about') && node.alt === '改过的说明', original));
+    await inspect({'extra.photo':{section:'about',text:'另一张',image:'assets/images/about.webp'}}, {});
+    assert.equal(await photo.getAttribute('src'),'assets/images/about.webp');
+    await inspect({'extra.photo':{section:'about',text:'同一编号改成文字'}}, {});
+    assert.equal(await photo.count(),0);
+    assert.equal(await page.locator('.yeyu-extra').textContent(),'同一编号改成文字');
+    await inspect({}, {});
+    assert.equal(await page.locator('.yeyu-extra').count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('✓ 保留未换图的节点，更新说明和所在栏目，换图、改成文字及删除不留旧内容');
   } finally { await browser.close(); }
 }
 run().catch(e => { console.error(e); process.exitCode=1; });

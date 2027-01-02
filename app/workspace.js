@@ -29,9 +29,7 @@ function profile(appData, packaged, override) {
   return {dir:current, storageName:name};
 }
 
-function check(condition, message = invalid) {
-  if (!condition) throw new Error(message);
-}
+function check(condition, message = invalid) { if (!condition) throw new Error(message); }
 
 function readJSON(data) {
   try { return JSON.parse(decode(data)); }
@@ -47,25 +45,22 @@ function kind(name, {backupName}) {
   return 'images';
 }
 
-function checkImage(name, data) {
-  const text = (i,j) => data.toString('latin1', i, j);
-  const type = name.split('.').pop();
-  const valid = {
-    webp: text(0,4) === 'RIFF' && text(8,12) === 'WEBP' && data.readUInt32LE(4) + 8 === data.length && /^VP8[ XL]$/.test(text(12,16)),
-    png: data.subarray(0,8).toString('hex') === '89504e470d0a1a0a' && text(12,16) === 'IHDR' && text(data.length-8,data.length-4) === 'IEND',
-    jpg: data[0] === 255 && data[1] === 216 && data[2] === 255 && data.at(-2) === 255 && data.at(-1) === 217,
-    gif: /^GIF8[79]a$/.test(text(0,6)), avif: /^ftypavi[fs]$/.test(text(4,12)),
-  };
-  check(data.length >= 24 && valid[type === 'jpeg' ? 'jpg' : type], '图片格式不匹配：' + name);
-}
+// 仅检查声明的图片格式，避免对每张照片都解析五组文件头。
+const imageChecks = {
+  webp: d => d.toString('latin1',0,4) === 'RIFF' && d.readUInt32LE(4) + 8 === d.length && /^WEBPVP8[ XL]$/.test(d.toString('latin1',8,16)),
+  png: d => d.toString('hex',0,8) === '89504e470d0a1a0a' && d.toString('latin1',12,16) === 'IHDR' && d.toString('latin1',d.length-8,d.length-4) === 'IEND',
+  jpg: d => d[0] === 255 && d[1] === 216 && d[2] === 255 && d.at(-2) === 255 && d.at(-1) === 217,
+  gif: d => /^GIF8[79]a$/.test(d.toString('latin1',0,6)), avif: d => /^ftypavi[fs]$/.test(d.toString('latin1',4,12)),
+};
+imageChecks.jpeg = imageChecks.jpg;
 
 // 打包与还原走同一份校验和引用统计。只有导出时允许跳过已损坏的历史备份。
 function archive(api, packing = false) {
-  const keys = new Set(), refs = new Set(), photos = new Set();
-  const stats = {images:0, backups:0, skipped:0};
+  const keys = new Set(), refs = new Set(), photos = new Set(), stats = {images:0, backups:0, skipped:0};
   function convert(name, group, data) {
     if (group === 'images') {
-      checkImage(name, data);
+      const valid = imageChecks[path.posix.extname(name).slice(1)];
+      check(data.length >= 24 && valid?.(data), '图片格式不匹配：' + name);
       photos.add(path.posix.basename(name));
       stats.images++;
       return data;
@@ -136,8 +131,7 @@ async function pack(root, target, api) {
       check(bytes <= LIMIT, '工程包超过 4 GiB，请退出软件后复制工作区。');
       await output.writeFile(data);
     }
-    const index = Buffer.from(JSON.stringify({version:1, files}));
-    const length = Buffer.alloc(4);
+    const index = Buffer.from(JSON.stringify({version:1, files})), length = Buffer.alloc(4);
     length.writeUInt32LE(index.length);
     check(index.length <= INDEX && bytes + index.length + 36 <= LIMIT, '工程过大，无法生成迁移包。');
     await output.writeFile(Buffer.concat([index, hash(index), length]));
@@ -167,8 +161,7 @@ async function restore(file, stage, api) {
   const header = await read(LEGACY_MAGIC.length, 0);
   const magic = [MAGIC, LEGACY_MAGIC].find(tag => header.subarray(0, tag.length).equals(tag));
   check(magic);
-  const footer = await read(36, bytes - 36), length = footer.readUInt32LE(32);
-  const end = bytes - length - 36;
+  const footer = await read(36, bytes - 36), length = footer.readUInt32LE(32), end = bytes - length - 36;
   check(length <= INDEX && end > magic.length);
   const index = await read(length, end);
   check(hash(index).equals(footer.subarray(0,32)));

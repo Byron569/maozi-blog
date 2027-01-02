@@ -1,7 +1,6 @@
 /* 电脑和手机独立排版。仅在编辑或存在微调时标记可移动对象。 */
 window.BlogPlacement = (() => {
-  const mobile = matchMedia('(max-width: 760px)');
-  const positions = new WeakMap();
+  const mobile = matchMedia('(max-width: 760px)'), positions = new WeakMap();
   const get = el => positions.get(el)?.xy || [0, 0];
   const fonts = {serif:'"Noto Serif SC", "Songti SC", Georgia, serif', sans:'var(--font-ui)', hand:'"Ma Shan Zheng", "Noto Serif SC", cursive'};
   let current;
@@ -31,10 +30,8 @@ window.BlogPlacement = (() => {
     }
 
     // 单独设置变换，不重写模板 transform。普通行内文字只移动时仍可跨行。
-    const css = getComputedStyle(el);
-    const inline = el.tagName !== 'IMG' && css.display === 'inline';
-    const transform = opts.scale || opts.turn;
-    const relative = inline && !transform && (x || y);
+    const css = getComputedStyle(el), inline = el.tagName !== 'IMG' && css.display === 'inline';
+    const transform = opts.scale || opts.turn, relative = inline && !transform && (x || y);
     const angle = opts.turn && (parseFloat(css.rotate) || 0);
     if ((relative || opts.layer) && css.position === 'static') put('position', 'relative');
     if (relative) {
@@ -92,9 +89,7 @@ window.BlogPlacement = (() => {
     function rows(selector, prefix, fields, id = (_,i) => i) {
       document.querySelectorAll(selector).forEach((row,i) => {
         const group = prefix + '.' + id(row,i);
-        for (const [part, name] of Object.entries(fields)) {
-          mark(row.querySelector(part), group + '.' + name);
-        }
+        for (const [part, name] of Object.entries(fields)) mark(row.querySelector(part), group + '.' + name);
       });
     }
     rows('.story-row','work', {

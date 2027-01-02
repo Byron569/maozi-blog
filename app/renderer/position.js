@@ -3,113 +3,86 @@ window.createPositionEditor = ({ read, send, markDirty, mobile, chooseImage, jum
   const { layoutName, layoutKey, validTarget, validPosition, patchPosition, appearance, extraLimit } = window.BlogDesign;
   const $ = id => document.getElementById('place-' + id);
   const pane = $('panel'), history = new WeakMap(), texts = new Set(), inks = new Map();
-  const controls = ['x','y','scale','turn','opacity','layer'];
+  const controls = ['x','y','scale','turn','opacity','layer'].map(id => [id,$(id)]);
   let target, layout, scope, peer, stacks, undo, redo, clipboard, editing;
-  const design = () => read().design;
-  const extras = () => design().extras[layout] || {};
+  const design = () => read().design, extras = () => design().extras[layout] || {};
   const item = () => extras()[target];
   const value = () => design().offsets[scope]?.[target] || [0,0];
   const isText = () => item() ? !item().image : texts.has(target);
   const status = msg => { $('status').textContent = msg; };
+  const full = () => Object.keys(extras()).length >= extraLimit;
 
   function display(xy = value(), input) {
-    const [x,y,opts] = xy, style = {...appearance,...opts}, extra = item();
+    const [x,y,opts] = xy, style = {...appearance,...opts,x,y}, extra = item();
     $('element').value = target || '';
-    for (const id of controls) {
-      if ($(id) !== input) $(id).value = !target ? '' : id === 'x' ? x : id === 'y' ? y : style[id];
-    }
-    $('coordinates').disabled = !target;
-    $('reset').disabled = !target || !(x || y);
-    $('style-reset').disabled = !opts;
-    $('paste').disabled = !clipboard;
-    $('undo').disabled = !undo.length;
-    $('redo').disabled = !redo.length;
-    $('area').textContent = mobile() ? '手机' : '电脑';
-    $('type').hidden = !isText();
-    $('font').value = style.font;
-    $('bold').setAttribute('aria-pressed',String(style.bold));
+    for (const [id,el] of controls) if (el !== input) el.value = target ? style[id] : '';
+    $('coordinates').disabled = !target; $('reset').disabled = !target || !(x || y);
+    $('style-reset').disabled = !opts; $('paste').disabled = !clipboard;
+    $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
+    $('area').textContent = mobile() ? '手机' : '电脑'; $('type').hidden = !isText();
+    $('font').value = style.font; $('bold').ariaPressed = String(style.bold);
     $('ink-reset').disabled = !style.color;
     if (input !== $('color')) $('color').value = style.color || inks.get(target) || '#202431';
     $('extra').hidden = !extra;
     if (extra) {
-      $('replace').hidden = !extra.image;
-      $('caption').textContent = extra.image ? '图片说明' : '文字内容';
+      $('replace').hidden = !extra.image; $('caption').textContent = extra.image ? '图片说明' : '文字内容';
       $('content').placeholder = extra.image ? '给看不到图片的读者写一句描述' : '输入文字，留空不会发布';
       if ($('content').value !== extra.text) $('content').value = extra.text;
       $('section').value = extra.section;
     }
-    const full = Object.keys(extras()).length >= extraLimit;
-    $('add-image').disabled = $('add-text').disabled = full;
-    $('instruction').textContent = full ? '当前模板已添加 ' + extraLimit + ' 项，移除一项后可继续添加。' :
+    const limit = $('add-image').disabled = $('add-text').disabled = full();
+    $('instruction').textContent = limit ? '当前模板已添加 ' + extraLimit + ' 项，移除一项后可继续添加。' :
       '点选元素，拖动角点缩放，拖圆点旋转。新增图文仅用于当前模板。';
   }
 
   function open() {
-    const d = design();
-    layout = layoutName(d);
-    scope = layoutKey(d, mobile());
-    peer = layoutKey(d, !mobile());
+    const d = design(), phone = mobile();
+    layout = layoutName(d); scope = layoutKey(d,phone); peer = layoutKey(d,!phone);
     if (!history.has(d)) history.set(d, {});
-    stacks = history.get(d);
-    ({ undo, redo } = stacks[scope] ??= {undo:[], redo:[]});
+    stacks = history.get(d); ({ undo, redo } = stacks[scope] ??= {undo:[], redo:[]});
     $('section').replaceChildren(...Array.from(jump.options, opt => new Option(opt.text,opt.value)));
-    target = editing = null;
-    inks.clear();
-    texts.clear();
-    pane.scrollTop = 0;
-    status('');
-    display();
+    target = editing = null; inks.clear(); texts.clear(); pane.scrollTop = 0;
+    status(''); display();
     send({arrange:true, place:null});
   }
 
   function write(store, group, key, next) {
     if (next) (store[group] ??= {})[key] = next;
-    else if (store[group]) {
-      delete store[group][key];
-      if (!Object.keys(store[group]).length) delete store[group];
-    }
+    else if (store[group]) { delete store[group][key]; if (!Object.keys(store[group]).length) delete store[group]; }
   }
-  function apply(change, state, {echo=true, input, locate=false} = {}) {
-    const {key, shared} = change, {xy, extra} = state;
-    const d = design();
-    write(d.offsets,scope,key,xy.some(Boolean) ? xy : null);
+  function apply({key,shared,presence,peerXY}, {xy,extra}, {echo=true, input, locate=false} = {}) {
+    const d = design(); write(d.offsets,scope,key,xy.some(Boolean) ? xy : null);
     if (shared) {
       write(d.extras,layout,key,extra);
-      if (change.presence) write(d.offsets,peer,key,extra ? change.peerXY : null);
+      if (presence) write(d.offsets,peer,key,extra ? peerXY : null);
       // 跨设备修改了同一段内容时，丢弃对端已失效的内容版本，避免旧撤销覆盖新文字。
-      if (stacks[peer]) for (const stack of Object.values(stacks[peer])) {
-        for (let i = stack.length-1; i >= 0; i--) {
-          if (stack[i].key === key && (change.presence || stack[i].shared)) stack.splice(i,1);
-        }
+      if (stacks[peer]) for (const action of ['undo','redo']) {
+        stacks[peer][action] = stacks[peer][action].filter(c => c.key !== key || !(presence || c.shared));
       }
     }
     target = shared && !extra ? null : key;
     if (echo) send({...(shared && {content:read()}), place:target, xy, locate});
-    display(value(),input);
-    markDirty();
+    display(value(),input); markDirty();
   }
   function save(xy, {extra=item(), input, ...options} = {}) {
     if (!target || !validPosition(xy)) return;
     const before = {xy:value(),extra:item()}, after = {xy,extra:extra || undefined};
     if (JSON.stringify(before) === JSON.stringify(after)) return;
-    const shared = before.extra !== after.extra, presence = !!before.extra !== !!after.extra;
     // 一次连续键入或拖动只占一个撤销步骤。
     const last = undo.at(-1);
     if (input && editing === input && last?.key === target && !last.presence) last.after = after;
     else {
-      undo.push({key:target, before, after, shared, presence, peerXY:design().offsets[peer]?.[target]});
+      const shared = before.extra !== after.extra, presence = !!before.extra !== !!after.extra;
+      undo.push({key:target,before,after,shared,presence,peerXY:presence && design().offsets[peer]?.[target]});
       if (undo.length > 100) undo.shift();
     }
-    editing = input;
-    redo.length = 0;
+    editing = input; redo.length = 0;
     apply(undo.at(-1),after,{input,...options});
   }
   function step(forward) {
-    const [source, dest] = forward ? [redo,undo] : [undo,redo];
-    const change = source.pop();
+    const [source, dest] = forward ? [redo,undo] : [undo,redo], change = source.pop();
     if (!change) return;
-    editing = null;
-    dest.push(change);
+    editing = null; dest.push(change);
     apply(change,forward ? change.after : change.before,{locate:target !== change.key});
   }
 
@@ -135,22 +108,18 @@ window.createPositionEditor = ({ read, send, markDirty, mobile, chooseImage, jum
     if (type === 'commitPlace') save(xy, {echo:false});
     else display(xy,editing);
   }
-  function locate(key) {
-    target = key;
-    send({place:target, xy:value(), locate:true});
-    display();
-  }
+  function locate(key) { target = key; send({place:key,xy:value(),locate:true}); display(); }
 
   function add(image) {
-    if (Object.keys(extras()).length >= extraLimit) return;
+    if (full()) return;
     target = 'extra.' + crypto.randomUUID();
-    const section = jump.value || 'top';
-    const extra = image ? {section,image,text:''} : {section,text:''};
+    const extra = {section:jump.value || 'top',text:''};
+    if (image) extra.image = image;
     save([0,0],{extra,locate:true});
     if (!image) { $('content').focus(); $('content').select(); }
   }
-  function picture(button, replace) {
-    const prev = design(), zone = scope, key = target;
+  function picture({currentTarget:button}) {
+    const prev = design(), zone = scope, key = target, replace = button === $('replace');
     chooseImage(button, path => {
       if (design() !== prev || scope !== zone || pane.hidden || !pane.offsetWidth || (replace && target !== key))
         throw new Error('画布已切换，请重新选择图片。');
@@ -159,8 +128,7 @@ window.createPositionEditor = ({ read, send, markDirty, mobile, chooseImage, jum
     });
   }
   $('add-text').onclick = () => add();
-  $('add-image').onclick = e => picture(e.currentTarget,false);
-  $('replace').onclick = e => picture(e.currentTarget,true);
+  $('add-image').onclick = $('replace').onclick = picture;
   $('delete').onclick = () => save([0,0],{extra:null});
   $('content').oninput = e => save(value(), {extra:{...item(),text:e.target.value},input:e.target});
   $('section').onchange = e => save(value(), {extra:{...item(),section:e.target.value},locate:true});
@@ -170,27 +138,26 @@ window.createPositionEditor = ({ read, send, markDirty, mobile, chooseImage, jum
   $('reset').onclick = () => save(patchPosition([0,0,value()[2]]));
   $('style-reset').onclick = () => save(value().slice(0,2));
   $('copy').onclick = () => {
-    clipboard = {style:{...appearance,...value()[2]},text:isText()};
-    $('paste').disabled = false;
+    clipboard = {style:{...appearance,...value()[2]},text:isText()}; $('paste').disabled = false;
     status('已复制样式。选中另一项，点「粘贴样式」。');
   };
   $('paste').onclick = () => {
     if (!clipboard) return;
     const style = {...clipboard.style};
     if (!isText() || !clipboard.text) for (const k of ['color','font','bold']) delete style[k];
-    save(patchPosition(value(),style));
-    status('样式已粘贴，原位置保持不变。');
+    restyle(style); status('样式已粘贴，原位置保持不变。');
   };
-  $('ink-reset').onclick = () => save(patchPosition(value(),{color:''}));
-  $('bold').onclick = () => save(patchPosition(value(),{bold:!value()[2]?.bold}));
-  $('font').onchange = e => save(patchPosition(value(),{font:e.target.value}));
-  $('color').oninput = e => save(patchPosition(value(),{color:e.target.value}), {input:e.target});
-  for (const [i,id] of controls.entries()) {
-    const input = $(id);
+  const restyle = (patch,input) => save(patchPosition(value(),patch),{input});
+  $('ink-reset').onclick = () => restyle({color:''});
+  $('bold').onclick = () => restyle({bold:!value()[2]?.bold});
+  $('font').onchange = e => restyle({font:e.target.value});
+  $('color').oninput = e => restyle({color:e.target.value},e.target);
+  for (const [i,[id,input]] of controls.entries()) {
     input.oninput = () => {
       if (input.value === '' || !input.validity.valid) return;
       const n = input.valueAsNumber;
-      save(i < 2 ? value().with(i,n) : patchPosition(value(),{[id]:n}), {input});
+      if (i < 2) save(value().with(i,n),{input});
+      else restyle({[id]:n},input);
     };
     input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
   }
@@ -208,8 +175,7 @@ window.createPositionEditor = ({ read, send, markDirty, mobile, chooseImage, jum
   document.addEventListener('keydown', e => {
     if (pane.hidden || !pane.offsetWidth || document.querySelector('dialog[open]') ||
         !(e.ctrlKey || e.metaKey) || !/^[zy]$/i.test(e.key)) return;
-    e.preventDefault();
-    step(e.shiftKey || e.key.toLowerCase() === 'y');
+    e.preventDefault(); step(e.shiftKey || e.key.toLowerCase() === 'y');
   });
   return {open, message, locate};
 };

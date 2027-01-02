@@ -1,201 +1,98 @@
 /* 页屿内容文件 — 由桌面管理软件自动维护；也可以手动编辑本文件。 */
 window.MAOZI_CONTENT = {
   "site": {
-    "name": "林川",
-    "brandEn": "LIN PHOTOGRAPHY",
-    "tagline": "在光与暗之间",
+    "name": "林川", "brandEn": "LIN PHOTOGRAPHY", "tagline": "在光与暗之间",
     "seoTitle": "林川摄影 — 摄影师 / 影像叙事者",
     "seoDescription": "林川，摄影师与影像叙事者。记录潮汐、夜色、侧影与荒原，也记录光熄灭之后仍然停留的东西。",
-    "email": "lin@example.com",
-    "wechat": "LIN_STUDIO",
-    "city": "杭州 · 上海",
+    "email": "lin@example.com", "wechat": "LIN_STUDIO", "city": "杭州 · 上海",
     "booking": "2027 春季档期开放中 · BOOKING SPRING 2027",
     "copyright": "林川摄影"
   },
   "hero": {
     "image": "assets/images/hero.webp",
-    "kicker": "PORTFOLIO — VOL. 07 / 2026",
-    "topRight": "EDITORIAL · DOCUMENTARY · PORTRAIT",
-    "role": "林川 · 摄影师 / 影像叙事者",
-    "titleEn": "Light & Dark",
-    "titleCn": "在光与暗之间",
+    "kicker": "PORTFOLIO — VOL. 07 / 2026", "topRight": "EDITORIAL · DOCUMENTARY · PORTRAIT",
+    "role": "林川 · 摄影师 / 影像叙事者", "titleEn": "Light & Dark", "titleCn": "在光与暗之间",
     "lede": "我拍人，也拍人在世界里留下的微弱回声。关于潮汐、夜色、侧影与荒原——那些光熄灭之后，仍然停留得久一点的东西。"
   },
   "works": [
-    {
-      "id": "w1",
-      "title": "潮汐之间",
-      "titleEn": "Between Tides",
-      "category": "ENVIRONMENTAL PORTRAIT / 环境人像",
-      "location": "福建 · 平潭",
-      "year": "2026",
-      "frames": "12 帧",
+    {"id": "w1", "title": "潮汐之间", "titleEn": "Between Tides",
+      "category": "ENVIRONMENTAL PORTRAIT / 环境人像", "location": "福建 · 平潭", "year": "2026", "frames": "12 帧",
       "excerpt": "潮水退下去的时候，礁石上留下了一小片天空。我在那里等了三天，等一个愿意停下来的人。",
       "story": "平潭的四月，风比潮水更准时。第一天我们踩点，第二天等光，第三天人才真正走进画面。潮水每天退后四十米，露出深色的礁石和一小片亮得像镜子的浅滩。\n\n我没有让模特看镜头。我请她们沿着水线走，走到觉得冷了就停下来。那一瞬间，人的轮廓会变得很轻，好像随时会被海风吹散，又好像终于和这片海站在了一起。\n\n拍摄最后一天，日落只持续了十一分钟。我们收工的时候，谁都没有说话，只听见脚边的水一点点退回去。",
       "quote": "“海没有形状，但站在它面前的人有。”",
       "credit": "摄影 / 林川\n造型 / 阿禾\n模特 / 林溪、周舟、Nina",
       "cover": "assets/images/story-1.webp",
-      "gallery": [
-        "assets/images/s1-a.webp",
-        "assets/images/s1-c.webp"
-      ]
-    },
-    {
-      "id": "w2",
-      "title": "夜行标本",
-      "titleEn": "Nocturne",
-      "category": "URBAN DOCUMENTARY / 城市纪实",
-      "location": "上海 · 重庆",
-      "year": "2025",
-      "frames": "18 帧",
+      "gallery": [ "assets/images/s1-a.webp", "assets/images/s1-c.webp" ]},
+    {"id": "w2", "title": "夜行标本", "titleEn": "Nocturne",
+      "category": "URBAN DOCUMENTARY / 城市纪实", "location": "上海 · 重庆", "year": "2025", "frames": "18 帧",
       "excerpt": "凌晨两点的城市，不需要被解释。霓虹、雨水、刚刚散场的人，组成一份只在夜里成立的标本。",
       "story": "连续两个冬天，我在上海与重庆的夜里行走。白天的城市被路线和效率填满，到了夜里，它才露出另一张脸：未关的便利店冰柜、刚下过雨的柏油路、高架桥下迟迟不肯散去的一小群人。\n\n我通常从晚上十点走到凌晨三点，只带一台小相机和一支 35mm 镜头。不打招呼，也不躲藏，像一个刚好路过的失眠者。\n\n这组照片里几乎没有完整的故事。它们更像标本：把某一分钟的光、湿度和人的疲惫固定下来，等白天的人醒来再看。",
       "quote": "“白天的城市属于效率，夜晚的城市属于还没睡的人。”",
       "credit": "摄影 / 林川\n文字 / 林川\n编辑 / 阿岚",
       "cover": "assets/images/story-2.webp",
-      "gallery": [
-        "assets/images/s2-a.webp",
-        "assets/images/s2-b.webp"
-      ]
-    },
-    {
-      "id": "w3",
-      "title": "她的侧影",
-      "titleEn": "Her Silhouette",
-      "category": "EDITORIAL PORTRAIT / 编辑人像",
-      "location": "上海",
-      "year": "2025",
-      "frames": "10 帧",
+      "gallery": [ "assets/images/s2-a.webp", "assets/images/s2-b.webp" ]},
+    {"id": "w3", "title": "她的侧影", "titleEn": "Her Silhouette",
+      "category": "EDITORIAL PORTRAIT / 编辑人像", "location": "上海", "year": "2025", "frames": "10 帧",
       "excerpt": "六位女性，六种不被定义的目光。我们没有让她们“笑一个”，只是请她们看向窗外。",
       "story": "一次没有标准答案的封面拍摄。我们请六位不同年龄、职业的女性，带来一件“最像自己”的东西：一双穿旧了的舞鞋、一本翻烂的诗集，或者一株从外婆家分出来的薄荷。\n\n灯光只用了一盏。背景是一张手绘的渐变纸，从洋红过渡到青绿。我请她们看向窗外，不要想镜头，也不要想“好看”。快门声因此变成了某种时钟，把一个人的防备慢慢敲松。\n\n后期几乎只做了色彩管理。皮肤上的细纹、眼下的影子、被风吹乱的一缕头发，都保留了下来。我相信，照片里那些没有被修掉的地方，才是她们真正来过的地方。",
       "quote": "“美不是一个姿势，是一个人终于不再解释自己时的样子。”",
       "credit": "摄影 / 林川\n创意与造型 / 阿森\n灯光 / 小满",
       "cover": "assets/images/story-3.webp",
-      "gallery": [
-        "assets/images/s3-a.webp",
-        "assets/images/s3-c.webp"
-      ]
-    },
-    {
-      "id": "w4",
-      "title": "荒原来信",
-      "titleEn": "Letters from the Wild",
-      "category": "ROAD JOURNAL / 公路与风景",
-      "location": "美国西南",
-      "year": "2024",
-      "frames": "24 帧",
+      "gallery": [ "assets/images/s3-a.webp", "assets/images/s3-c.webp" ]},
+    {"id": "w4", "title": "荒原来信", "titleEn": "Letters from the Wild",
+      "category": "ROAD JOURNAL / 公路与风景", "location": "美国西南", "year": "2024", "frames": "24 帧",
       "excerpt": "车窗外的红色荒原，像一封写得很慢的信。我们用十四天，读完其中的一小段。",
       "story": "我们租了一辆后备箱会自己弹开的旧车，从拉斯维加斯出发，沿着 163 号公路一直往北。导航在第三天失去信号，我们便靠太阳和路边偶尔出现的路牌辨认方向。\n\n荒原的颜色比想象中更少，也更绝对：红土、灰绿的灌木、被晒到发白的天空。到了傍晚，所有颜色又被同一块金色慢慢收走。\n\n旅行结束以后，我把照片洗出来贴在墙上。它们没有组成一个完整的故事，却让我每次看到，都能想起车里那股混合着防晒霜和咖啡的味道。",
       "quote": "“荒原什么也不说，但它让你听见自己。”",
       "credit": "摄影 / 林川\n文字 / 林川\n旅程伙伴 / 阿泽",
       "cover": "assets/images/story-4.webp",
-      "gallery": [
-        "assets/images/s4-a.webp",
-        "assets/images/s4-b.webp"
-      ]
-    }
+      "gallery": [ "assets/images/s4-a.webp", "assets/images/s4-b.webp" ]}
   ],
   "frames": [
-    {
-      "image": "assets/images/roll-01.webp",
-      "caption": "散场之后，纸屑还停在半空",
-      "location": "上海 · 2025",
-      "meta": "ROLL 0726 / FRAME 01 · 1/125s · f/2.0 · ISO 3200"
-    },
-    {
-      "image": "assets/images/roll-02.webp",
-      "caption": "穿一身黄，去和阴天谈判",
-      "location": "巴黎 · 2025",
-      "meta": "ROLL 0726 / FRAME 02 · 1/250s · f/4 · ISO 400"
-    },
-    {
-      "image": "assets/images/roll-03.webp",
-      "caption": "光从树上走下来，慢得像一个人",
-      "location": "莫干山 · 2024",
-      "meta": "ROLL 0726 / FRAME 03 · 1/60s · f/5.6 · ISO 800"
-    },
-    {
-      "image": "assets/images/roll-04.webp",
-      "caption": "她笑起来的时候，风停了一下",
-      "location": "上海 · 2025",
-      "meta": "ROLL 0726 / FRAME 04 · 1/500s · f/2.8 · ISO 200"
-    },
-    {
-      "image": "assets/images/roll-05.webp",
-      "caption": "把船停在水面中央，就不必赶路",
-      "location": "多洛米蒂 · 2024",
-      "meta": "ROLL 0726 / FRAME 05 · 1/250s · f/8 · ISO 100"
-    },
-    {
-      "image": "assets/images/roll-06.webp",
-      "caption": "午后的花园里，她选择不看向镜头",
-      "location": "上海 · 2025",
-      "meta": "ROLL 0726 / FRAME 06 · 1/125s · f/2.8 · ISO 400"
-    },
-    {
-      "image": "assets/images/roll-07.webp",
-      "caption": "天际线在蓝调时刻轻轻呼吸",
-      "location": "纽约 · 2024",
-      "meta": "ROLL 0726 / FRAME 07 · 1/30s · f/4 · ISO 1600"
-    },
-    {
-      "image": "assets/images/roll-08.webp",
-      "caption": "她把墨镜推上去，说“这样比较像我”",
-      "location": "米兰 · 2025",
-      "meta": "ROLL 0726 / FRAME 08 · 1/250s · f/2.8 · ISO 200"
-    },
-    {
-      "image": "assets/images/roll-09.webp",
-      "caption": "广场上的鸽群，比她更早入镜",
-      "location": "米兰 · 2025",
-      "meta": "ROLL 0726 / FRAME 09 · 1/500s · f/5.6 · ISO 200"
-    },
-    {
-      "image": "assets/images/roll-10.webp",
-      "caption": "红色毛衣与一杯喝到一半的咖啡",
-      "location": "上海 · 2026",
-      "meta": "ROLL 0726 / FRAME 10 · 1/125s · f/2.8 · ISO 400"
-    }
+    {"image": "assets/images/roll-01.webp", "caption": "散场之后，纸屑还停在半空",
+      "location": "上海 · 2025", "meta": "ROLL 0726 / FRAME 01 · 1/125s · f/2.0 · ISO 3200"},
+    {"image": "assets/images/roll-02.webp", "caption": "穿一身黄，去和阴天谈判",
+      "location": "巴黎 · 2025", "meta": "ROLL 0726 / FRAME 02 · 1/250s · f/4 · ISO 400"},
+    {"image": "assets/images/roll-03.webp", "caption": "光从树上走下来，慢得像一个人",
+      "location": "莫干山 · 2024", "meta": "ROLL 0726 / FRAME 03 · 1/60s · f/5.6 · ISO 800"},
+    {"image": "assets/images/roll-04.webp", "caption": "她笑起来的时候，风停了一下",
+      "location": "上海 · 2025", "meta": "ROLL 0726 / FRAME 04 · 1/500s · f/2.8 · ISO 200"},
+    {"image": "assets/images/roll-05.webp", "caption": "把船停在水面中央，就不必赶路",
+      "location": "多洛米蒂 · 2024", "meta": "ROLL 0726 / FRAME 05 · 1/250s · f/8 · ISO 100"},
+    {"image": "assets/images/roll-06.webp", "caption": "午后的花园里，她选择不看向镜头",
+      "location": "上海 · 2025", "meta": "ROLL 0726 / FRAME 06 · 1/125s · f/2.8 · ISO 400"},
+    {"image": "assets/images/roll-07.webp", "caption": "天际线在蓝调时刻轻轻呼吸",
+      "location": "纽约 · 2024", "meta": "ROLL 0726 / FRAME 07 · 1/30s · f/4 · ISO 1600"},
+    {"image": "assets/images/roll-08.webp", "caption": "她把墨镜推上去，说“这样比较像我”",
+      "location": "米兰 · 2025", "meta": "ROLL 0726 / FRAME 08 · 1/250s · f/2.8 · ISO 200"},
+    {"image": "assets/images/roll-09.webp", "caption": "广场上的鸽群，比她更早入镜",
+      "location": "米兰 · 2025", "meta": "ROLL 0726 / FRAME 09 · 1/500s · f/5.6 · ISO 200"},
+    {"image": "assets/images/roll-10.webp", "caption": "红色毛衣与一杯喝到一半的咖啡",
+      "location": "上海 · 2026", "meta": "ROLL 0726 / FRAME 10 · 1/125s · f/2.8 · ISO 400"}
   ],
   "about": {
     "portrait": "assets/images/about.webp",
     "title": "我拍的不是人，\n是他们在光里的片刻迟疑。",
     "lead": "林川，摄影师与影像叙事者。往返于杭州与上海之间，围绕身份、迁徙与亲密关系展开长期创作。",
     "body": "第一次认真拍照，是大学时借来的一台旧胶片机。后来在杂志社做过几年图片编辑，2018 年开始独立接案。这段经历让我习惯在按下快门前，先问一句“为什么”。\n\n我偏爱自然光，也偏爱等待。比起完美无瑕的瞬间，我更在意那些来不及准备的片刻：一个人走神、一阵风吹乱头发、夜晚刚刚散场时，人群忽然安静下来的那一秒。\n\n除了商业与编辑拍摄，我也持续进行个人专题，并用暗房与摄影书的方式，让影像以更慢的速度被看见。",
-    "signature": "林川",
-    "signatureEn": "— Lin Chuan"
+    "signature": "林川", "signatureEn": "— Lin Chuan"
   },
   "notes": [
-    {
-      "id": "n1",
-      "image": "assets/images/note-1.webp",
-      "category": "FIELD NOTE / 山行手记",
-      "title": "没有等到蓝眼泪的夜晚",
-      "meta": "文 / 林川 · 2026.04.19 · 福建平潭 · 6 分钟阅读",
+    {"id": "n1", "image": "assets/images/note-1.webp", "category": "FIELD NOTE / 山行手记",
+      "title": "没有等到蓝眼泪的夜晚", "meta": "文 / 林川 · 2026.04.19 · 福建平潭 · 6 分钟阅读",
       "excerpt": "我们在海风里守了四个小时。潮水没发光，星星却一直亮着，亮到让人不好意思再抱怨。",
       "body": "去平潭是为了拍蓝眼泪。四月的夜晚，海水温度刚刚好，风向也对。当地人说，前一晚整个海湾都亮了，像有人把银河倒进了海里。\n\n我们在礁石上从八点等到十二点。潮水一点点涨上来，脚边的浪花偶尔闪出极淡的蓝，像没睡醒的萤火虫。每一次有人惊呼，大家就一起安静下来，盯着同一片海面。\n\n最后蓝眼泪没有大爆发。但那天晚上没有云，银河从东北方向横跨到海平面，亮到能看见自己手里的三脚架。我们把相机收起来，坐在石头上看了很久的星星。\n\n回程的车上，同行的人说：“没拍到也挺好的，这样我们还会再来。”我想，这大概就是等待的意义。有些照片是拍到的，有些照片是等到的。",
-      "quote": "有些夜晚没有交出一张好照片，却交还了一个更安静的人。"
-    },
-    {
-      "id": "n2",
-      "image": "assets/images/note-2.webp",
-      "category": "FIELD NOTE / 技术随想",
-      "title": "凌晨五点的曝光练习",
-      "meta": "文 / 林川 · 2025.11.02 · 美国西南 · 4 分钟阅读",
+      "quote": "有些夜晚没有交出一张好照片，却交还了一个更安静的人。"},
+    {"id": "n2", "image": "assets/images/note-2.webp", "category": "FIELD NOTE / 技术随想",
+      "title": "凌晨五点的曝光练习", "meta": "文 / 林川 · 2025.11.02 · 美国西南 · 4 分钟阅读",
       "excerpt": "天亮之前，世界是一张还没显影的底片。你只能猜，然后按下快门。",
       "body": "凌晨五点，天还没有要亮的意思。我把车停在公路边，关了引擎，四周只剩下风穿过峡谷的声音。眼前是一张还没显影的底片，所有细节都藏在蓝黑色的空气里。\n\n我习惯在这个时候拍一张 8 秒的长时间曝光。光圈缩到 f/11，感光度 100，然后开始数数。数到第六秒的时候，世界开始变得不一样：远处山脊的轮廓慢慢浮出来，天空从黑色变成很深的蓝。\n\n摄影里有很多技术，但到了最后，最重要的可能是“相信”。相信光会来，相信眼前这片黑暗里藏着东西，相信你按下快门的那一刻，它已经在那里了。\n\n那天早上，太阳真正越过山脊是在六点零七分。我拍了十一张，最后只留下一张。不是因为别的不好，而是那一张里，刚好有一只鸟飞过画面。",
-      "quote": "曝光是一种相信：相信光会来，哪怕此刻什么也看不见。"
-    },
-    {
-      "id": "n3",
-      "image": "assets/images/note-3.webp",
-      "category": "FIELD NOTE / 慢下来",
-      "title": "给未来的自己留一卷胶片",
-      "meta": "文 / 林川 · 2025.07.28 · 杭州 · 5 分钟阅读",
+      "quote": "曝光是一种相信：相信光会来，哪怕此刻什么也看不见。"},
+    {"id": "n3", "image": "assets/images/note-3.webp", "category": "FIELD NOTE / 慢下来",
+      "title": "给未来的自己留一卷胶片", "meta": "文 / 林川 · 2025.07.28 · 杭州 · 5 分钟阅读",
       "excerpt": "数码照片可以拍一万张，只留一张。胶片只有三十六张，每一张都像一个小小的决定。",
       "body": "数码相机可以拍一万张，然后只留下一张。胶片只有三十六张，按下快门之前，你会多犹豫一会儿。那多出来的一会儿，往往就是一张照片和随手一拍之间的距离。\n\n我有一台很旧的尼康 FM2，是大学时从二手市场淘来的，测光表早就坏了。我用它拍照的时候，会先看天空，再看阴影，然后在心里做一个大概的判断。十次里总有两次会过曝或者欠曝，但现在我反而不太在意了。\n\n胶片最迷人的地方，是它不给你“撤销”的机会。错了就是错了，漏光了也有漏光的样子。等冲扫出来的那几天，你会不断想起当时按下快门的那个瞬间，像在等一封很慢的回信。\n\n今年夏天，我把过去三年拍下的胶卷整理了一遍。有一半的照片在技术上都不算“好”，但它们拼在一起，却比任何一组数码照片更像这三年的我。",
-      "quote": "胶片教我的事，是对已经发生的保持诚实。"
-    }
+      "quote": "胶片教我的事，是对已经发生的保持诚实。"}
   ],
   "contact": {
     "lede": "如果你也有一束想留住的光，或一个尚未被讲好的故事，欢迎写信给我。编辑拍摄、品牌委托、个人肖像与展览合作，都从一次简单的交谈开始。"

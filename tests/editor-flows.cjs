@@ -26,7 +26,7 @@ function mockMain() {
     },
     saveImage({buffer}) {
       calls.image = new Blob([buffer], { type:'image/webp' });
-      return {path:'assets/images/test.webp'};
+      return new Promise(resolve => { calls.finishImage = () => resolve({path:'assets/images/test.webp'}); });
     },
     preview() {
       calls.preview++;
@@ -157,7 +157,13 @@ async function run(page) {
     await page.click('#crop-rotate');
   }
   await page.click('#crop-confirm');
+  await page.waitForFunction(() => !!calls.finishImage);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#crop-dialog').evaluate(dialog => dialog.open), '保存中按 Esc 不应丢掉裁剪结果');
+  await page.evaluate(() => calls.finishImage());
   await page.waitForSelector('#crop-dialog', {state:'hidden'});
+  assert.equal(await page.evaluate(() => calls.saves.at(-1).hero.image),'assets/images/test.webp');
+  console.log('✓ 写入图片时按 Esc 会等保存结束，最新草稿引用裁剪后的图片');
   await page.evaluate(async () => {
     const image = await createImageBitmap(calls.image);
     const target = document.createElement('canvas');

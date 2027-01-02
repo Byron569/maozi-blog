@@ -1,13 +1,12 @@
 /* 设计面板与实际网页共用同一份内容。只有已知字段能从预览定位到表单。 */
 window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape: esc, markDirty, askConfirm, editEntry, changeField, chooseImage }) => {
-  const { themes: classic, jobs, lists, validLink, editions, looks, supportsArt } = window.BlogDesign;
+  const baseDesign = window.BlogDesign, {themes:classic, jobs, lists, validLink, editions, looks, supportsArt} = baseDesign;
   const jobThemes = Object.fromEntries(jobs.map(key => {
-    const {title,tag,accent} = window.BlogRoles[key];
-    return [key,[title,tag,accent]];
+    const {title,tag,accent} = window.BlogRoles[key]; return [key,[title,tag,accent]];
   }));
   const themes = {...jobThemes,...classic};
   // 默认字段仅供读取。切换版式和修改导航时只派生展示名称有变化的部分。
-  const baseDesign = window.BlogDesign, card = {'hero.topRight':'信息卡标题', roll:'信息卡内容（每行一项）'};
+  const card = {'hero.topRight':'信息卡标题', roll:'信息卡内容（每行一项）'};
   const sharedHero = baseDesign.fields.hero.filter(([key]) => !['prefix','coords','scroll'].includes(key));
   const cardHero = sharedHero.map(([key,title,...rest]) => [key,card[key] || title,...rest]);
   const roleHero = [...sharedHero.filter(([key]) => !card[key]),
@@ -15,33 +14,25 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   let sections, fields, groups;
   function setVocabulary(d) {
     ({sections,fields,groups} = baseDesign);
-    if (!d.profile) {
-      if (Object.hasOwn(editions,d.look)) fields = {...fields,hero:cardHero};
-      return;
-    }
-    fields = {...fields,hero:roleHero};
+    if (!d.profile && !Object.hasOwn(editions,d.look)) return;
+    fields = {...fields,hero:d.profile ? roleHero : cardHero};
+    if (!d.profile) return;
     sections = {...sections}; groups = {...groups};
     const names = {};
     function label(id, group, title) {
-      sections[id] = [title,sections[id][1]];
-      groups[group] = [title,groups[group][1]];
+      sections[id] = [title,sections[id][1]]; groups[group] = [title,groups[group][1]];
     }
     window.BlogProfiles.ids.forEach((id,i) => {
       const group = ['stories','sheet','about'][i];
-      const nav = d.copy['nav-' + id].trim() || window.BlogRoles[d.theme].blocks[i].nav;
-      label(id,group,nav);
+      const nav = d.copy['nav-' + id].trim() || window.BlogRoles[d.theme].blocks[i].nav; label(id,group,nav);
       fields[group] = [[`block${i}.title`,'栏目标题',null,120],[`block${i}.intro`,'栏目介绍',null,500,3]];
-      names['nav-'+id] = nav+' · 导航名称';
-      names['sub-'+id] = nav+' · 栏目小字';
+      names['nav-'+id] = nav+' · 导航名称'; names['sub-'+id] = nav+' · 栏目小字';
     });
     label('journal','journal','文章');
     fields.nav = fields.nav.filter(([key]) => key !== 'mark').map(([key,title,...rest]) => [key,names[key] || title,...rest]);
   }
   const $ = id => document.getElementById(id);
-  const panel = $('panel-design');
-  const frame = $('live-site');
-  const options = $('design-options');
-  const jump = $('jump');
+  const panel = $('panel-design'), frame = $('live-site'), options = $('design-options'), jump = $('jump'), stage = $('stage');
   const icons = {
     design: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M17.5 14v7 M14 17.5h7',
     rail: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM9 4v16',
@@ -67,30 +58,22 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   };
   const svg = id => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[id]}"/></svg>`;
   for (const btn of document.querySelectorAll('.tab,[data-icon],[data-device]')) {
-    const {tab,icon,device} = btn.dataset;
-    btn.insertAdjacentHTML('afterbegin', svg(tab || icon || device));
+    const {tab,icon,device} = btn.dataset; btn.insertAdjacentHTML('afterbegin', svg(tab || icon || device));
   }
   const shell = panel.closest('.app'), rail = $('rail-toggle'), expand = $('expand-canvas');
-  function labelButton(button, title) {
-    button.title = title;
-    button.setAttribute('aria-label',title);
-  }
+  const labelButton = (btn, title) => { btn.title = btn.ariaLabel = title; };
   function setRail(collapsed) {
-    shell.classList.toggle('rail',collapsed);
-    rail.setAttribute('aria-expanded',String(!collapsed));
+    shell.classList.toggle('rail',collapsed); rail.ariaExpanded = String(!collapsed);
     labelButton(rail,collapsed ? '展开导航' : '收起导航');
   }
   try { setRail(localStorage.getItem('yeyu.rail') === '1'); } catch { setRail(false); }
   rail.onclick = () => {
-    const collapsed = !shell.classList.contains('rail');
-    setRail(collapsed);
+    const collapsed = !shell.classList.contains('rail'); setRail(collapsed);
     try { localStorage.setItem('yeyu.rail',collapsed ? '1' : '0'); } catch { /* 缓存不可用时仅在本次生效 */ }
   };
   function fullCanvas(active) {
-    shell.classList.toggle('canvas-full',active);
-    expand.setAttribute('aria-pressed',String(active));
-    labelButton(expand,active ? '还原画布 (Esc)' : '放大画布');
-    expand.innerHTML = svg(active ? 'shrink' : 'expand');
+    shell.classList.toggle('canvas-full',active); expand.ariaPressed = String(active);
+    labelButton(expand,active ? '还原画布 (Esc)' : '放大画布'); expand.innerHTML = svg(active ? 'shrink' : 'expand');
     resize();
   }
   const leaveCanvas = () => { if (shell.classList.contains('canvas-full')) fullCanvas(false); };
@@ -114,11 +97,9 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   }
 
   function resize() {
-    const w = $('stage').clientWidth - 40;
-    const h = $('stage').clientHeight - 28;
+    const w = stage.clientWidth - 40, h = stage.clientHeight - 28;
     if (w < 1 || h < 1) return;
-    const width = mobile ? 390 : 1280;
-    const full = shell.classList.contains('canvas-full');
+    const width = mobile ? 390 : 1280, full = shell.classList.contains('canvas-full');
     const height = full ? Math.max(490, Math.round(h / Math.min(1,w/width)))
       : mobile ? 844 : Math.max(800, Math.min(1080, Math.round(h * width / w)));
     const scale = Math.min(w / width, h / height, mobile || full ? 1 : 1.3);
@@ -126,17 +107,16 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     Object.assign($('preview-box').style, {width: width*scale + 'px', height: height*scale + 'px'});
     Object.assign(frame.style, {width: width + 'px', height: height + 'px', transform: `scale(${scale})`});
     send({canvasScale:scale});
-    for (const el of panel.querySelectorAll('[data-device]')) el.setAttribute('aria-pressed', String((el.dataset.device === 'mobile') === mobile));
+    for (const el of panel.querySelectorAll('[data-device]')) el.ariaPressed = String((el.dataset.device === 'mobile') === mobile);
   }
-  new ResizeObserver(resize).observe($('stage'));
+  new ResizeObserver(resize).observe(stage);
 
   function updatePick() {
     const placing = mode === 'position';
     const [icon,caption,tip] = placing ? ['check','完成微调','拖动移动 · 拉角缩放 · 圆点旋转 · 粉色线对齐']
       : picking ? ['pick','点选编辑','点预览中的文字或图片，即可编辑对应内容']
       : ['eye','浏览模式','可浏览网页和打开文章，点「浏览模式」恢复编辑'];
-    $('pick').ariaPressed = String(placing || picking);
-    $('pick').innerHTML = svg(icon) + caption;
+    $('pick').ariaPressed = String(placing || picking); $('pick').innerHTML = svg(icon) + caption;
     $('canvas-tip').textContent = tip;
     if (!placing) send({pick:picking,arrange:false});
   }
@@ -148,19 +128,17 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   }
   function updateJump() {
     const {order, hidden} = read().design;
-    const old = jump.value;
-    jump.innerHTML = '<option value="top">首页首屏</option>' + order.filter(id => !hidden.includes(id))
-      .map(id => `<option value="${id}">${esc(sections[id][0])}</option>`).join('') + '<option value="footer">页脚</option>';
-    jump.value = old;
-    if (!jump.value) jump.value = 'top';
+    const old = jump.value, visible = order.filter(id => !hidden.includes(id));
+    jump.replaceChildren(new Option('首页首屏','top'), ...visible.map(id => new Option(sections[id][0],id)),new Option('页脚','footer'));
+    jump.value = visible.includes(old) || old === 'footer' ? old : 'top';
   }
 
   function toggle(key, title) {
     return `<label class="switch-row">${title}<input type="checkbox" data-setting="${key}" ${read().design[key] ? 'checked' : ''}><span></span></label>`;
   }
-  function select(key, choices) {
-    return `<select id="design-${key}" data-setting="${key}">${Object.entries(choices).map(([k, label]) =>
-      `<option value="${k}" ${read().design[key] === k ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+  function select(key, title, choices) {
+    return `<label class="font-choice" for="design-${key}">${title}<select id="design-${key}" data-setting="${key}">${Object.entries(choices).map(([k, label]) =>
+      `<option value="${k}" ${read().design[key] === k ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>`;
   }
   function choices(source, d) {
     return `<div class="theme-grid">${Object.entries(source).map(([key,[title,caption]]) => `
@@ -171,30 +149,20 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   function themePane(d) {
     const colors = d.look === 'lunar' || baseDesign.night(d.look) || (d.look === 'auto' && d.theme === 'dark')
       ? ['#e6aa92','#f1d78e','#9fcbb6','#c0c49b','#e8d5bc'] : ['#ab4d35','#947444','#295d53','#606d45','#353631'];
-    const base = looks[d.look][1] || themes[d.theme][2];
-    const labels = Object.fromEntries(Object.entries(looks)
+    const base = looks[d.look][1] || themes[d.theme][2], labels = Object.fromEntries(Object.entries(looks)
       .filter(([id]) => d.profile || id === 'auto' || Object.hasOwn(editions,id))
       .map(([id,[title]]) => [id, !d.profile && id === 'auto' ? classic[d.theme][0] : title]));
     return `<div class="style-shelf">
       <div class="line-head"><h2>当前样式</h2><button type="button" class="subtle" data-lookbook aria-haspopup="dialog">风格对照 ↗</button></div>
-      <label class="font-choice" for="design-look">页面版式${select('look',labels)}</label>
+      ${select('look','页面版式',labels)}
       <p class="design-help">换版式会保留你的文字和图片。${supportsArt(d) && d.coverMode !== 'art' ? '当前未使用模板插画，可在下方切换。' : ''}</p>
       ${d.look !== 'folio' ? `<button type="button" class="subtle" data-editor="hero">${supportsArt(d) ? '设置首屏插画或图片' : '更换首屏图片'}　→</button>` : ''}
-      </div>
-      <hr>
-      <div class="line-head"><h2>强调色</h2><button type="button" class="subtle" data-color="">跟随模板</button></div>
+      </div> <hr> <div class="line-head"><h2>强调色</h2><button type="button" class="subtle" data-color="">跟随模板</button></div>
       <div class="swatches">${['', ...colors].map(c => `<button type="button" data-color="${c}" style="--swatch:${c || base}" title="${c || '模板原色'}" aria-label="${c || '模板原色'}" aria-pressed="${c === d.accent}"></button>`).join('')}
       <label class="custom-color" title="自选颜色">＋<input type="color" id="accent" aria-label="自选强调色" value="${d.accent || base}"></label></div>
-      <label class="font-choice" for="design-font">标题字体${select('font',{auto:'跟随模板', serif:'宋体', sans:'黑体', hand:'手写体'})}</label>
-      <hr>
-      ${toggle('motion', '页面动效')}
-      ${toggle('textNotes', '手记只显示文字')}
-      <button type="button" class="cta-link" data-mode="layout">调整首页栏目与顺序 <span>→</span></button>
-      <hr><h2>职业主页</h2>
-      <p class="design-help">每种身份都有独立草稿，切换前自动保存。</p>
-      ${choices(jobThemes, d)}
-      <hr><h2>图文博客</h2>
-      ${choices(classic,d)}
+      ${select('font','标题字体',{auto:'跟随模板', serif:'宋体', sans:'黑体', hand:'手写体'})} <hr> ${toggle('motion', '页面动效')}
+      ${toggle('textNotes', '手记只显示文字')} <button type="button" class="cta-link" data-mode="layout">调整首页栏目与顺序 <span>→</span></button>
+      <hr><h2>职业主页</h2> <p class="design-help">每种身份都有独立草稿，切换前自动保存。</p> ${choices(jobThemes, d)} <hr><h2>图文博客</h2> ${choices(classic,d)}
       <p class="design-help">这四种版式共用一份图文博客内容。</p>`;
   }
   function arrows(i, n, label) {
@@ -209,13 +177,9 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
         <button type="button" data-look="${id}" title="定位到预览">${esc(sections[id][0])}</button>
         ${arrows(i, d.order.length, esc(sections[id][0]))}
         <label class="switch-row"><input type="checkbox" aria-label="显示${esc(sections[id][0])}" data-visible="${id}" ${d.hidden.includes(id) ? '' : 'checked'}><span></span></label></div>`).join('')}</div>
-      <button type="button" class="cta-link" data-group="nav">编辑导航名称 <span>→</span></button>
-      <hr><h2>首屏按钮跳转到</h2>
-      <label class="font-choice" for="design-primaryTarget">主按钮${select('primaryTarget', choices)}</label>
-      <label class="font-choice" for="design-secondaryTarget">副按钮${select('secondaryTarget', choices)}</label>
-      <p class="design-help">目标栏目隐藏时，对应按钮会一起隐藏。</p>
-      <hr>${toggle('showForm','显示联系表单')}
-      <p class="design-help">需填写收信邮箱。访客可以用自己的邮件软件发送留言。</p>`;
+      <button type="button" class="cta-link" data-group="nav">编辑导航名称 <span>→</span></button> <hr><h2>首屏按钮跳转到</h2>
+      ${select('primaryTarget','主按钮',choices)} ${select('secondaryTarget','副按钮',choices)} <p class="design-help">目标栏目隐藏时，对应按钮会一起隐藏。</p>
+      <hr>${toggle('showForm','显示联系表单')} <p class="design-help">需填写收信邮箱。访客可以用自己的邮件软件发送留言。</p>`;
   }
   function input(key, label, value, max, rows) {
     const attr = `data-field="${key}" maxlength="${max || 80}" id="input-${key}" autocomplete="off"`;
@@ -224,8 +188,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       : `<input type="text" ${attr} value="${esc(value)}">`}</div>`;
   }
   function listEditor(key, state) {
-    const [, title, columns] = lists[key];
-    const rows = state.design[key];
+    const [, title, columns] = lists[key], rows = state.design[key];
     return `<details data-list="${key}"><summary>${title} <small>${rows.length}</small></summary>
       ${rows.map((row, i) => `<div class="repeat" data-row="${i}">
         <div class="line-head"><b>${title} ${i+1}</b>${arrows(i, rows.length, title)}<button type="button" data-remove title="删除${title}">${svg('remove')}</button></div>
@@ -235,8 +198,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       <button type="button" class="btn btn-add" data-add ${rows.length >= 30 ? 'disabled' : ''}>＋ 新增${title}</button></details>`;
   }
   function textPane(state) {
-    const section = groups[group][1];
-    const hidden = state.design.hidden.includes(section);
+    const section = groups[group][1], hidden = state.design.hidden.includes(section);
     return `<div class="group-chooser"><select id="text-group" aria-label="选择文字区域">${Object.entries(groups).map(([id, [title]]) =>
       `<option value="${id}" ${id === group ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select></div>
       ${hidden ? '<p class="visibility-note">该栏目已隐藏，可在「栏目」中重新打开。</p>' : ''}
@@ -254,26 +216,19 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   }
 
   function draw(keepScroll = false) {
-    const offset = keepScroll ? options.scrollTop : 0;
-    const state = read();
-    for (const el of $('design-mode').children) el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
-    options.hidden = mode === 'position';
-    $('quick-blog').hidden = mode !== 'theme';
-    $('place-panel').hidden = !options.hidden;
-    updatePick();
+    const offset = keepScroll ? options.scrollTop : 0, state = read();
+    for (const el of $('design-mode').children) el.ariaPressed = String(el.dataset.mode === mode);
+    options.hidden = mode === 'position'; $('quick-blog').hidden = mode !== 'theme';
+    $('place-panel').hidden = !options.hidden; updatePick();
     if (options.hidden) return position.open();
     const d = state.design;
     $('btn-choose-blog').querySelector('small').textContent = window.TemplateCatalog.keys(d.theme,!!d.profile).length + ' 款模板 · AI 帮我挑';
-    options.innerHTML = mode === 'theme' ? themePane(state.design) : mode === 'layout' ? layoutPane(state.design) : textPane(state);
+    options.innerHTML = mode === 'theme' ? themePane(d) : mode === 'layout' ? layoutPane(d) : textPane(state);
     options.scrollTop = offset;
   }
-  function focusField(el) {
-    el.scrollIntoView({block:'center'});
-    el.focus({preventScroll:true});
-  }
+  function focusField(el) { el.scrollIntoView({block:'center'}); el.focus({preventScroll:true}); }
   function focusList(key, index) {
-    const details = options.querySelector(`[data-list="${key}"]`);
-    details.open = true;
+    const details = options.querySelector(`[data-list="${key}"]`); details.open = true;
     focusField($(`input-${key}.${index}.0`) || details.querySelector('summary'));
   }
   function pickField(field) {
@@ -285,32 +240,24 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     const list = Object.hasOwn(lists, key);
     const match = list ? lists[key][0] : Object.keys(fields).find(k => fields[k].some(row => row[0] === field));
     if (!match) return;
-    mode = 'text';
-    group = match;
-    draw();
+    mode = 'text'; group = match; draw();
     if (list) return focusList(key, Number(index));
     const el = $('input-' + field);
     if (el) { focusField(el); el.select(); }
   }
-  window.addEventListener('message', e => {
-    if (e.source !== frame.contentWindow || e.origin !== origin) return;
-    if (e.data?.type === 'escape') return leaveCanvas();
-    if (e.data?.type === 'ready') {
-      ready = true;
-      $('preview-status').hidden = true;
-      resize();
-      refresh();
-    } else if (e.data?.type === 'pickExtra' && !panel.hidden && picking && window.BlogDesign.validTarget(e.data.key)) {
+  window.addEventListener('message', ({source,origin:from,data}) => {
+    if (source !== frame.contentWindow || from !== origin || !data) return;
+    const {type,key,field,entry} = data;
+    if (type === 'escape') return leaveCanvas();
+    if (type === 'ready') { ready = $('preview-status').hidden = true; resize(); return refresh(); }
+    if (panel.hidden) return;
+    if (type === 'pickExtra' && picking && baseDesign.validTarget(key)) {
+      leaveCanvas(); mode = 'position'; draw(); position.locate(key);
+    } else if (mode === 'position') position.message(data);
+    else if (type === 'pick' && picking) {
       leaveCanvas();
-      mode = 'position';
-      draw();
-      position.locate(e.data.key);
-    } else if (mode === 'position' && !panel.hidden && e.data) {
-      position.message(e.data);
-    } else if (e.data?.type === 'pick' && !panel.hidden && picking) {
-      leaveCanvas();
-      if (typeof e.data.field === 'string') pickField(e.data.field);
-      else if (Array.isArray(e.data.entry)) editEntry(...e.data.entry);
+      if (typeof field === 'string') pickField(field);
+      else if (Array.isArray(entry)) editEntry(...entry);
     }
   });
   function changed(section, redraw = false) {
@@ -319,23 +266,17 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     if (section) jump.value = section;
     refresh(section, section ? 0 : 100);
   }
-  function applyLook(d, key) {
-    d.look = key;
-    d.accent = '';
-    setVocabulary(d);
-    changed('top', true);
-  }
+  function applyLook(d, key) { d.look = key; d.accent = ''; setVocabulary(d); changed('top', true); }
 
   function move(list, index, direction) {
-    const target = index + Number(direction);
-    [list[index], list[target]] = [list[target], list[index]];
+    const target = index + Number(direction); [list[index], list[target]] = [list[target], list[index]];
     return target;
   }
   panel.addEventListener('click', async e => {
     const btn = e.target.closest('button');
     if (!btn || btn.disabled || !read()) return;
-    const a = btn.dataset;
-    const d = read().design;
+    const a = btn.dataset, d = read().design;
+    const section = btn.closest('[data-section]'), list = btn.closest('[data-list]');
     if (a.lookbook !== undefined) {
       const current = d.profile || d.look !== 'auto' ? d.look : d.theme;
       window.Lookbook.open(current, key => {
@@ -344,67 +285,49 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
         applyLook(d,key);
       }, d.profile && d.theme, true);
     } else if (a.device) {
-      mobile = a.device === 'mobile';
-      resize();
-      if (mode === 'position') {
-        position.open();
-        return refresh(jump.value);
-      }
+      mobile = a.device === 'mobile'; resize();
+      if (mode === 'position') { position.open(); return refresh(jump.value); }
       locate(jump.value);
     } else if (btn.id === 'pick') {
       if (mode === 'position') { mode = 'theme'; picking = true; return draw(); }
-      picking = !picking;
-      updatePick();
+      picking = !picking; updatePick();
     } else if (a.editor) {
       editEntry(a.editor);
     } else if (a.mode || a.group) {
-      mode = a.mode || 'text';
-      group = a.group || group;
-      draw();
+      mode = a.mode || 'text'; group = a.group || group; draw();
       if (mode === 'text') locate(groups[group][1]);
     } else if (a.theme) {
       if (a.theme === d.theme && (d.profile || d.look === 'auto')) return locate('top');
       if (d.profile || jobs.includes(a.theme)) return switchProject(a.theme);
-      d.theme = a.theme;
-      applyLook(d, 'auto');
+      d.theme = a.theme; applyLook(d, 'auto');
     } else if (a.color !== undefined) {
-      d.accent = a.color;
-      changed(undefined, true);
+      d.accent = a.color; changed(undefined, true);
     } else if (a.look) {
       locate(a.look);
-    } else if (btn.closest('[data-section]')) {
-      const id = btn.closest('[data-section]').dataset.section;
-      move(d.order, d.order.indexOf(id), a.move);
-      updateJump();
-      changed(d.hidden.includes(id) ? undefined : id, true);
-    } else if (btn.closest('[data-list]')) {
-      const key = btn.closest('[data-list]').dataset.list;
-      const rows = d[key];
+    } else if (section) {
+      const id = section.dataset.section; move(d.order, d.order.indexOf(id), a.move);
+      updateJump(); changed(d.hidden.includes(id) ? undefined : id, true);
+    } else if (list) {
+      const key = list.dataset.list, rows = d[key];
       let index = Number(btn.closest('[data-row]')?.dataset.row);
       if (a.add !== undefined) {
-        index = rows.length;
-        rows.push(lists[key][2].map(() => ''));
+        index = rows.push(lists[key][2].map(() => '')) - 1;
       } else if (a.remove !== undefined) {
         if (!await askConfirm({title:'删除这一项？', message:rows[index].join('  ') || lists[key][1], okLabel:'删除', danger:true})) return;
-        rows.splice(index, 1);
-        index = Math.min(index, rows.length - 1);
+        rows.splice(index, 1); index = Math.min(index, rows.length - 1);
       } else index = move(rows, index, a.move);
-      changed(undefined, true);
-      focusList(key, index);
+      changed(undefined, true); focusList(key, index);
     }
   });
   panel.addEventListener('input', e => {
-    const el = e.target;
-    const d = read().design;
-    const { field, setting, visible } = el.dataset;
+    const el = e.target, d = read().design, {field,setting,visible} = el.dataset;
     if (el.id === 'accent') {
       d.accent = el.value;
-      for (const swatch of options.querySelectorAll('.swatches button')) swatch.setAttribute('aria-pressed', 'false');
+      for (const swatch of options.querySelectorAll('.swatches button')) swatch.ariaPressed = 'false';
       changed();
     } else if (visible) {
       d.hidden = el.checked ? d.hidden.filter(id => id !== visible) : [...d.hidden, visible];
-      updateJump();
-      changed(el.checked ? visible : 'top', true);
+      updateJump(); changed(el.checked ? visible : 'top', true);
     } else if (setting) {
       if (setting === 'look') return applyLook(d, el.value);
       d[setting] = el.type === 'checkbox' ? el.checked : el.value;
@@ -418,27 +341,19 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
         const target = key === 'profile' ? d.profile : d.profile.blocks[Number(key.at(-1))];
         target[i] = el.value;
       } else if (i !== undefined) {
-        changeField(field, el.value);
-        return refresh(undefined, 100);
+        changeField(field, el.value); return refresh(undefined, 100);
       } else {
         d.copy[field] = el.value;
-        if (field.startsWith('nav-')) {
-          updateProfileLabels();
-          setVocabulary(d);
-          updateJump();
-        }
+        if (field.startsWith('nav-')) { updateProfileLabels(); setVocabulary(d); updateJump(); }
       }
       changed();
     }
   });
-  panel.addEventListener('change', e => {
-    if (e.target === jump) locate(jump.value);
-    if (e.target.id === 'text-group') {
-      group = e.target.value;
-      draw();
-      locate(groups[group][1]);
-    }
+  jump.onchange = () => locate(jump.value);
+  panel.addEventListener('change', ({target}) => {
+    if (target.id === 'text-group') { group = target.value; draw(); locate(groups[group][1]); }
   });
+  function populate() { setVocabulary(read().design); draw(); updateJump(); }
   return {
     leaveCanvas,
     inspect(next, field, phone) {
@@ -447,26 +362,16 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
       mode = next;
       if (mode === 'position') { mobile = phone; resize(); }
       draw();
-      if (mode === 'position') {
-        refresh();
-        setTimeout(() => position.locate(field), 0);
-      }
+      if (mode === 'position') { refresh(); setTimeout(() => position.locate(field), 0); }
     },
-    reset() { leaveCanvas(); setVocabulary(read().design); mode = "theme"; group = "hero"; picking = true; draw(); updateJump(); refresh("top"); },
+    reset() { leaveCanvas(); mode = "theme"; group = "hero"; picking = true; populate(); refresh("top"); },
     async open() {
-      setVocabulary(read().design);
-      draw();
-      updateJump();
-      resize();
+      populate(); resize();
       if (origin) return refresh();
       try {
-        const result = await api.designer();
-        origin = new URL(result.url).origin;
-        frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-        frame.src = result.url;
-      } catch {
-        $('preview-status').textContent = '未能启动预览。重新进入此页可重试。';
-      }
+        const result = await api.designer(); origin = new URL(result.url).origin;
+        frame.setAttribute('sandbox','allow-scripts allow-same-origin'); frame.src = result.url;
+      } catch { $('preview-status').textContent = '未能启动预览。重新进入此页可重试。'; }
     }
   };
 };

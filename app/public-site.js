@@ -16,27 +16,21 @@ function imagePaths(data) {
 }
 
 function publicContent(content) {
-  const data = structuredClone(content);
-  const d = create(data.design);
+  const data = structuredClone(content), d = create(data.design);
   if (data.design) data.design = d;
-  const hidden = new Set(d.hidden);
-  const active = [layoutKey(d, false), layoutKey(d, true)];
+  const hidden = new Set(d.hidden), active = [layoutKey(d, false), layoutKey(d, true)];
   d.offsets = Object.fromEntries(Object.entries(d.offsets).filter(([key]) => active.includes(key)));
   const layout = layoutName(d);
   const extras = Object.fromEntries(Object.entries(d.extras[layout] || {}).filter(([,item]) =>
     !hidden.has(item.section) && (item.image || item.text.trim())));
   d.extras = Object.keys(extras).length ? {[layout]:extras} : {};
   // 职业主页和通用版式都替换图文首屏。图文版的信息卡仍使用 topRight 和 roll。
-  if (d.profile || Object.hasOwn(editions, d.look)) {
-    d.copy.prefix = d.copy.coords = d.copy.scroll = '';
-  }
+  if (d.profile || Object.hasOwn(editions, d.look)) d.copy.prefix = d.copy.coords = d.copy.scroll = '';
   if (d.profile) {
     data.hero.topRight = d.copy.roll = '';
     for (const [i, id] of ['stories', 'contact-sheet', 'about'].entries()) {
       if (hidden.has(id)) d.profile.blocks[i] = {title:'', intro:'', items:[]};
-      for (const row of d.profile.blocks[i].items) {
-        for (const k of [5,7]) if (!validLink(row[k])) row[k-1] = row[k] = '';
-      }
+      for (const row of d.profile.blocks[i].items) for (const k of [5,7]) if (!validLink(row[k])) row[k-1] = row[k] = '';
     }
     if (hidden.has('contact')) data.site.city = '';
   }
@@ -46,13 +40,12 @@ function publicContent(content) {
   data.works = d.profile || hidden.has('stories') ? [] : publishable(data.works);
   if (d.profile || hidden.has('contact-sheet')) data.frames = [];
   data.notes = hidden.has('journal') ? [] : publishable(data.notes);
-  for (const entry of [...data.works, ...data.notes]) delete entry.draft;
+  for (const work of data.works) delete work.draft;
   for (const note of data.notes) {
+    delete note.draft;
     if (d.textNotes || note.hideImage) note.image = '';
   }
-  if (d.profile || hidden.has('about')) {
-    for (const key of Object.keys(data.about)) data.about[key] = '';
-  }
+  if (d.profile || hidden.has('about')) for (const key of Object.keys(data.about)) data.about[key] = '';
   if (hidden.has('contact')) {
     data.contact = { lede: '' };
     data.site.email = data.site.wechat = data.site.booking = '';
@@ -67,9 +60,7 @@ function publicContent(content) {
   if (hidden.size === d.order.length) d.copy.scroll = d.copy.menuTitle = d.copy.mark = '';
   for (const [group, [, id]] of Object.entries(groups)) {
     if ((d.profile && ['stories','sheet','about'].includes(group)) || hidden.has(id) || (group === 'form' && (!d.showForm || !data.site.email.trim()))) {
-      for (const [key, , initial] of fields[group]) {
-        if (initial !== null) d.copy[key] = '';
-      }
+      for (const [key, , initial] of fields[group]) if (initial !== null) d.copy[key] = '';
     }
   }
   for (const [key, [group]] of Object.entries(lists)) {
@@ -111,8 +102,7 @@ function publicHtml(html, { site, hero }) {
 
 // 编辑器可以随时换款，公开网页只有一种外观。保留原来的层叠顺序和共享的响应式规则。
 function publishedStyles({theme = 'dark', look = 'auto', profile} = {}) {
-  const active = look === 'auto' ? theme : look;
-  const edition = Object.hasOwn(editions,active);
+  const active = look === 'auto' ? theme : look, edition = Object.hasOwn(editions,active);
   const styles = new Set(['styles','custom','mobile','mobile-classic','mobile-profile','fonts/fonts',active]);
   if (profile || edition) styles.add('role-base');
   if (edition || ['folio','landscape','chronicle','tutor'].includes(active)) styles.add('editions');
@@ -134,10 +124,7 @@ async function withPublicSite(source, content, serialize, use) {
     'assets/images/placeholder-cover.webp', 'assets/images/placeholder-gallery.webp',
     'roles.js', 'placement.js', 'fonts/OFL.txt', ...imagePaths(data),
   ]);
-  if (Object.hasOwn(editions, data.design?.look)) {
-    files.add('art');
-    files.add('art/' + data.design.look + '.svg');
-  }
+  if (Object.hasOwn(editions, data.design?.look)) files.add('art').add('art/' + data.design.look + '.svg');
   const styles = publishedStyles(data.design);
   html = html.replace(/<link\b[^>]*\bhref=["'](?:\.\/)?((?:fonts\/)?[\w-]+)\.css["'][^>]*>/gi, (tag, name) => {
     if (!styles.has(name)) return '';
@@ -156,13 +143,11 @@ async function withPublicSite(source, content, serialize, use) {
       },
     });
     // 职业示例只用于创建草稿，公开站点直接读取自己的数据。
-    for (const name of jobs) html = html.replace(`<script src="${name}.js"></script>`, '');
+    html = html.replace(/<script src="(\w+)\.js"><\/script>/g, (tag, id) => jobs.includes(id) ? '' : tag);
     fs.writeFileSync(path.join(dir, 'index.html'), publicHtml(html, data));
     fs.writeFileSync(path.join(dir, 'content.js'), serialize(data));
     return await use(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
-  }
+  } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); }
 }
 
 module.exports = { withPublicSite, imagePaths, publicContent };

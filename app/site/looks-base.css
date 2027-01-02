@@ -1,29 +1,19 @@
 /* 共享图文布局。信息卡、首屏照片和标题可独立隐藏。 */
 html:is([data-theme="ink"],[data-theme="coast"],[data-theme="citrus"],.gallery-theme) {
-  --gold-bright:var(--gold); --gold-deep:var(--gold); --cream-muted:var(--muted); --line:color-mix(in srgb,var(--cream) 16%,transparent); --line-strong:color-mix(in srgb,var(--cream) 34%,transparent);
-  color-scheme:light;
-  .brand { max-width:23% } .header-cta { max-width:18vw; white-space:normal } .primary-nav { min-width:0; gap:clamp(16px,2vw,36px) }
-  .primary-nav a { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:.73rem } .profile-hero { padding:clamp(128px,10vw,156px) 0 clamp(48px,5vw,82px) }
-  .profile-intro { display:flex; flex-direction:column; align-items:flex-start } .profile-intro > *, .profile-panel > * { max-width:100%; min-width:0 }
-  .profile-intro h1 { margin-block:18px 22px; font:620 clamp(2.3rem,4.8vw,4.65rem)/1.25 var(--font-display); text-wrap:balance } .profile-kicker { font-weight:620; letter-spacing:.13em }
-  .profile-role { order:1; margin-bottom:12px; font-weight:600; color:var(--cream) } .profile-lede { order:2; font-size:1rem; line-height:1.95 } .profile-intro .hero-actions { order:3; gap:14px }
-  .hero-actions .btn { padding:13px 24px; font-size:.9rem; box-shadow:none } .btn--gold:hover { background:var(--gold); color:white } .profile-panel :is(ol,li) { min-width:0 }
-  .profile-panel ol { display:flex; flex-wrap:wrap; gap:4px 16px } .profile-panel li { font-size:.86rem; padding:0; border:0; color:var(--ink-soft); line-height:1.7 }
-  .profile-panel h2 { font:600 .86rem/1.7 var(--font-cn); letter-spacing:.06em } .profile-panel[data-cover="none"] { display:block; text-align:left; border-block:1px solid var(--line); padding:28px 0 }
-  .profile-panel[data-cover="none"] h2 { font-size:1.25rem } .profile-panel[data-cover="none"] ol { margin-top:12px; display:grid; gap:9px } .profile-panel[data-cover="none"] li { font-size:1rem }
-  .profile-hero .container:has(.profile-panel[hidden]) .profile-intro { max-width:50rem; margin-inline:auto; text-align:center; align-items:center } .profile-list { row-gap:38px }
-  .profile-list small { line-height:1.5 } .profile-list p { line-height:1.9 } .note-media { width:100%; aspect-ratio:1.55 }
-  .journal-grid .note-card .note-open { display:flex; height:100%; flex-direction:column; gap:0 } .journal-grid .note-card .note-body { display:flex; flex:1; flex-direction:column; width:100% }
-  .journal-grid .note-card .note-read { margin-top:auto; align-self:flex-start } .journal-grid .note-card .note-body h3 { margin:0; line-height:1.55 } .contact-form-wrap { box-shadow:none }
-  .footer-nav { flex-wrap:wrap; gap:10px 20px } .footer-brand { flex-wrap:wrap } :is(.footer-brand em,.footer-issue span,.footer-clocks span,.back-top) { color:var(--muted) }
+  --gold-bright:var(--gold);--gold-deep:var(--gold);--cream-muted:var(--muted);--line:color-mix(in srgb,var(--cream) 16%,transparent);--line-strong:color-mix(in srgb,var(--cream) 34%,transparent);color-scheme:light;
+  .brand {max-width:23%} .header-cta {max-width:18vw;white-space:normal} .primary-nav {min-width:0;gap:clamp(16px,2vw,36px)} .primary-nav a {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.73rem} .profile-hero {padding:clamp(128px,10vw,156px) 0 clamp(48px,5vw,82px)}
+  .profile-intro {display:flex;flex-direction:column;align-items:flex-start} .profile-intro>*,.profile-panel>* {max-width:100%;min-width:0} .profile-intro h1 {margin-block:18px 22px;font:620 clamp(2.3rem,4.8vw,4.65rem)/1.25 var(--font-display);text-wrap:balance}
+  .profile-kicker {font-weight:620;letter-spacing:.13em} .profile-role {order:1;margin-bottom:12px;font-weight:600;color:var(--cream)} .profile-lede {order:2;font-size:1rem;line-height:1.95} .profile-intro .hero-actions {order:3;gap:14px}
+  .hero-actions .btn {padding:13px 24px;font-size:.9rem;box-shadow:none} .btn--gold:hover {background:var(--gold);color:white} .profile-panel :is(ol,li) {min-width:0} .profile-panel ol {display:flex;flex-wrap:wrap;gap:4px 16px}
+  .profile-panel li {font-size:.86rem;padding:0;border:0;color:var(--ink-soft);line-height:1.7} .profile-panel h2 {font:600 .86rem/1.7 var(--font-cn);letter-spacing:.06em} .profile-panel[data-cover="none"] {display:block;text-align:left;border-block:1px solid var(--line);padding:28px 0}
+  .profile-panel[data-cover="none"] h2 {font-size:1.25rem} .profile-panel[data-cover="none"] ol {margin-top:12px;display:grid;gap:9px} .profile-panel[data-cover="none"] li {font-size:1rem}
+  .profile-hero .container:has(.profile-panel[hidden]) .profile-intro {max-width:50rem;margin-inline:auto;text-align:center;align-items:center} .profile-list {row-gap:38px} .profile-list small {line-height:1.5} .profile-list p {line-height:1.9} .note-media {width:100%;aspect-ratio:1.55}
+  .journal-grid .note-card .note-open {display:flex;height:100%;flex-direction:column;gap:0} .journal-grid .note-card .note-body {display:flex;flex:1;flex-direction:column;width:100%} .journal-grid .note-card .note-read {margin-top:auto;align-self:flex-start}
+  .journal-grid .note-card .note-body h3 {margin:0;line-height:1.55} .contact-form-wrap {box-shadow:none} .footer-nav {flex-wrap:wrap;gap:10px 20px} .footer-brand {flex-wrap:wrap} :is(.footer-brand em,.footer-issue span,.footer-clocks span,.back-top) {color:var(--muted)}
   @media (max-width:1020px) {
-    .brand { max-width:55% } .header-cta { max-width:22vw } .profile-intro .hero-actions { gap:10px; margin-top:20px } .hero-actions .btn { font-size:.83rem; padding:11px 16px }
-    .profile-list article:last-child:nth-child(odd) { grid-column:1/-1 } .profile-list article:last-child:nth-child(odd) img { max-width:460px }
-  }
+    .brand {max-width:55%} .header-cta {max-width:22vw} .profile-intro .hero-actions {gap:10px;margin-top:20px} .hero-actions .btn {font-size:.83rem;padding:11px 16px} .profile-list article:last-child:nth-child(odd) {grid-column:1/-1}
+    .profile-list article:last-child:nth-child(odd) img {max-width:460px} }
   @media (max-width:760px) {
-    .brand { max-width:75% } .profile-hero { padding:104px 0 38px } .profile-intro h1 { font-size:clamp(2rem,10vw,3.6rem); margin-block:14px } .profile-role { margin-bottom:6px; font-size:.87rem }
-    .profile-lede { font-size:.92rem; line-height:1.85 } .profile-panel ol { gap:5px 12px } .profile-panel li, .profile-panel h2 { font-size:.75rem } .profile-list { gap:22px }
-    .journal-grid { grid-template-columns:minmax(0,1fr); gap:20px } .journal-grid .note-card .note-open { flex-direction:column } .journal-grid .note-card .note-body h3 { font-size:1.12rem; -webkit-line-clamp:4 }
-    .journal-grid .note-card .note-body .note-excerpt { font-size:.88rem; margin-block:10px }
-  }
-}
+    .brand {max-width:75%} .profile-hero {padding:104px 0 38px} .profile-intro h1 {font-size:clamp(2rem,10vw,3.6rem);margin-block:14px} .profile-role {margin-bottom:6px;font-size:.87rem} .profile-lede {font-size:.92rem;line-height:1.85} .profile-panel ol {gap:5px 12px}
+    .profile-panel li,.profile-panel h2 {font-size:.75rem} .profile-list {gap:22px} .journal-grid {grid-template-columns:minmax(0,1fr);gap:20px} .journal-grid .note-card .note-open {flex-direction:column} .journal-grid .note-card .note-body h3 {font-size:1.12rem;-webkit-line-clamp:4}
+    .journal-grid .note-card .note-body .note-excerpt {font-size:.88rem;margin-block:10px} } }

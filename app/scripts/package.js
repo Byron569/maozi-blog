@@ -46,6 +46,9 @@ async function build() {
       asar:{unpackDir:'site'}, afterPrune:[require('./release').prepare], overwrite:true, prune:true, junk:true,
       ignore:[
         /^\/(?:scripts|\.DS_Store|previews)(?:\/|$)/, /^\/node_modules\/ssh2\/test(?:\/|$)/,
+        // HEIC 只在主进程解码。heic-decode 引用 wasm-bundle.js，内含 WASM，保留全部许可文件。
+        /^\/node_modules\/libheif-js\/(?:(?:index|wasm)\.js|libheif\/libheif\.js|libheif-wasm\/(?:libheif\.(?:js|wasm)|libheif-bundle\.mjs))$/,
+        /^\/node_modules\/(?:pngjs\/browser|heic-convert\/(?:formats-)?browser)\.js$/,
         // ssh2 可选的本机编译工具和 CPU 探测扩展不能跨平台复用。
         /^\/node_modules\/(?:cpu-features|nan|buildcheck)(?:\/|$)/, /^\/node_modules\/.*(?:\.map|\.d\.[cm]?ts)$/,
       ],
