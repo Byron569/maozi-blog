@@ -2,7 +2,7 @@
 
 **当前适合本地试用和小范围验收。** [GitHub 预发布页](https://github.com/Byron569/yeyu-blog/releases/tag/v2.1.0-rc.3)提供两个桌面包和 SHA256SUMS.txt。稳定版仍为 2.0.0。本次没有向生产服务器发布网站。
 
-[29 秒开博与写作](../previews/页屿上手演示.mp4) · [15 秒拖动排版](../previews/页屿微调.mp4) · [微调操作指南](USER_GUIDE.md#position) · [服务器部署说明](SERVER_SETUP.md) · [源码、测试与构建](../README.md)
+[29 秒开博与写作](../previews/页屿上手演示.mp4) · [15 秒拖动排版](../previews/页屿微调.mp4) · [微调操作指南](USER_GUIDE.md#position) · [服务器部署说明](SERVER_SETUP.md) · [源码、测试与构建](DEVELOPMENT.md)
 
 ## RC3 的变化
 

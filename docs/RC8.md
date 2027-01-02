@@ -30,7 +30,7 @@
 
 ## 如何复核
 
-参照 [README 的测试和构建说明](../README.md) 安装开发依赖。在项目根目录执行以下命令。使用两份打包目录比较大小时，需先保留 RC7 和 RC8 各自的构建输出。
+参照 [开发指南](DEVELOPMENT.md#验证) 安装开发依赖。在项目根目录执行以下命令。使用两份打包目录比较大小时，需先保留 RC7 和 RC8 各自的构建输出。
 
 ```sh
 node scripts/measure-source.cjs 5a8ef31 HEAD
