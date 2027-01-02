@@ -2,15 +2,15 @@
 
 在自己的电脑上做一本网上杂志。挑一款模板，写下名字和第一篇文章。想换个位置就直接拖动，想看手机效果就切换画布。离线也能写，不用安装编程工具。
 
-**当前源码为 2.1 RC6，每种身份都能选 50 款模板。** 下方公开下载链接仍为 RC3，未包含新版模板库和 AI 帮选。[查看 50 款](previews/页屿模板库.jpg) · [版本说明与实测](docs/RC6.md) · [如何选款](docs/USER_GUIDE.md#ai)
+**页屿 2.1 RC6 为每种身份提供 50 款模板。** 先看 8 款精选，打开模板库按喜好筛选，也可以让 AI 推荐 3 款。[查看 50 款](previews/页屿模板库.jpg) · [版本说明与实测](docs/RC6.md) · [如何选款](docs/USER_GUIDE.md#ai)
 
-**[下载 Mac 版 · Apple 芯片](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-macOS-arm64.zip)**　·　**[下载 Windows 版 · x64](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-Windows-x64.zip)**　·　[看 29 秒操作演示](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-tour.mp4)　·　[图文指南](docs/USER_GUIDE.md)
+**[下载 Mac 版 · Apple 芯片](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.6/yeyu-2.1.0-rc.6-macOS-arm64.zip)**　·　**[下载 Windows 版 · x64](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.6/yeyu-2.1.0-rc.6-Windows-x64.zip)**　·　[看 29 秒操作演示（RC3）](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-tour.mp4)　·　[图文指南](docs/USER_GUIDE.md)
 
 ![页屿的博客工作室，中央是林夏的示例博客《海边散步的人》，右侧可以调整字体、强调色和版式](previews/页屿工作室.jpg)
 
-**[2.1 RC3 候选版](https://github.com/Byron569/yeyu-blog/releases/tag/v2.1.0-rc.3)**　Mac 使用临时签名，未经 Apple 公证。Windows 未签名，已校验包结构，尚未在 Windows 实机运行。[验证记录与商用发布清单](docs/RELEASE_2.1.md)　·　[上一稳定版 2.0](https://github.com/Byron569/yeyu-blog/releases/tag/v2.0.0)
+**[2.1 RC6 候选版](https://github.com/Byron569/yeyu-blog/releases/tag/v2.1.0-rc.6)**　Mac 使用临时签名，未经 Apple 公证。Windows 未签名，已校验包结构，尚未在 Windows 实机运行。[下载校验值](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.6/SHA256SUMS.txt)　·　[上一稳定版 2.0](https://github.com/Byron569/yeyu-blog/releases/tag/v2.0.0)
 
-从这一版起，「毛子个人博客」更名为「页屿」。个人网站仍显示你填写的站名。退出旧版并备份后再升级。新版会识别原工作区，也可导入旧版的 `.maozi` 备份。[升级与换机说明](docs/USER_GUIDE.md#upgrade)
+「毛子个人博客」已更名为「页屿」。个人网站仍显示你填写的站名。升级前请先备份并退出旧版。新版会识别原工作区，也可导入旧版的 `.maozi` 备份。[升级与换机说明](docs/USER_GUIDE.md#upgrade)
 
 ## 先选喜欢的样式
 
