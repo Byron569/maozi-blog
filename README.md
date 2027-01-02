@@ -2,11 +2,11 @@
 
 在自己的电脑上做一本网上杂志。挑一款模板，写下名字和第一篇文章。想换个位置就直接拖动，想看手机效果就切换画布。离线也能写，不用安装编程工具。
 
-**[下载 Mac 版 · Apple 芯片](https://github.com/Byron569/maozi-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-macOS-arm64.zip)**　·　**[下载 Windows 版 · x64](https://github.com/Byron569/maozi-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-Windows-x64.zip)**　·　[看 29 秒操作演示](https://github.com/Byron569/maozi-blog/releases/download/v2.1.0-rc.3/yeyu-tour.mp4)　·　[图文指南](docs/USER_GUIDE.md)
+**[下载 Mac 版 · Apple 芯片](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-macOS-arm64.zip)**　·　**[下载 Windows 版 · x64](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-2.1.0-rc.3-Windows-x64.zip)**　·　[看 29 秒操作演示](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-tour.mp4)　·　[图文指南](docs/USER_GUIDE.md)
 
 ![页屿的博客工作室，中央是林夏的示例博客《海边散步的人》，右侧可以调整字体、强调色和版式](previews/页屿工作室.jpg)
 
-**[2.1 RC3 候选版](https://github.com/Byron569/maozi-blog/releases/tag/v2.1.0-rc.3)**　Mac 使用临时签名，未经 Apple 公证。Windows 未签名，已校验包结构，尚未在 Windows 实机运行。[验证记录与商用发布清单](docs/RELEASE_2.1.md)　·　[上一稳定版 2.0](https://github.com/Byron569/maozi-blog/releases/tag/v2.0.0)
+**[2.1 RC3 候选版](https://github.com/Byron569/yeyu-blog/releases/tag/v2.1.0-rc.3)**　Mac 使用临时签名，未经 Apple 公证。Windows 未签名，已校验包结构，尚未在 Windows 实机运行。[验证记录与商用发布清单](docs/RELEASE_2.1.md)　·　[上一稳定版 2.0](https://github.com/Byron569/yeyu-blog/releases/tag/v2.0.0)
 
 从这一版起，「毛子个人博客」更名为「页屿」。个人网站仍显示你填写的站名。退出旧版并备份后再升级。新版会识别原工作区，也可导入旧版的 `.maozi` 备份。[升级与换机说明](docs/USER_GUIDE.md#upgrade)
 
@@ -34,7 +34,7 @@ Apple 芯片 Mac（macOS 13 及以上）解压后打开「页屿.app」。Window
 
 ![在页屿中选中网页元素并拖动，右侧显示位置和可恢复的坐标](previews/页屿微调.jpg)
 
-电脑和手机分别保存位置。左上角可以收起导航，画布右上角可以放大。按 Esc 退出放大。[看 15 秒拖动演示](https://github.com/Byron569/maozi-blog/releases/download/v2.1.0-rc.3/yeyu-position.mp4)　·　[查看操作和边界](docs/USER_GUIDE.md#position)　·　[手机画布](previews/页屿手机.jpg)
+电脑和手机分别保存位置。左上角可以收起导航，画布右上角可以放大。按 Esc 退出放大。[看 15 秒拖动演示](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-position.mp4)　·　[查看操作和边界](docs/USER_GUIDE.md#position)　·　[手机画布](previews/页屿手机.jpg)
 
 ## 同一份内容，十种风格
 
@@ -51,7 +51,7 @@ Apple 芯片 Mac（macOS 13 及以上）解压后打开「页屿.app」。Window
 
 新风格的首屏可以用内置插画、自己的图片，或只留文字。上传的照片可旋转、缩放和裁剪，支持 iPhone 的 HEIC 格式。还可以改标题字体、强调色、导航名称、按钮去向和页脚。
 
-**想先试一试？** [下载 2.1 RC3 完整源码](https://github.com/Byron569/maozi-blog/archive/refs/tags/v2.1.0-rc.3.zip)，解压后双击根目录的 `模板预览.html`。用左右箭头换样式，切换电脑和手机宽度。预览只读示例，不会改动你的草稿。请保留完整目录，直接在 GitHub 中点击 HTML 文件只能看到源码。
+**想先试一试？** [下载 2.1 RC3 完整源码](https://github.com/Byron569/yeyu-blog/archive/refs/tags/v2.1.0-rc.3.zip)，解压后双击根目录的 `模板预览.html`。用左右箭头换样式，切换电脑和手机宽度。预览只读示例，不会改动你的草稿。请保留完整目录，直接在 GitHub 中点击 HTML 文件只能看到源码。
 
 ## 换身份时，原来的内容去了哪里？
 

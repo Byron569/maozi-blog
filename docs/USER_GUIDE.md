@@ -1,6 +1,6 @@
 # 页屿使用指南
 
-本指南适用于 [**2.1 RC3 候选版**](https://github.com/Byron569/maozi-blog/releases/tag/v2.1.0-rc.3)。先解压对应系统的桌面 ZIP。已有网站的用户请先备份，再启动新版。[2.0.0 旧版](https://github.com/Byron569/maozi-blog/releases/tag/v2.0.0)没有「位置」选项。只想看模板时，可以双击完整源码目录中的 `模板预览.html`。
+本指南适用于 [**2.1 RC3 候选版**](https://github.com/Byron569/yeyu-blog/releases/tag/v2.1.0-rc.3)。先解压对应系统的桌面 ZIP。已有网站的用户请先备份，再启动新版。[2.0.0 旧版](https://github.com/Byron569/yeyu-blog/releases/tag/v2.0.0)没有「位置」选项。只想看模板时，可以双击完整源码目录中的 `模板预览.html`。
 
 - **Apple 芯片 Mac**　打开 `页屿.app`，也可将它拖到「应用程序」。应用使用本机临时签名，未经 Apple 公证。
 - **Windows 64 位（x64）**　完整解压 Windows 压缩包，保留同一目录的所有文件，双击 `页屿.exe`。此包未经数字签名，已检查文件和版本，尚未在 Windows 实机上测试。
@@ -175,4 +175,4 @@
 
 **哪些内容会公开？** 导出和发布只使用当前草稿。未公开的文章和作品、隐藏的栏目、已关闭的表单文案、隐藏的文章配图、其他草稿和本机备份都不会随这次导出或发布带出。仍在可见位置使用的图片会保留。经典模板的「关于我」也会展示城市，若不想公开城市，请清空该字段。隐藏内容不会撤回之前已交付的 ZIP 或已发布的旧版本。
 
-[查阅 1.1.1 旧版说明](https://github.com/Byron569/maozi-blog/blob/v2.1.0-rc.2/docs/USER_GUIDE.md)
+[查阅 1.1.1 旧版说明](https://github.com/Byron569/yeyu-blog/blob/v2.1.0-rc.2/docs/USER_GUIDE.md)
