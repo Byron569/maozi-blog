@@ -14,6 +14,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'yeyu-migration-'));
 const bundle = path.join(tmp, '跨设备工程.yeyu'), legacy = path.join(tmp, '旧版.maozi'), secret = randomUUID();
 const magic = Buffer.from('YEYU/1\n');
 const photo = 'assets/images/original.webp';
+const freePhoto = 'assets/images/free.webp';
+const freeStyle = [16,-8,{turn:12,scale:75,opacity:85,layer:4}];
 let snapshot, original, active, archive;
 
 function profileTest() {
@@ -92,8 +94,13 @@ async function exportTest({app, call, page, dir, root, site}) {
   assert.ok((await call('saveContent', content)).savedAt);
   snapshot = (await call('snapshotContent')).backup;
   for (const theme of ['campus', 'agency', 'tutor', 'engineer']) {
+    if (theme === 'campus') fs.writeFileSync(path.join(site, freePhoto), original);
     const data = await page.evaluate(key => window.BlogProfiles.create(key), theme);
-    data.design.offsets = {[theme + '-mobile']:{cover:[12,-8]}};
+    data.design.extras[theme] = {
+      'extra.picture':{section:'top',text:'自由图片',image:freePhoto},
+      'extra.caption':{section:'about',text:theme + ' 的文字'},
+    };
+    data.design.offsets = {[theme + '-mobile']:{cover:[12,-8],'extra.picture':freeStyle}};
     data.site.name = '草稿-' + theme;
     active = (await call('switchProject', theme, data)).content;
     assert.deepEqual(active, data);
@@ -207,7 +214,11 @@ async function importTest({app, page, ready, call, dir, root, site}) {
     const {content} = await call('switchProject',theme);
     assert.equal(content.site.name,'草稿-' + theme);
     assert.deepEqual(content.design.offsets[theme+'-mobile'].cover,[12,-8]);
+    assert.deepEqual(content.design.offsets[theme+'-mobile']['extra.picture'],freeStyle);
+    assert.equal(content.design.extras[theme]['extra.caption'].text,theme + ' 的文字');
+    assert.deepEqual(fs.readFileSync(path.join(site,content.design.extras[theme]['extra.picture'].image)),original);
   }
+  console.log('✓ 工程迁移后四种职业模板的自由文字、独立图片及手机样式保留');
 }
 
 async function main() {

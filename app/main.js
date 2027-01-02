@@ -785,7 +785,8 @@ function registerIpc() {
   handle('app:check-site', async () => {
     const {data, images} = visitorSite();
     const missing = [...images].filter(rel => { try { imageFile(rel); return false; } catch { return true; } });
-    const widths = [390,1280].filter(w => Object.keys(data.design?.offsets[blogDesign.layoutKey(data.design, w === 390)] || {}).length);
+    const widths = [390,1280].filter(w => Object.keys(data.design?.extras || {}).length ||
+      Object.keys(data.design?.offsets[blogDesign.layoutKey(data.design, w === 390)] || {}).length);
     return widths.length ? {missing, widths, data, ...await designer()} : {missing};
   });
 

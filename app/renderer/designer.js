@@ -1,5 +1,5 @@
 /* 设计面板与实际网页共用同一份内容。只有已知字段能从预览定位到表单。 */
-window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape: esc, markDirty, askConfirm, editEntry, changeField }) => {
+window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape: esc, markDirty, askConfirm, editEntry, changeField, chooseImage }) => {
   const { themes: classic, jobs, lists, validLink, editions, looks, supportsArt } = window.BlogDesign;
   const jobThemes = Object.fromEntries(jobs.map(key => {
     const {title,tag,accent} = window.BlogRoles[key];
@@ -102,7 +102,7 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
   let mode = 'theme', group = 'hero', mobile = false, picking = true;
   let origin, ready = false, timer, pendingSection;
   const send = obj => { if (ready) frame.contentWindow.postMessage(obj, origin); };
-  const position = window.createPositionEditor({ read, send, markDirty, mobile:() => mobile });
+  const position = window.createPositionEditor({ read, send, markDirty, chooseImage, jump, mobile:() => mobile });
   function refresh(section, delay = 0) {
     if (section) pendingSection = section;
     clearTimeout(timer);
@@ -125,13 +125,14 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     $('canvas-size').textContent = width + ' × ' + height + '  ·  ' + Math.round(scale*100) + '%';
     Object.assign($('preview-box').style, {width: width*scale + 'px', height: height*scale + 'px'});
     Object.assign(frame.style, {width: width + 'px', height: height + 'px', transform: `scale(${scale})`});
+    send({canvasScale:scale});
     for (const el of panel.querySelectorAll('[data-device]')) el.setAttribute('aria-pressed', String((el.dataset.device === 'mobile') === mobile));
   }
   new ResizeObserver(resize).observe($('stage'));
 
   function updatePick() {
     const placing = mode === 'position';
-    const [icon,caption,tip] = placing ? ['check','完成微调','拖动调整位置 · 粉色线表示对齐 · 完成后自动保存在本机']
+    const [icon,caption,tip] = placing ? ['check','完成微调','拖动移动 · 拉角缩放 · 圆点旋转 · 粉色线对齐']
       : picking ? ['pick','点选编辑','点预览中的文字或图片，即可编辑对应内容']
       : ['eye','浏览模式','可浏览网页和打开文章，点「浏览模式」恢复编辑'];
     $('pick').ariaPressed = String(placing || picking);
@@ -297,7 +298,13 @@ window.createDesigner = ({ api, read, switchProject, updateProfileLabels, escape
     if (e.data?.type === 'ready') {
       ready = true;
       $('preview-status').hidden = true;
+      resize();
       refresh();
+    } else if (e.data?.type === 'pickExtra' && !panel.hidden && picking && window.BlogDesign.validTarget(e.data.key)) {
+      leaveCanvas();
+      mode = 'position';
+      draw();
+      position.locate(e.data.key);
     } else if (mode === 'position' && !panel.hidden && e.data) {
       position.message(e.data);
     } else if (e.data?.type === 'pick' && !panel.hidden && picking) {

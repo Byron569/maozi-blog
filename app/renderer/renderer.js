@@ -1227,8 +1227,8 @@
     crop.cx = clamp(crop.cx, halfW, width - halfW);
     crop.cy = clamp(crop.cy, halfH, height - halfH);
     const { width: cw, height: ch } = canvas;
-    ctx.fillStyle = '#16130f';
-    ctx.fillRect(0, 0, cw, ch);
+    if (crop.req.applyExtra) ctx.clearRect(0, 0, cw, ch);
+    else { ctx.fillStyle = '#16130f'; ctx.fillRect(0, 0, cw, ch); }
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
@@ -1292,7 +1292,12 @@
   }
 
   function openCropDialog(req, img, url, file) {
-    const spec = SLOT_SPECS[req.specKey];
+    let spec = SLOT_SPECS[req.specKey];
+    if (req.applyExtra) {
+      const ratio = clamp(img.naturalWidth / img.naturalHeight, 0.5, 3);
+      const w = Math.round(1440 * Math.min(1,ratio));
+      spec = {w, h:Math.round(w/ratio), ratio:'自由图片'};
+    }
     crop = {
       req, spec, img, url, turns: 0, width: img.naturalWidth, height: img.naturalHeight,
       showGuide: req.specKey === 'hero.image' && state.design.theme === 'dark' && state.design.look === 'auto',
@@ -1347,6 +1352,12 @@
       if (blob.type && blob.type !== 'image/webp') throw new Error('当前环境不支持 WebP 压缩，无法保存。');
       const saved = await request('saveImage', {baseName, buffer:await blob.arrayBuffer()});
       if (saved.ok === false || !saved.path) throw new Error(saved.error || '保存图片失败。');
+      if (req.applyExtra) {
+        req.applyExtra(saved.path);
+        crop.saving = false;
+        closeCrop();
+        return;
+      }
       const oldPath = getByPath(state, pathStr);
       setByPath(state, pathStr, saved.path);
       revision += 1;
@@ -2087,6 +2098,11 @@
     designer = window.createDesigner({
       switchProject, updateProfileLabels,
       api, read: () => state, escape: escapeHtml, markDirty, askConfirm, editEntry,
+      chooseImage(slotEl, applyExtra) {
+        fileRequest = {slotEl, applyExtra, baseName:'extra', label:'自由图片', position:'当前模板的电脑和手机页面'};
+        fileInput.value = '';
+        fileInput.click();
+      },
       changeField(path, value) {
         const control = findFieldElement(path);
         if (!control) return;

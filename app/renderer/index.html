@@ -71,7 +71,7 @@
                 <button type="button" data-mode="theme" aria-pressed="true">模板</button>
                 <button type="button" data-mode="layout" aria-pressed="false">栏目</button>
                 <button type="button" data-mode="text" aria-pressed="false">文字</button>
-                <button type="button" data-mode="position" aria-pressed="false">位置</button>
+                <button type="button" data-mode="position" aria-pressed="false" title="移动、缩放、旋转，添加文字和图片">自由编辑</button>
               </nav>
               <div id="quick-blog">
                 <button type="button" id="btn-choose-blog" class="open-book" aria-haspopup="dialog">
@@ -82,15 +82,34 @@
               </div>
               <div id="design-options"></div>
               <div id="place-panel" hidden>
-                <div class="line-head"><h2>位置微调</h2><span id="place-area"></span></div>
-                <p class="design-help">拖动预览中的文字、按钮或图片。电脑与手机分别保存，其他版式不受影响。</p>
-                <label for="place-element">选中元素</label>
+                <div class="line-head"><h2>自由编辑</h2><span id="place-area"></span></div>
+                <div class="place-row place-insert">
+                  <button type="button" id="place-add-text">＋ 文字</button>
+                  <button type="button" id="place-add-image">＋ 图片</button>
+                </div>
+                <p class="design-help" id="place-instruction"></p>
+                <label class="place-heading" for="place-element">选中元素</label>
                 <select id="place-element"><option value="">在画布点选，或从列表选择</option></select>
+                <div class="place-row place-actions">
+                  <button type="button" id="place-undo">↶ 撤销</button>
+                  <button type="button" id="place-redo">↷ 重做</button>
+                  <button type="button" id="place-reset">恢复原位</button>
+                </div>
+                <div id="place-extra" hidden>
+                  <div class="line-head">
+                    <label class="place-heading" id="place-caption" for="place-content">文字内容</label>
+                    <button type="button" class="subtle" id="place-replace">更换图片</button>
+                    <button type="button" id="place-delete">移除</button>
+                  </div>
+                  <textarea id="place-content" rows="2" maxlength="300"></textarea>
+                  <label class="place-inline">所属栏目<select id="place-section"></select></label>
+                  <p class="design-help">图文随栏目公开，电脑和手机共用。位置与样式可分别调整。</p>
+                </div>
                 <fieldset id="place-coordinates" disabled>
-                  <legend>相对原位 <small>px</small></legend>
+                  <legend>位置与大小</legend>
                   <div class="place-row">
-                    <label>X<input id="place-x" aria-label="水平位移" type="number" min="-2000" max="2000" step="1"></label>
-                    <label>Y<input id="place-y" aria-label="垂直位移" type="number" min="-2000" max="2000" step="1"></label>
+                    <label>X<input id="place-x" aria-label="水平位移" type="number" min="-2000" max="2000"><small>px</small></label>
+                    <label>Y<input id="place-y" aria-label="垂直位移" type="number" min="-2000" max="2000"><small>px</small></label>
                   </div>
                   <div class="place-row" aria-label="微调位置">
                     <button type="button" data-nudge="-1,0" title="左移" aria-label="左移">←</button>
@@ -98,19 +117,38 @@
                     <button type="button" data-nudge="0,1" title="下移" aria-label="下移">↓</button>
                     <button type="button" data-nudge="1,0" title="右移" aria-label="右移">→</button>
                   </div>
+                  <div class="place-row">
+                    <label>缩放<input id="place-scale" type="number" min="25" max="300"><small>%</small></label>
+                    <label>旋转<input id="place-turn" type="number" min="-180" max="180"><small>°</small></label>
+                  </div>
+                  <div class="place-row">
+                    <label>不透明度<input id="place-opacity" type="number" min="10" max="100"><small>%</small></label>
+                    <label title="0 跟随模板，同一容器内数值越大越靠前">层级<input id="place-layer" type="number" min="0" max="20"></label>
+                  </div>
+                  <div id="place-type" hidden>
+                    <div class="line-head"><span class="place-heading">文字样式</span><button type="button" class="subtle" id="place-ink-reset">恢复字色</button></div>
+                    <div class="place-row">
+                      <select id="place-font" aria-label="选中文字的字体"><option value="auto">模板字体</option><option value="serif">宋体</option><option value="sans">黑体</option><option value="hand">手写体</option></select>
+                      <button type="button" id="place-bold" aria-pressed="false" title="加粗">加粗</button>
+                      <input type="color" id="place-color" aria-label="文字颜色" title="文字颜色">
+                    </div>
+                  </div>
+                  <div class="place-row place-clipboard">
+                    <button type="button" id="place-copy">复制样式</button>
+                    <button type="button" id="place-paste">粘贴样式</button>
+                    <button type="button" id="place-style-reset">还原样式</button>
+                  </div>
                 </fieldset>
-                <div class="place-row">
-                  <button type="button" id="place-undo">↶ 撤销</button>
-                  <button type="button" id="place-redo">↷ 重做</button>
-                  <button type="button" id="place-reset">恢复原位</button>
-                </div>
-                <div class="place-keys">
+                <div id="place-status" role="status"></div>
+                <details class="place-keys">
+                  <summary>操作提示与快捷键</summary>
                   <p>微移 1 像素 <kbd>方向键</kbd></p>
                   <p>微移 10 像素 <kbd>Shift + 方向键</kbd></p>
                   <p>忽略吸附 <kbd>Alt / ⌥ + 拖动</kbd></p>
+                  <p>每次旋转 15° <kbd>Shift + 旋转</kbd></p>
                   <p>取消拖动 <kbd>Esc</kbd></p>
-                </div>
-                <p class="design-help">移动会保留原来的排版空间。发布前请用两个预览窗口检查遮挡和边缘裁切。</p>
+                  <div class="design-help">层级为 0 时跟随模板，在同一容器里数字越大越靠前。移动、缩放与旋转会保留原来的排版空间，发布前请检查遮挡和边缘裁切。</div>
+                </details>
               </div>
             </div>
             <div id="canvas">

@@ -2,7 +2,7 @@
 window.initBlogEditor = (render) => {
   const root = document.documentElement;
   const send = payload => parent.postMessage(payload, '*');
-  const pickable = '[data-edit], [data-story], [data-roll], [data-note], .story-row, .about-portrait, .hero';
+  const pickable = '.yeyu-extra, [data-edit], [data-story], [data-roll], [data-note], .story-row, .about-portrait, .hero';
   let picking = true, arranging = false, hovered, selected, gesture;
   const style = document.createElement('style');
   style.textContent = `
@@ -12,23 +12,32 @@ window.initBlogEditor = (render) => {
     html:is(.picking,.arranging) .profile-hero .container:has(.edition-art) { pointer-events:none }
     html:is(.picking,.arranging) .profile-hero :is(.profile-intro, .profile-panel, .edition-art) { pointer-events:auto }
     html.arranging body { user-select:none }
+    html.measuring-template .yeyu-extra { display:none !important }
     html.arranging .profile-art { pointer-events:auto !important }
     html.arranging :is([data-place], [data-place] *) { cursor:grab !important; touch-action:none }
     html.arranging [data-picked] { outline:2px dashed #3492ff !important; outline-offset:2px }
-    html.arranging.moving body * { cursor:grabbing !important }
+    html.arranging.moving body * { cursor:var(--place-cursor, grabbing) !important }
     #place-box, #place-box > * { position:fixed; pointer-events:none; z-index:2147483647 }
-    #place-box { outline:2px solid #1576ef; outline-offset:1px; border-radius:2px; color:#1576ef }
-    #place-box > i { position:absolute; width:10px; height:10px; background:white; border:2px solid; border-radius:2px;
-      pointer-events:auto; cursor:grab; touch-action:none }
-    #place-box > i:nth-child(odd) { left:-5px }
-    #place-box > i:nth-child(even) { right:-5px }
-    #place-box > i:nth-child(-n+2) { top:-5px }
-    #place-box > i:nth-child(n+3) { bottom:-5px }
+    #place-box { outline:.14em solid #1576ef; outline-offset:1px; border-radius:2px; color:#1576ef;
+      font:600 12px/1.35 system-ui; letter-spacing:normal }
+    #place-box > i { display:grid; place-items:center; width:1.65em; height:1.65em; translate:-50% -50%;
+      font:inherit; pointer-events:auto; cursor:nwse-resize; touch-action:none }
+    #place-box > i:is(:nth-child(2),:nth-child(3)) { cursor:nesw-resize }
+    #place-box > i::after { content:''; width:.82em; height:.82em; background:white; border:.14em solid;
+      border-radius:.2em; box-shadow:0 1px .25em #18396542 }
+    #place-box > i[data-handle=turn] { cursor:grab; width:2em; height:2em }
+    #place-box > i[data-stem]::before { content:''; position:absolute; width:.14em; height:2.5em;
+      background:#1576ef; z-index:-1; pointer-events:none }
+    #place-box > i[data-stem=above]::before { top:50% }
+    #place-box > i[data-stem=below]::before { bottom:50% }
+    #place-box > i[data-handle=turn]::after { content:'↻'; width:1.5em; height:1.5em;
+      display:grid; place-items:center; border-radius:50%; font-size:1.25em; line-height:1 }
+    #place-box > i:hover::after { color:white; background:#1576ef; border-color:#1576ef }
     #place-box > b { background:#eb52a6 }
     #place-box > b:first-of-type { inset:0 auto 0 -1px; width:1px }
     #place-box > b:last-of-type { inset:-1px 0 auto; height:1px }
-    #place-box > span { background:#0969d4; color:white; border-radius:5px; padding:4px 9px;
-      font:600 12px/17px system-ui; font-variant-numeric:tabular-nums; white-space:pre; box-shadow:0 2px 8px #002d7026 }
+    #place-box > span { background:#0969d4; color:white; border-radius:.4em; padding:.3em .7em;
+      font:inherit; font-variant-numeric:tabular-nums; white-space:pre; box-shadow:0 2px 8px #002d7026 }
     html { scrollbar-width: thin; scroll-behavior:auto }
   `;
   document.head.appendChild(style);
@@ -37,25 +46,55 @@ window.initBlogEditor = (render) => {
   box.id = 'place-box';
   box.hidden = true;
   box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = '<i></i><i></i><i></i><i></i><b></b><b></b><span></span>';
+  box.innerHTML = '<i data-handle="scale" title="拖动角点，围绕中心等比缩放"></i>'.repeat(4) +
+    '<i data-handle="turn" title="拖动旋转，按住 Shift 每次转 15°"></i><b></b><b></b><span></span>';
   document.body.appendChild(box);
   const guides = box.querySelectorAll('b'), badge = box.lastChild;
+  const corners = box.querySelectorAll('[data-handle=scale]'), turn = box.querySelector('[data-handle=turn]');
   const find = key => key && document.querySelector('[data-place="' + CSS.escape(key) + '"]');
   const key = () => selected?.dataset.place || null;
   const xy = () => selected && window.BlogPlacement.get(selected);
   const clamp = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)));
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
 
+  // 选框始终包围实际内容。工具按画布缩放反向补偿，角点留在可视区域，避免大图或小字无法拖动。
+  let unit = 1;
+  function point(el,x,y) {
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+  }
   function paint() {
     const rect = selected?.getBoundingClientRect();
-    box.hidden = !rect?.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight;
+    box.hidden = !rect?.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight ||
+      rect.right < 0 || rect.left > innerWidth;
     if (box.hidden) return;
     const { left, top, width, height } = rect;
     Object.assign(box.style, { left:left+'px', top:top+'px', width:width+'px', height:height+'px' });
-    const [x,y] = xy();
-    badge.textContent = 'X  ' + x + '    Y  ' + y;
-    badge.style.left = clamp(left, 6, innerWidth - badge.offsetWidth - 8) + 'px';
-    badge.style.top = clamp(top < 36 ? rect.bottom + 9 : top - 34, 6, innerHeight - 31) + 'px';
+    const [x,y,{scale=100,turn:angle=0}={}] = xy();
+    badge.textContent = 'X ' + x + '   Y ' + y + '    ' + scale + '%   ' + angle + '°';
+    const ends = (start,size,max) => {
+      const min = unit*12;
+      const a = clamp(start + Math.min(0,size/2 - min),min,max - 3*min);
+      return [a,clamp(start + size,a + 2*min,max - min)];
+    };
+    const xs = ends(left,width,root.clientWidth), ys = ends(top,height,innerHeight);
+    corners.forEach((el,i) => point(el,xs[i%2],ys[i>>1]));
+    const tx = (xs[0]+xs[1])/2, gap = 30*unit;
+    const ty = ys[0] > gap*1.5 ? ys[0]-gap : ys[1] < innerHeight-gap*1.5 ? ys[1]+gap : ys[0]+gap;
+    if (gesture?.grip) point(turn,...gesture.grip);
+    else point(turn,tx,ty);
+    if (gesture?.grip || (ty > ys[0] && ty < ys[1])) delete turn.dataset.stem;
+    else turn.dataset.stem = ty < ys[0] ? 'above' : 'below';
+    const w = badge.offsetWidth, h = badge.offsetHeight;
+    const right = root.clientWidth-w-6, space = 17*unit;
+    let bx = clamp(xs[0],6,right), by = ty-h/2;
+    if (bx < tx+space && bx+w > tx-space) {
+      if (tx+space <= right) bx = tx+space;
+      else if (tx-space-w >= 6) bx = tx-space-w;
+      else if (ty < ys[0] && ty < gap+h) by = ys[1]+gap-h/2;
+      else by += ty < ys[0] ? -gap : gap;
+    }
+    point(badge,bx,clamp(by,6,innerHeight-h-6));
   }
   const observer = new ResizeObserver(paint);
   window.addEventListener('scroll', paint, true);
@@ -67,9 +106,19 @@ window.initBlogEditor = (render) => {
       (el.dataset.placeLabel || el.alt || el.querySelector('img')?.alt || el.placeholder ||
       el.textContent.trim().replace(/\s+/g, ' ') || el.getAttribute('aria-label') || '页面元素').slice(0, 32);
   }
+  const hasText = el => !el.matches('img,[data-place=cover],[data-place=portrait],[data-place$=".image"]') &&
+    Boolean(el.textContent.trim() || el.placeholder || el.matches('.yeyu-extra'));
+  // 渐变模板也会使用 color-mix，统一转换成色盘能读取的 sRGB 十六进制值。
+  const ctx = new OffscreenCanvas(1,1).getContext('2d',{willReadFrequently:true});
+  function ink(el) {
+    ctx.clearRect(0,0,1,1);
+    ctx.fillStyle = getComputedStyle(el).color;
+    ctx.fillRect(0,0,1,1);
+    return '#' + Array.from(ctx.getImageData(0,0,1,1).data.slice(0,3), n => n.toString(16).padStart(2,'0')).join('');
+  }
   function list() {
     const items = Array.from(document.querySelectorAll('[data-place]'))
-      .filter(el => el.getClientRects().length).map(el => ({key:el.dataset.place, label:label(el)}));
+      .filter(el => el.getClientRects().length).map(el => ({key:el.dataset.place, label:label(el), text:hasText(el)}));
     send({type:'placeList',items});
   }
   matchMedia('(max-width: 760px)').addEventListener('change', () => { if (arranging) list(); });
@@ -79,7 +128,10 @@ window.initBlogEditor = (render) => {
     selected = el;
     if (el) observer.observe(el);
     paint();
-    if (notify) send({type:'selectPlace', key:key(), xy:xy(), label:el && label(el)});
+    if (notify) {
+      const text = !!el && hasText(el);
+      send({type:'selectPlace', key:key(), xy:xy(), label:el && label(el), text, ink:text ? ink(el) : undefined});
+    }
   }
   function targetOf(el) {
     if (el.parentElement === box) return selected;
@@ -97,6 +149,14 @@ window.initBlogEditor = (render) => {
     select(targetOf(e.target));
     if (!selected) return;
     selected.setPointerCapture(e.pointerId);
+    const rect = selected.getBoundingClientRect();
+    const handle = e.target.dataset.handle;
+    gesture = { id:e.pointerId, origin:xy(), pointer:[e.clientX,e.clientY], handle };
+    if (handle) {
+      gesture.center = [rect.left+rect.width/2,rect.top+rect.height/2];
+      if (handle === 'scale') root.style.setProperty('--place-cursor', getComputedStyle(e.target).cursor);
+      return;
+    }
     // 坐标使用 iframe 本身的 CSS 像素。仅在按下时测量同区块可见元素，避免拖动时反复触发布局。
     const scope = selected.closest('section, header, footer') || document.body;
     const lines = [new Set([innerWidth / 2]), new Set()];
@@ -106,13 +166,34 @@ window.initBlogEditor = (render) => {
       if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
       anchors(r).forEach((axis,i) => axis.forEach(n => lines[i].add(n)));
     }
-    gesture = { id:e.pointerId, origin:xy(), pointer:[e.clientX,e.clientY], points:anchors(selected.getBoundingClientRect()), lines };
+    gesture.points = anchors(rect);
+    gesture.lines = lines;
   }
-  function apply(next) {
-    const value = next.map(n => clamp(n,-2000,2000));
+  function apply(value) {
     window.BlogPlacement.set(selected,value);
     paint();
     send({type:'dragPlace', key:key(), xy:value});
+  }
+  function move(delta) {
+    const position = [...xy()];
+    delta.forEach((n,i) => { position[i] = clamp(n,-2000,2000); });
+    apply(position);
+  }
+  function transform(e) {
+    // 始终按按下时的中心和手柄距离计算，避免连续缩放造成舍入误差。
+    const {handle,origin,pointer,center:[cx,cy]} = gesture;
+    const ax = pointer[0]-cx, ay = pointer[1]-cy, bx = e.clientX-cx, by = e.clientY-cy;
+    if (handle === 'scale') {
+      const scale = (origin[2]?.scale ?? 100) * Math.hypot(bx,by)/Math.max(1,Math.hypot(ax,ay));
+      apply(BlogDesign.patchPosition(origin,{scale:clamp(scale,25,300)}));
+    } else if (Math.hypot(bx,by) > 1) {
+      gesture.grip = [e.clientX,e.clientY];
+      const degrees = (Math.atan2(by,bx)-Math.atan2(ay,ax))*180/Math.PI;
+      const step = e.shiftKey ? 15 : 1;
+      const angle = (Math.round(((origin[2]?.turn ?? 0)+degrees)/step)*step)%360;
+      const turn = angle > 180 ? angle-360 : angle < -180 ? angle+360 : angle;
+      apply(BlogDesign.patchPosition(origin,{turn}));
+    }
   }
   function drag(e) {
     const {pointer, points, lines, origin} = gesture;
@@ -120,7 +201,8 @@ window.initBlogEditor = (render) => {
     if (!gesture.moved && Math.hypot(...delta) < 3) return;
     if (!gesture.moved) root.classList.add('moving');
     gesture.moved = true;
-    apply(delta.map((n,i) => {
+    if (gesture.handle) return transform(e);
+    move(delta.map((n,i) => {
       let gap = 4, line;
       if (!e.altKey && Math.abs(n) >= 2) {
         for (const p of points[i]) for (const l of lines[i]) {
@@ -134,13 +216,15 @@ window.initBlogEditor = (render) => {
   }
   function finish(cancel = false) {
     if (!gesture) return;
-    const {origin, id} = gesture;
+    const {origin, id, grip} = gesture;
     gesture = null;
     root.classList.remove('moving');
+    root.style.removeProperty('--place-cursor');
     guides.forEach(el => el.removeAttribute('style'));
     if (id != null && selected.hasPointerCapture(id)) selected.releasePointerCapture(id);
-    if (cancel) apply(origin);
-    else if (xy().some((n,i) => n !== origin[i])) send({type:'commitPlace',key:key(),xy:xy()});
+    if (cancel) return apply(origin);
+    if (grip) paint();
+    if (JSON.stringify(xy()) !== JSON.stringify(origin)) send({type:'commitPlace',key:key(),xy:xy()});
   }
   document.addEventListener('pointerdown', start, true);
   document.addEventListener('dragstart', e => { if (arranging) stop(e); }, true);
@@ -161,7 +245,7 @@ window.initBlogEditor = (render) => {
     if (!direction || !selected || gesture?.id != null) return;
     stop(e);
     gesture ||= {origin:xy()};
-    apply(xy().map((n,i) => n + direction[i] * (e.shiftKey ? 10 : 1)));
+    move(direction.map((n,i) => xy()[i] + n * (e.shiftKey ? 10 : 1)));
   }, true);
   document.addEventListener('keyup', e => {
     if (gesture && gesture.id == null && e.key.startsWith('Arrow')) finish();
@@ -187,6 +271,11 @@ window.initBlogEditor = (render) => {
     if (!picking) return;
     const el = e.target.closest(pickable);
     if (!el) return;
+    if (el.matches('.yeyu-extra')) {
+      stop(e);
+      clear();
+      return send({type:'pickExtra',key:el.dataset.place});
+    }
     const story = el.closest('.story-row')?.querySelector('[data-story]');
     const field = el.dataset.edit;
     const entry = story ? ['works', Number(story.dataset.story)] :
@@ -198,24 +287,28 @@ window.initBlogEditor = (render) => {
     send({ type: 'pick', field, entry });
   }, true);
 
-  // 只提示移动后新增的越界和遮挡。与原始布局比较，避免把模板自带的叠放报成问题。
+  // 模板原有的叠放不提示。自由图文在原版中不存在，即使未拖动也需要检查。
   async function inspectLayout() {
-    await document.fonts.ready;
+    const added = new Set(document.querySelectorAll('.yeyu-extra'));
+    const images = Array.from(added).filter(el => el.matches('img'));
+    await Promise.allSettled([document.fonts.ready, ...images.map(img => img.decode())]);
     const issues = [], after = new Map(), moved = new Map();
     for (const el of document.querySelectorAll('[data-place]')) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       after.set(el,r);
       const offset = BlogPlacement.get(el);
-      if (offset.some(Boolean)) moved.set(el,offset);
+      if (added.has(el) || offset.some(Boolean)) moved.set(el,offset);
     }
     if (!moved.size) return send({type:'layoutReport',issues});
     const elements = [...after.keys()];
-    for (const el of moved.keys()) BlogPlacement.set(el,[0,0]);
+    root.classList.add('measuring-template');
+    for (const el of moved.keys()) if (!added.has(el)) BlogPlacement.set(el,[0,0]);
     const before = new Map(elements.map(el => [el,el.getBoundingClientRect()]));
     const height = root.scrollHeight;
-    for (const [el,offset] of moved) BlogPlacement.set(el,offset);
-    const outside = r => Math.max(-r.left, r.right - innerWidth, -r.top, 0);
+    root.classList.remove('measuring-template');
+    for (const [el,offset] of moved) if (!added.has(el)) BlogPlacement.set(el,offset);
+    const outside = r => Math.max(-r.left, r.right - innerWidth, -r.top, r.bottom - height, 0);
     const overlap = (a,b) => Math.min(Math.min(a.right,b.right)-Math.max(a.left,b.left),
       Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
     for (const [el] of moved) {
@@ -223,9 +316,15 @@ window.initBlogEditor = (render) => {
       const old = before.get(el), now = after.get(el);
       let problem;
       if (outside(now) > outside(old) + 2 || now.top > height) problem = '可能超出页面';
-      else if (key !== 'cover') {
+      else if (added.has(el)) {
+        const region = el.parentElement.getBoundingClientRect();
+        const css = getComputedStyle(el.parentElement);
+        if ((css.overflowY !== 'visible' && (now.top < region.top-2 || now.bottom > region.bottom+2)) ||
+            (css.overflowX !== 'visible' && (now.left < region.left-2 || now.right > region.right+2))) problem = '可能被栏目边缘裁切';
+      }
+      if (!problem && key !== 'cover') {
         const hit = elements.find(other => other.dataset.place !== 'cover' && !other.contains(el) && !el.contains(other) &&
-          overlap(now,after.get(other)) > 5 && overlap(old,before.get(other)) <= 1);
+          overlap(now,after.get(other)) > 5 && (added.has(el) || (!added.has(other) && overlap(old,before.get(other)) <= 1)));
         if (hit) problem = '可能挡住「' + label(hit) + '」';
       }
       if (problem) issues.push({key, text:'「' + label(el) + '」' + problem});
@@ -235,7 +334,12 @@ window.initBlogEditor = (render) => {
 
   window.addEventListener('message', e => {
     if (e.source !== parent || (e.origin !== 'file://' && e.origin !== 'null')) return;
-    const { content, section, pick, arrange, place, xy:position, locate } = e.data || {};
+    const { content, section, pick, arrange, place, xy:position, locate, canvasScale } = e.data || {};
+    if (Number.isFinite(canvasScale) && canvasScale > 0) {
+      unit = Math.min(2.6,1/canvasScale);
+      box.style.fontSize = 12*unit + 'px';
+      paint();
+    }
     clear();
     if (content || place !== undefined || arrange === false) finish(true);
     if (arrange || content || section) document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -261,7 +365,7 @@ window.initBlogEditor = (render) => {
       const el = find(place);
       if (el && Array.isArray(position)) window.BlogPlacement.set(el,position);
       if (el && locate) el.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'});
-      select(el, false);
+      select(el, !!locate);
     }
     if (section) {
       const target = document.getElementById(section);

@@ -1,6 +1,6 @@
 {
   "name": "yeyu-blog",
-  "version": "2.1.0-rc.6",
+  "version": "2.1.0-rc.7",
   "private": true,
   "description": "页屿 Yeyu · 博客工作室",
   "main": "main.js",
@@ -12,8 +12,8 @@
     "package:win": "node scripts/package.js win32 x64",
     "test:deploy": "node ../tests/deploy.integration.js",
     "test": "node --test ../tests/public-site.cjs ../tests/ai-client.cjs ../tests/ai-graph.cjs",
-    "test:desktop": "node ../tests/editor.cjs && node ../tests/editor-flows.cjs && node ../tests/placement.cjs && node ../tests/recovery.cjs && node ../tests/desktop-privacy.cjs && node ../tests/chooser.cjs && node ../tests/ai-picker.cjs && node ../tests/visibility.cjs && node ../tests/workspace.cjs && node ../tests/first-blog.cjs && node ../tests/studio.cjs",
-    "test:site": "node ../tests/site.design.cjs && node ../tests/profiles.cjs && node ../tests/editions.cjs && node ../tests/mobile-grid.cjs && node ../tests/placement-matrix.cjs"
+    "test:desktop": "node ../tests/editor.cjs && node ../tests/editor-flows.cjs && node ../tests/placement.cjs && node ../tests/style-editor.cjs && node ../tests/recovery.cjs && node ../tests/desktop-privacy.cjs && node ../tests/chooser.cjs && node ../tests/ai-picker.cjs && node ../tests/visibility.cjs && node ../tests/workspace.cjs && node ../tests/first-blog.cjs && node ../tests/studio.cjs",
+    "test:site": "node ../tests/site.design.cjs && node ../tests/profiles.cjs && node ../tests/editions.cjs && node ../tests/mobile-grid.cjs && node ../tests/placement-matrix.cjs && node ../tests/canvas-handles.cjs"
   },
   "dependencies": {
     "adm-zip": "0.7.2",

@@ -201,7 +201,7 @@
   const defaults = {
     theme: 'dark', look:'auto', coverMode:'art', accent: '', font: 'auto', order: ids, hidden: [],
     primaryTarget: 'stories', secondaryTarget: 'contact', showForm: true, motion: true, textNotes: false,
-    copy: {}, offsets: {},
+    copy: {}, offsets: {}, extras: {},
   };
   for (const [key, , value, max] of definitions) {
     if (value !== null) defaults.copy[key] = value;
@@ -216,7 +216,7 @@
 
   // 仅复制缺失的默认列表，保留草稿已有的可编辑数组，避免每次键入都序列化整份默认内容。
   function create(input) {
-    const result = {...defaults, order:[...ids], hidden:[], offsets:{}, copy:{...defaults.copy}};
+    const result = {...defaults, order:[...ids], hidden:[], offsets:{}, extras:{}, copy:{...defaults.copy}};
     for (const key of options) if (input?.[key] !== undefined) result[key] = input[key];
     for (const key of copyKeys) if (typeof input?.copy?.[key] === 'string') result.copy[key] = input.copy[key];
     for (const key of Object.keys(lists)) result[key] = input?.[key] === undefined ? defaults[key].map(row => [...row]) : input[key];
@@ -227,13 +227,35 @@
     try { return /^https?:\/\//i.test(s) && Boolean(new URL(s).hostname); } catch { return false; }
   };
 
-  const layoutKey = (d, mobile) => (d.look === 'auto' ? d.theme : d.look) + (mobile ? '-mobile' : '-desktop');
-  const validPosition = xy => Array.isArray(xy) && xy.length === 2 &&
-    xy.every(n => Number.isInteger(n) && Math.abs(n) <= 2000);
-  const validTarget = key => typeof key === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(key);
+  const layoutName = d => d.look === 'auto' ? d.theme : d.look;
+  const layoutKey = (d, mobile) => layoutName(d) + (mobile ? '-mobile' : '-desktop');
+  const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  // 只保存手动改动。没有外观覆盖时仍写成原来的 [x,y]，模板样式可自然继承。
+  const appearance = {scale:100, turn:0, opacity:100, layer:0, font:'auto', color:'', bold:false};
+  const between = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  const validStyle = {
+    scale:v => between(v,25,300), turn:v => between(v,-180,180), opacity:v => between(v,10,100),
+    layer:v => between(v,0,20), font:v => ['serif','sans','hand'].includes(v),
+    color:v => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v), bold:v => v === true,
+  };
+  function patchPosition([x,y,style], patch) {
+    const next = {...style, ...patch};
+    for (const k of Object.keys(next)) if (next[k] === appearance[k] || next[k] == null) delete next[k];
+    return Object.keys(next).length ? [x,y,next] : [x,y];
+  }
+  const validPosition = xy => Array.isArray(xy) && between(xy[0],-2000,2000) && between(xy[1],-2000,2000) &&
+    (xy.length === 2 || (xy.length === 3 && record(xy[2]) && Object.keys(xy[2]).length > 0 &&
+      Object.entries(xy[2]).every(([k,v]) => Object.hasOwn(validStyle,k) && validStyle[k](v))));
+  const validTarget = key => typeof key === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(key) && !Object.hasOwn(Object.prototype,key);
   const themeKeys = [...Object.keys(themes), ...jobs];
   const layouts = new Set([...Object.keys(looks), ...themeKeys].flatMap(id => [id+'-desktop', id+'-mobile']));
-  const record = v => v && typeof v === 'object' && !Array.isArray(v);
+  const extraLimit = 40;
+  const validExtras = value => record(value) && Object.entries(value).every(([layout,map]) =>
+    layouts.has(layout+'-desktop') && record(map) && Object.keys(map).length <= extraLimit &&
+    Object.entries(map).every(([key,item]) => /^extra\.[a-z0-9-]{1,40}$/.test(key) && record(item) &&
+      Object.keys(item).every(k => ['section','text','image'].includes(k)) &&
+      ['top',...ids,'footer'].includes(item.section) && typeof item.text === 'string' && item.text.length <= 300 &&
+      (item.image === undefined || (typeof item.image === 'string' && /^assets\/images\/[a-z0-9][a-z0-9-]*\.(webp|png|jpe?g)$/.test(item.image)))));
   const validOffsets = value => record(value) && Object.entries(value).every(([key,map]) =>
     layouts.has(key) && record(map) && Object.keys(map).length <= 2048 &&
     Object.entries(map).every(([target,xy]) => validTarget(target) && validPosition(xy)));
@@ -243,7 +265,8 @@
     if (input === undefined) return '';
     if (!record(input)) return '外观设置格式不正确。';
     const d = { ...defaults, ...input };
-    if (!validOffsets(d.offsets)) return '请检查元素位置，X 和 Y 必须是 ±2000 以内的整数。';
+    if (!validOffsets(d.offsets)) return '请检查元素位置和样式，X 和 Y 必须是 ±2000 以内的整数。';
+    if (!validExtras(d.extras)) return '请检查自由添加的文字、图片和所属栏目。';
     if (!idsOnly(d.order) || d.order.length !== ids.length || !idsOnly(d.hidden)) return '栏目顺序或显示设置无效。';
     if (![d.primaryTarget, d.secondaryTarget].every(id => ids.includes(id))) return '首屏按钮的目标栏目无效。';
     if (typeof d.look !== 'string' || !Object.hasOwn(looks, d.look) || (!jobs.includes(d.theme) && d.look !== 'auto' && !Object.hasOwn(editions, d.look))) return '未识别的版式。';
@@ -272,7 +295,7 @@
     return '';
   }
 
-  const api = { gallery, night, layoutKey, validPosition, validTarget, limits, themes, jobs, editions, looks, supportsArt, usesPhoto, sections, fields, groups, lists, create, problem, validLink };
+  const api = { gallery, night, layoutName, layoutKey, appearance, patchPosition, extraLimit, validPosition, validTarget, limits, themes, jobs, editions, looks, supportsArt, usesPhoto, sections, fields, groups, lists, create, problem, validLink };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else {
     root.BlogDesign = api;

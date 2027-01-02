@@ -250,7 +250,26 @@
     updateClocks();
   }
 
+  // 自由添加的图文跟随所在栏目。位置使用栏目内的相对原点，换栏目顺序后仍能找到。
+  let extraNodes = [];
+  function renderExtras() {
+    const items = design.extras[BlogDesign.layoutName(design)];
+    if (!items) return;
+    for (const [key, {section,text,image}] of Object.entries(items)) {
+      const host = $('#' + section);
+      if (!host || host.hidden || (!editing && !image && !text.trim())) continue;
+      const el = document.createElement(image ? 'img' : 'div');
+      el.className = 'yeyu-extra';
+      el.dataset.place = key;
+      if (image) { el.src = image; el.alt = text; el.dataset.placeLabel = text || '自由图片'; }
+      else el.textContent = text.trim() ? text : '输入文字';
+      host.appendChild(el);
+      extraNodes.push(el);
+    }
+  }
   function render(data) {
+    for (const el of extraNodes) el.remove();
+    extraNodes.length = 0;
     ({site, hero, works, frames, notes, about} = data);
     design = create(problem(data.design) ? undefined : data.design);
     copy = design.copy;
@@ -294,6 +313,7 @@
     renderNotes();
     renderContact();
     renderFooter();
+    renderExtras();
     BlogPlacement.bind(data, design, editing);
   }
   function initialPage() {

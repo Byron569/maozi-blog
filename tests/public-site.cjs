@@ -293,3 +293,47 @@ test('职业文章也可单独设为草稿，全部设为草稿时保留空栏�
     for (const note of data.notes) assert.ok(!fs.existsSync(path.join(dir, note.image)));
   });
 });
+
+test('自由编辑只保留合法的样式，不改动旧坐标，恢复默认时回到短格式', () => {
+  const { patchPosition, appearance, validPosition } = require('../app/site/design');
+  const pos = [15,-4];
+  const style = {scale:25,turn:-180,layer:20,color:'#0FF031',opacity:10,font:'serif',bold:true};
+  const styled = patchPosition(pos,style);
+  assert.ok(validPosition(styled));
+  assert.deepEqual(styled,[15,-4,style]);
+  assert.deepEqual(patchPosition(styled,appearance),pos);
+  for (const invalid of [null,{},[],{opacity:9},{scale:301},{layer:1.5},{turn:-181},{font:'Arial'},
+    {bold:1},{color:'url(unwanted)'},{style:'display:none'},{constructor:'x'},JSON.parse('{"__proto__":true}')]) {
+    assert.equal(validPosition([10,0,invalid]),false);
+  }
+  for (const bad of [{section:'unknown',text:'hello'}, {section:'stories',text:'foo',image:'../private.webp'},
+    {section:'top',text:'a'.repeat(301)}, {section:'footer',text:'',html:'<b>test</b>'}]) {
+    assert.match(problem({extras:{dark:{'extra.a':bad}}}),/图/);
+  }
+});
+
+test('自由图文只导出当前版式中可见的内容、图片和对应的样式', async () => {
+  const {imagePaths} = require('../app/public-site');
+  const data = content(source);
+  const picture = 'assets/images/about.webp', secret = 'assets/images/note-1.webp';
+  data.notes = [];
+  data.design = create({hidden:['about'],extras:{
+    dark:{'extra.a':{section:'top',text:'独立添加的图片',image:picture},
+      'extra.b':{section:'about',text:'private-hidden',image:secret}, 'extra.empty':{section:'top',text:'  '}},
+    paper:{'extra.c':{section:'journal',text:'private-alternate'}},
+  },offsets:{
+    'dark-mobile':{'extra.a':[0,0,{scale:70,turn:-7}],'extra.b':[0,9],'extra.empty':[8,0]},
+    'paper-desktop':{'extra.c':[44,99]},
+  }});
+  assert.equal(problem(data.design),'');
+  assert.ok(imagePaths(data).includes(secret));
+  await withPublicSite(source,data,serialize,dir => {
+    const out = content(dir);
+    assert.deepEqual(out.design.extras,{dark:{'extra.a':data.design.extras.dark['extra.a']}});
+    assert.deepEqual(out.design.offsets,{'dark-mobile':{'extra.a':[0,0,{scale:70,turn:-7}]}});
+    assert.doesNotMatch(read(dir,'content.js'),/private-hidden|private-alternate|extra\.empty/);
+    assert.ok(fs.existsSync(path.join(dir,picture)));
+    assert.ok(!fs.existsSync(path.join(dir,secret)));
+  });
+  assert.equal(data.design.extras.dark['extra.b'].image,secret);
+});

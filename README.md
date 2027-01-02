@@ -2,7 +2,9 @@
 
 在自己的电脑上做一本网上杂志。挑一款模板，写下名字和第一篇文章。想换个位置就直接拖动，想看手机效果就切换画布。离线也能写，不用安装编程工具。
 
-**页屿 2.1 RC6 为每种身份提供 50 款模板。** 先看 8 款精选，打开模板库按喜好筛选，也可以让 AI 推荐 3 款。[查看 50 款](previews/页屿模板库.jpg) · [版本说明与实测](docs/RC6.md) · [如何选款](docs/USER_GUIDE.md#ai)
+**当前源码为 2.1 RC7，已支持[自由编辑](docs/USER_GUIDE.md#position)。下方安装包为已发布的 RC6，仅支持位置微调。**
+
+每种身份提供 50 款模板。先看 8 款精选，打开模板库按喜好筛选，也可以让 AI 推荐 3 款。[查看 50 款](previews/页屿模板库.jpg) · [版本说明与实测](docs/RC6.md) · [如何选款](docs/USER_GUIDE.md#ai)
 
 **[下载 Mac 版 · Apple 芯片](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.6/yeyu-2.1.0-rc.6-macOS-arm64.zip)**　·　**[下载 Windows 版 · x64](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.6/yeyu-2.1.0-rc.6-Windows-x64.zip)**　·　[看 29 秒操作演示（RC3）](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-tour.mp4)　·　[图文指南](docs/USER_GUIDE.md)
 
@@ -40,13 +42,13 @@ AI 只帮选款。每次主动推荐会把你的描述和候选模板说明发�
 
 **新增文章和作品默认是私人草稿。** 准备好后，在「谁能看到」里选择「随网站公开」，确认栏目已开启。点「浏览器预览」或「手机预览」试读。导出和发布前会检查缺图、空白文章、不完整的友情链接和移动后的遮挡风险。
 
-## 像做 PPT 一样挪动标题和图片
+## 像做 PPT 一样自由编辑
 
-打开「外观与布局 → 位置」，选中标题、图片或按钮就能拖动。方向键每次移动 1 像素，按住 Shift 每次移动 10 像素。也可以直接填写 X 和 Y。支持对齐吸附、撤销、重做和单项恢复。
+在 RC7 中打开「外观与布局 → 自由编辑」。点一下文字、图片或按钮，拖动元素移动，拖四角等比缩放，拖圆点旋转。右侧可改透明度、层级和单个元素的字体、字色及粗细。「复制样式」可以把效果应用到另一项，原位置会保留。
 
-![在页屿中选中网页元素并拖动，右侧显示位置和可恢复的坐标](previews/页屿微调.jpg)
+![页屿自由编辑，选中主标题后单独设置字体、字色、大小和角度](previews/页屿自由编辑.jpg)
 
-电脑和手机分别保存位置。左上角可以收起导航，画布右上角可以放大。按 Esc 退出放大。[看 15 秒拖动演示](https://github.com/Byron569/yeyu-blog/releases/download/v2.1.0-rc.3/yeyu-position.mp4)　·　[查看操作和边界](docs/USER_GUIDE.md#position)　·　[手机画布](previews/页屿手机.jpg)
+还可以用「＋ 文字」「＋ 图片」给当前模板加题字和照片。新增图文跟随所在栏目公开，电脑和手机共用内容，各自保存位置和样式。[看操作演示](previews/页屿自由编辑.mp4) · [查看操作和边界](docs/USER_GUIDE.md#position)
 
 ## 50 款模板怎么选
 
@@ -143,7 +145,7 @@ python3 -m venv /tmp/yeyu-test-env
 MAOZI_PYTHON=/tmp/yeyu-test-env/bin/python3 npm --prefix app run test:deploy
 ```
 
-`tests/placement-matrix.cjs` 单独检查所有身份与模板组合的首屏命中、位移与复原。
+`tests/placement-matrix.cjs` 检查所有身份与模板组合的首屏命中、位移、样式和复原。`tests/canvas-handles.cjs` 测试画布手柄与遮挡提醒，`tests/style-editor.cjs` 在临时工作区中验证实际操作、重启与导出。
 
 AI 测试用模拟响应和隔离的密钥存储，运行时无需真实 Key。图只在主进程首次推荐时加载，使用本地清单和一次模型调用，不保存对话或检查点，关闭 LangSmith 追踪。[客户端测试](tests/ai-client.cjs)覆盖协议和凭据，[图测试](tests/ai-graph.cjs)覆盖输入与结果校验，[桌面测试](tests/ai-picker.cjs)验证换款与导出隔离。
 

@@ -77,13 +77,36 @@
 #check-stats { font-size:13px; color:var(--accent-strong); background:var(--mist); padding:13px; border-radius:9px } #check-items { max-height:47vh; overflow:auto; font-size:13px }
 #check-items p,#check-items button { display:block; text-align:left; width:100%; background:none; line-height:1.7; margin:0; padding:10px 4px; font-size:inherit; border:0; border-bottom:1px solid var(--line-soft); overflow-wrap:anywhere }
 #check-items button { cursor:pointer; color:#84571d } #check-items button:hover { background:#fff9eb } #simple-publish .hint { margin:12px 0 0; line-height:1.7 }
-/* 画布位置微调 */
-#place-panel { overflow:auto; padding:21px 19px; font-size:13px; scrollbar-width:thin } #place-panel h2 { font-size:15px }
-#place-area { color:var(--accent); font-weight:600; font-size:12px; background:var(--mist); border-radius:5px; padding:3px 8px } #place-panel select { width:100%; margin:8px 0 18px; text-overflow:ellipsis }
-#place-panel > label, #place-panel legend { font-weight:600 } #place-panel fieldset { border:0; margin:0 0 16px; padding:0; min-width:0 } #place-panel small { font-weight:400; color:var(--muted) }
-.place-row { display:flex; gap:7px; margin-top:9px } .place-row label { display:flex; align-items:center; gap:6px; min-width:0; flex:1; padding:0 9px; color:var(--ink-soft); border-radius:7px; background:var(--paper) }
-#place-panel input { height:36px; width:100%; min-width:0; background:none; border:none; padding:0 3px; font-variant-numeric:tabular-nums }
-#place-panel .place-row button { flex:1; height:34px; border-radius:7px; border:1px solid var(--line-soft); background:white; font-weight:500 } #place-panel button[data-nudge] { font-size:18px }
-#place-panel .place-row button:enabled:hover { background:var(--mist); color:var(--accent) } #place-panel .place-row #place-reset { color:var(--accent); background:var(--mist); border-color:transparent }
-.place-keys { margin-top:22px; padding:10px 0; border-block:1px solid var(--line-soft); color:var(--ink-soft); font-size:12px }
-.place-keys p { display:flex; justify-content:space-between; align-items:center; margin:9px 0 } .place-keys kbd { padding:3px 7px; background:var(--paper); font:inherit; border-radius:5px }
+/* 自由编辑 */
+#design-mode [data-mode=position] { flex:1.38; white-space:nowrap }
+#place-panel { overflow:auto; overscroll-behavior:contain; padding:17px; font-size:13px; scrollbar-width:thin }
+#place-panel h2 { font-size:15px }
+#place-area { color:var(--accent); font-weight:600; font-size:12px; background:var(--mist); border-radius:5px; padding:3px 8px }
+#place-element { width:100%; margin-top:6px; text-overflow:ellipsis }
+.place-heading, #place-panel legend { font-weight:620; padding:0 }
+#place-panel fieldset { border:0; margin:16px 0 0; padding:0; min-width:0 }
+#place-panel small { font-size:11px; color:var(--muted) }
+.place-row { display:flex; align-items:center; gap:7px; margin-top:8px }
+.place-row label { display:flex; white-space:nowrap; align-items:center; gap:3px; min-width:0; flex:1; padding:0 7px; font-size:12px; color:var(--ink-soft); border-radius:7px; background:var(--paper) }
+.place-row label:focus-within { outline:1px solid var(--accent) }
+#place-panel input[type=number] { height:34px; width:100%; min-width:0; background:none; outline:none; border:none; padding:0; color:var(--ink); font:550 13px var(--font); text-align:center; font-variant-numeric:tabular-nums }
+#place-panel input[type=number]::-webkit-inner-spin-button { appearance:none }
+#place-panel input:invalid { color:var(--red) }
+#place-panel .place-row button { flex:1; height:32px; font-size:12.5px; border-radius:7px; border:1px solid var(--line-soft); background:white; font-weight:500; white-space:nowrap }
+#place-panel .place-row button[data-nudge] { font-size:17px; height:28px }
+#place-panel .place-insert button, #place-panel .place-row button[aria-pressed=true] { color:var(--accent-strong); background:var(--mist); border-color:transparent; font-weight:600 }
+#place-panel .place-row button:enabled:hover { background:var(--mist); border-color:#bcc7fc; color:var(--accent) }
+#place-panel #place-type, #place-extra, .place-keys { border-top:1px solid var(--line-soft); padding-top:12px; margin-top:14px }
+#place-type select { width:49% }
+#place-color { padding:1px 3px; width:40px; height:34px; border-radius:7px; border:1px solid var(--line); background:white; cursor:pointer }
+#place-color::-webkit-color-swatch { border:none; border-radius:3px }
+#place-panel .place-clipboard { margin-top:14px }
+#place-panel #place-delete { font-size:12px; color:var(--red) }
+#place-content { resize:vertical; width:100%; display:block; margin:6px 0; padding:7px; font:inherit; border-radius:7px; border:1px solid var(--line) }
+.place-inline { display:flex; align-items:center; justify-content:space-between }
+#place-section { width:66% }
+#place-status:not(:empty) { margin-top:10px; color:var(--accent-strong); font-size:12px }
+.place-keys { color:var(--ink-soft); font-size:12px }
+.place-keys summary { cursor:pointer }
+.place-keys p { display:flex; justify-content:space-between; align-items:center; margin:9px 0 }
+.place-keys kbd { padding:3px 7px; background:var(--paper); font:inherit; border-radius:5px }

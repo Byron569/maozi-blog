@@ -34,3 +34,10 @@ html[data-theme="tutor"] .profile-panel .profile-photo { margin-bottom:20px } ht
 /* 清空课表后，叶脉图独立居中，不留下空的表格线。 */
 html[data-theme="tutor"] .profile-panel:not(:has(h2:not([hidden]), ol:not([hidden]))) { border:0; padding:0 }
 html[data-theme="tutor"] .profile-panel[data-cover="art"]:not(:has(h2:not([hidden]), ol:not([hidden]))) .profile-art { position:static; display:block; margin:auto; width:min(75%,320px); opacity:.76 }
+
+/* 自由图文不占用模板的排版空间。仅在所在栏目建立定位参照。 */
+:where(section,footer):has(> .yeyu-extra) { position:relative }
+:is(section,footer) > .yeyu-extra { position:absolute; z-index:5; inset:clamp(54px,15%,154px) 0 auto; margin:0 auto; width:max-content; max-width:90%; padding:0; box-sizing:border-box; pointer-events:none }
+:is(section,footer) > div.yeyu-extra { color:inherit; font:500 clamp(18px,2vw,32px)/1.4 var(--font-ui,sans-serif); white-space:pre-wrap; overflow-wrap:anywhere; letter-spacing:normal; text-align:center; text-transform:none }
+:is(section,footer) > img.yeyu-extra { display:block; width:clamp(105px,28vw,272px); height:auto; max-height:36vh; object-fit:contain }
+html:is(.arranging,.picking) .yeyu-extra { pointer-events:auto }

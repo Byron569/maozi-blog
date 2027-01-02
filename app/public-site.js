@@ -4,13 +4,14 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { create, layoutKey, fields, groups, lists, validLink, jobs, editions, gallery, usesPhoto } = require('./site/design');
+const { create, layoutName, layoutKey, fields, groups, lists, validLink, jobs, editions, gallery, usesPhoto } = require('./site/design');
 
 function imagePaths(data) {
   return [
     data.hero.image, data.about.portrait, ...data.frames.map(f => f.image), ...data.notes.map(n => n.image),
     ...data.works.flatMap(w => [w.cover, ...w.gallery]),
     ...(data.design?.profile?.blocks.flatMap(b => b.items.map(row => row[8])) || []),
+    ...Object.values(data.design?.extras || {}).flatMap(map => Object.values(map).map(item => item.image)),
   ].filter(Boolean);
 }
 
@@ -21,6 +22,10 @@ function publicContent(content) {
   const hidden = new Set(d.hidden);
   const active = [layoutKey(d, false), layoutKey(d, true)];
   d.offsets = Object.fromEntries(Object.entries(d.offsets).filter(([key]) => active.includes(key)));
+  const layout = layoutName(d);
+  const extras = Object.fromEntries(Object.entries(d.extras[layout] || {}).filter(([,item]) =>
+    !hidden.has(item.section) && (item.image || item.text.trim())));
+  d.extras = Object.keys(extras).length ? {[layout]:extras} : {};
   // 职业主页和通用版式都替换图文首屏。图文版的信息卡仍使用 topRight 和 roll。
   if (d.profile || Object.hasOwn(editions, d.look)) {
     d.copy.prefix = d.copy.coords = d.copy.scroll = '';
@@ -86,7 +91,8 @@ function publicContent(content) {
   for (const map of Object.values(d.offsets)) {
     for (const key of Object.keys(map)) {
       const [group, id] = key.split('.');
-      if (hidden.has(group) || (['work','note'].includes(group) && !visible.has(group + '.' + id))) delete map[key];
+      if (hidden.has(group) || (group === 'extra' && !Object.hasOwn(extras,key)) ||
+          (['work','note'].includes(group) && !visible.has(group + '.' + id))) delete map[key];
     }
   }
   return data;
